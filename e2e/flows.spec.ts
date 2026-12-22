@@ -46,41 +46,6 @@ test("bottom bar and its menu reach the other pages on a phone", async ({ page }
   }
 });
 
-test("mixed practice runs to the summary and is saved", async ({ page, student }) => {
-  await page.goto("/practice/mixed");
-  const main = page.getByRole("main");
-  for (let i = 0; i < 6; i++) {
-    await expect(main.getByText(`${i + 1} מתוך 6`)).toBeVisible();
-    if (await main.getByRole("button", { name: "בדיקת התשובה" }).isVisible()) {
-      await main.locator("button[aria-pressed]").first().click();
-      await main.getByRole("button", { name: "בדיקת התשובה" }).click();
-      await main.getByRole("button", { name: "המשך" }).click();
-    } else if (await main.getByRole("textbox").isVisible()) {
-      await main.getByRole("textbox").fill("תשובה");
-      await main.getByRole("button", { name: "השוואה לתשובה לדוגמה" }).click();
-      await main.getByRole("checkbox").first().click();
-      await main.getByRole("button", { name: "המשך" }).click();
-    } else {
-      await main.getByRole("button", { name: /^המושג/ }).click();
-      await main.getByRole("button", { name: "ידעתי" }).click();
-    }
-  }
-  await expect(page.getByRole("heading", { name: "התרגול הסתיים" })).toBeVisible();
-  await expect(page.getByText("התוצאה נשמרה")).toBeVisible();
-
-  const { data } = await admin
-    .from("practice_sessions")
-    .select("mode, status, total_items, answered_items, student_answers (id)")
-    .eq("user_id", student.id);
-  expect(data).toHaveLength(1);
-  expect(data![0]).toMatchObject({ mode: "mixed", status: "completed", answered_items: 6 });
-  expect(data![0].student_answers).toHaveLength(6);
-
-  await page.goto("/statistics");
-  await expect(page.getByText("ציון תרגול ממוצע", { exact: true })).toBeVisible();
-  await expect(page.getByText("עוד אין ציונים")).toBeHidden();
-});
-
 test("simulator keeps answers between parts and submits", async ({ page }) => {
   await page.goto("/simulator");
   await page.getByRole("button", { name: "התחלת הסימולציה" }).click();
@@ -128,25 +93,6 @@ test("completing a lesson is saved and moves the plan forward", async ({ page })
   await expect(lesson).toBeChecked();
   await lesson.click();
   await expect(lesson).not.toBeChecked();
-});
-
-test("a failed save is shown and can be repeated", async ({ page, student }) => {
-  await page.route("**/api/practice/answers", (route) => route.abort());
-  await page.goto("/practice/flashcards");
-  const main = page.getByRole("main");
-  for (let i = 0; i < 6; i++) {
-    await main.getByRole("button", { name: /^המושג/ }).click();
-    await main.getByRole("button", { name: "ידעתי" }).click();
-  }
-  await expect(page.getByText("חלק מהתשובות לא נשמרו")).toBeVisible();
-  await page.unroute("**/api/practice/answers");
-  await page.getByRole("button", { name: "שמירה מחדש" }).click();
-  await expect(page.getByText("התוצאה נשמרה")).toBeVisible();
-  const { count } = await admin
-    .from("student_answers")
-    .select("id", { count: "exact", head: true })
-    .eq("user_id", student.id);
-  expect(count).toBe(6);
 });
 
 test("study time is counted while a study page is in use", async ({ page, student }) => {

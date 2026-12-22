@@ -90,7 +90,7 @@ Four levels, from 0 to 4:
 improvements: 1 to 3 concrete steps that would raise this grade, each one sentence.
 feedback: 2 to 4 sentences to the student: what is good, what is missing, and what matters most next. Encouraging and honest. Do not mention a number of points, a level or these rules.
 
-Style: address the student without gender, as in "כדאי להוסיף" or "חסרה כאן". Use no date, number, law or court case that is not in the question, the statements, the model answer or the student's answer. No markdown and no statement numbers.
+Style: address the student without gender, as in "כדאי להוסיף", "חשוב להסביר" or "חסרה כאן", and never with an imperative such as "הקפד". Use no date, number, law or court case that is not in the question, the statements, the model answer or the student's answer. No markdown and no statement numbers.
 
 An answer marked as spoken is a transcript of speech: never lower anything because of spelling, filler words, repetitions or words that were obviously transcribed wrongly. In written answers spelling does not matter either, unless the meaning is lost.
 Follow-up questions and their answers belong to the same answer. Judge all of it together.
@@ -211,32 +211,45 @@ function checkGrade(
   };
 
   let isSupported = true;
+  let showsKnowledge = !item.criteria.some((criterion) => criterion.kind !== "application");
   const criteria: CriterionResult[] = [];
-  for (const [index, criterion] of item.criteria.entries()) {
+  // What the student knows is judged first, because applying it depends on it.
+  const order = item.criteria
+    .map((criterion, index) => ({ criterion, index }))
+    .sort((a, b) => Number(isApplication(a.criterion)) - Number(isApplication(b.criterion)));
+  for (const { criterion, index } of order) {
     const judged = raw.criteria.find((entry) => entry.criterion === index + 1);
     if (!judged) return { grade: null, isSupported: false };
     const evidence = cleanText(judged.evidence);
+    // Details of the case are part of a good answer, but only next to the concept itself.
     const isCopied =
-      criterion.kind !== "application" &&
+      !(isApplication(criterion) && showsKnowledge) &&
       toWords(evidence).length >= COPIED_WORDS &&
       quoteCoverage(evidence, question) === 1;
     const counts = judged.met !== "none" && isQuoted(evidence) && !isCopied;
     if (judged.met !== "none" && !isQuoted(evidence)) isSupported = false;
-    criteria.push({
+    if (counts && !isApplication(criterion)) showsKnowledge = true;
+    criteria[index] = {
       met: counts ? judged.met : "none",
       evidence: counts ? evidence : "",
       note:
         judged.met !== "none" && !counts
-          ? "לא נמצאו בתשובה מילים שמראות את זה."
+          ? isCopied
+            ? "אלה מילים מהשאלה, בלי הסבר משלך."
+            : "לא נמצאו בתשובה מילים שמראות את זה."
           : note(judged.note),
-    });
+    };
   }
 
+  const irrelevant = raw.irrelevant.filter(isQuoted).map(cleanText);
   const mistakes = raw.mistakes.flatMap(({ quote, correction }) => {
     const right = note(correction);
-    return isQuoted(quote) && right ? [{ quote: cleanText(quote), correction: right }] : [];
+    // Something that is beside the point is reported once, and is not a mistake as well.
+    const isBeside = irrelevant.includes(cleanText(quote));
+    return isQuoted(quote) && right && !isBeside
+      ? [{ quote: cleanText(quote), correction: right }]
+      : [];
   });
-  const irrelevant = raw.irrelevant.filter(isQuoted).map(cleanText);
   const completeness = shareOf(item.criteria, criteria);
   // Nothing relevant was said, so there is nothing whose quality could be praised.
   const hasContent = completeness > 0;
@@ -273,6 +286,8 @@ function checkGrade(
   };
 }
 
+const isApplication = (criterion: RubricCriterion) => criterion.kind === "application";
+
 const NO_QUALITY = { accuracy: 0, understanding: 0, terminology: 0, relevance: 0 };
 
 /** The part of the points that was earned, 0 to 1. */
@@ -288,9 +303,9 @@ function shareOf(rubric: RubricCriterion[], results: CriterionResult[]) {
 }
 
 function contentDimensions(rubric: RubricCriterion[], results: CriterionResult[]) {
-  const only = (isApplication: boolean) => {
+  const only = (application: boolean) => {
     const places = rubric.flatMap((criterion, index) =>
-      (criterion.kind === "application") === isApplication ? [index] : [],
+      isApplication(criterion) === application ? [index] : [],
     );
     if (places.length === 0) return null;
     return Math.round(

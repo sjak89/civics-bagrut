@@ -43,8 +43,9 @@ const answers = {
       for (const line of body.split("\n").filter((value) => value.length >= 40)) {
         items.push({
           section: Number(number),
-          kind: line.includes("הוא") ? "definition" : "fact",
-          concept: title || "כללי",
+          kind: /הוא|^[^:.]{3,40}: /.test(line) ? "definition" : "fact",
+          // A line such as "פלורליזם: ההכרה ב..." is a concept of its own.
+          concept: line.match(/^([^:.]{3,40}): /)?.[1] ?? (title || "כללי"),
           statement: line,
           quote: line,
           chapter_id: "rule-of-law",
@@ -72,12 +73,14 @@ const answers = {
     concepts: [...text.matchAll(/<concept number="(\d+)"[^>]*>\n([\s\S]*?)\n<\/concept>/g)].map(
       ([, number, body]) => {
         const byText = new Map();
-        for (const [, fact, statement] of body.matchAll(/^(\d+)\. \[.*?\] (.*)$/gm)) {
-          byText.set(statement, [...(byText.get(statement) ?? []), Number(fact)]);
+        for (const [, fact, kind, value] of body.matchAll(
+          /^(\d+)\. \[document \d+, (\w+)\] (.*)$/gm,
+        )) {
+          byText.set(value, { kind, facts: [...(byText.get(value)?.facts ?? []), Number(fact)] });
         }
         return {
           concept: Number(number),
-          statements: [...byText].map(([value, facts]) => ({ kind: "fact", text: value, facts })),
+          statements: [...byText].map(([value, rest]) => ({ text: value, ...rest })),
           conflicts: [],
           additions: ["תוספת של שרת הבדיקות."],
           missing: ["פער של שרת הבדיקות."],
@@ -146,8 +149,31 @@ const answers = {
     };
   },
   corrections: () => ({ corrections: [] }),
+  is_answer: (text) => {
+    const last = text.split("Student: ").at(-1);
+    return {
+      is_answer: !last.includes("אפשר לחזור"),
+      coverage: last.includes("חלקי") ? "partial" : "full",
+      follow_up: "תוכלו להרחיב על זה?",
+    };
+  },
+  in_material: (text) => ({
+    answer: text.includes("<question>") ? "תשובה לשאלה." : statementsIn(text)[0].text,
+    sources: [1],
+    in_material: !text.includes("<question>"),
+  }),
+  answers: (text) => ({
+    answers: [...text.matchAll(/<item number="(\d+)"[^>]*>\n([\s\S]*?)\n<\/item>/g)].map(
+      ([, number, item]) => gradeItem(Number(number), item),
+    ),
+  }),
+};
+
+/* ---------- The questions and grades of the oral examination ---------- */
+
+const spoken = {
   // One question for every ordered open question, from the statements of its concept.
-  open: (text) => ({
+  questions: (text) => ({
     open: [...text.slice(text.indexOf("Orders:")).matchAll(/^(\d+)\. open, (.*)$/gm)].map(
       ([, number, order]) => {
         const about = order.match(/about: ([^,]*)/)?.[1] ?? "הנושא";
@@ -168,7 +194,7 @@ const answers = {
     ),
   }),
   // Everything that was answered meets the first criterion in full, and the second in part.
-  answers: (text) => ({
+  grades: (text) => ({
     answers: [...text.matchAll(/<item number="(\d+)".*?>\n([\s\S]*?)\n<\/item>/g)].map(
       ([, number, item]) => {
         const said = item.match(/<student_answer>\n([\s\S]*?)\n<\/student_answer>/)[1];
@@ -195,20 +221,123 @@ const answers = {
       },
     ),
   }),
-  is_answer: (text) => {
-    const last = text.split("Student: ").at(-1);
-    return {
-      is_answer: !last.includes("אפשר לחזור"),
-      coverage: last.includes("חלקי") ? "partial" : "full",
-      follow_up: "תוכלו להרחיב על זה?",
-    };
-  },
-  in_material: (text) => ({
-    answer: text.includes("<question>") ? "תשובה לשאלה." : statementsIn(text)[0].text,
-    sources: [1],
-    in_material: !text.includes("<question>"),
-  }),
 };
+
+/* ---------- Practice ---------- */
+
+const inTag = (text, tag) => text.match(new RegExp(`<${tag}>\\n([\\s\\S]*?)\\n</${tag}>`))[1];
+
+/** An answer with this word is not graded the first time. */
+const FAIL_GRADE_ONCE = "בדיקהנכשלת";
+/** What an answer has to say. Real grading understands other words too. */
+const EXAMPLE = "לדוגמה";
+
+/** Full points for words of the model answer, partial ones for any example. */
+function gradeItem(number, item) {
+  const answer = inTag(item, "student_answer");
+  const model = inTag(item, "model_answer");
+  const known = answer.split("\n").find((line) => line.length > 10 && model.includes(line));
+  const example = answer.split("\n").find((line) => line.includes(EXAMPLE));
+  const wrong = answer.split("\n").find((line) => line.includes("תמיד"));
+  const others = inTag(item, "criteria").split("\n").slice(2);
+  return {
+    answer: number,
+    criteria: [
+      {
+        criterion: 1,
+        evidence: known ?? "",
+        met: known ? "full" : "none",
+        note: known ? "המושג הוצג." : "חסרה הצגה של המושג.",
+      },
+      {
+        criterion: 2,
+        evidence: example ?? "",
+        met: example ? "partial" : "none",
+        note: "חסר קישור בין הדוגמה למושג.",
+      },
+      ...others.map((_, index) => ({
+        criterion: index + 3,
+        evidence: "",
+        met: "none",
+        note: "חסר.",
+      })),
+    ],
+    mistakes: wrong ? [{ quote: wrong, correction: "זה לא נכון תמיד." }] : [],
+    irrelevant: [],
+    accuracy: wrong ? 2 : 4,
+    understanding: 4,
+    terminology: 4,
+    relevance: 4,
+    improvements: ["כדאי להוסיף קישור למושג."],
+    feedback: "משוב של שרת הבדיקות.",
+  };
+}
+
+let written = 0;
+/** Words that no other question has, because the app refuses the same question twice. */
+const unique = () => [...String(++written)].map((digit) => "אבגדהוזחטי"[digit]).join("") + "קצ";
+
+function practiceQuestions(text) {
+  const concepts = [];
+  for (const line of text.slice(text.indexOf("Statements:"), text.indexOf("Orders:")).split("\n")) {
+    if (line.startsWith("## ")) concepts.push({ name: line.slice(3) });
+    const [, number, statement] = line.match(/^(\d+)\. (.*)$/) ?? [];
+    if (number) Object.assign(concepts.at(-1), { source: Number(number), statement });
+  }
+  const lists = { multiple_choice: [], open: [], fill_blank: [], matching: [] };
+  for (const [, order, type, details] of text
+    .slice(text.indexOf("Orders:"))
+    .matchAll(/^(\d+)\. (\w+), (.*)$/gm)) {
+    const about = details.match(/about: ([^,]+)/)?.[1];
+    const { name, statement, source } =
+      concepts.find((concept) => concept.name === about) ?? concepts[0];
+    const number = Number(order);
+    const sources = [source];
+    const passage = details.includes("with a passage") ? `אירוע לדוגמה ${unique()}.` : null;
+    if (type === "multiple_choice") {
+      lists[type].push({
+        number,
+        passage,
+        question: `איזה מושג מתואר כאן? ${unique()}`,
+        options: [name, "מושג שונה", "מושג נוסף", "מושג רחוק"],
+        correct_option: 1,
+        explanation: statement,
+        sources,
+      });
+    } else if (type === "open") {
+      lists[type].push({
+        number,
+        passage,
+        question: `הציגו את המושג ${name}, והביאו דוגמה. ${unique()}`,
+        criteria: [
+          { text: "הצגת המושג", kind: "knowledge", points: 60 },
+          { text: "קישור לדוגמה", kind: "application", points: 40 },
+        ],
+        model_answer: statement,
+        sources,
+      });
+    } else if (type === "fill_blank") {
+      lists[type].push({
+        number,
+        sentence: `${statement.replace(name, "____")} ${unique()}`,
+        answer: name,
+        other_answers: [],
+        explanation: "הסבר של שרת הבדיקות.",
+        sources,
+      });
+    } else {
+      lists[type].push({
+        number,
+        pairs: concepts.slice(0, 4).map((concept) => ({
+          term: concept.name,
+          definition: concept.statement.replace(/^[^:]*: /, ""),
+          sources: [concept.source],
+        })),
+      });
+    }
+  }
+  return lists;
+}
 
 /* ---------- The tutor ---------- */
 
@@ -390,7 +519,8 @@ async function handle(request, response) {
     }
     return streamAnswer(response, text);
   }
-  const kind = Object.keys(answers).find((key) => key in body.response_format.schema.properties);
+  const { properties } = body.response_format.schema;
+  const kind = Object.keys(answers).find((key) => key in properties);
   const send = (status, value) => {
     response.writeHead(status, { "Content-Type": "application/json" });
     response.end(JSON.stringify(value));
@@ -406,6 +536,21 @@ async function handle(request, response) {
     failed.add(lessonMark);
     return send(401, { error: { code: "authentication", message: "stand-in failure" } });
   }
+  const gradeMark = text.match(new RegExp(`${FAIL_GRADE_ONCE}\\S*`))?.[0];
+  if (gradeMark && kind === "answers" && !failed.has(gradeMark)) {
+    failed.add(gradeMark);
+    return send(401, { error: { code: "authentication", message: "stand-in failure" } });
+  }
+  const isSpoken = "extra" in (properties.answers?.items.properties ?? {});
+  const value = isSpoken
+    ? spoken.grades(text)
+    : kind
+      ? answers[kind](text)
+      : /^\d+\. open, .*\bspoken\b/m.test(text)
+        ? spoken.questions(text)
+        : Object.fromEntries(
+            Object.entries(practiceQuestions(text)).filter(([list]) => list in properties),
+          );
   send(200, {
     object: "interaction",
     status: "completed",
@@ -413,7 +558,7 @@ async function handle(request, response) {
     steps: [
       {
         type: "model_output",
-        content: [{ type: "text", text: JSON.stringify(answers[kind](text)) }],
+        content: [{ type: "text", text: JSON.stringify(value) }],
       },
     ],
   });

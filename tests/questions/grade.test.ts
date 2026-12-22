@@ -76,6 +76,24 @@ describe("gradeAnswers", () => {
     expect(result.dimensions).toMatchObject({ accuracy: 0, terminology: 0, relevance: 0 });
   });
 
+  it("counts details of the case only next to the concept", async () => {
+    const passage = "עשר מפלגות חדשות נרשמו השבוע לקראת הבחירות.";
+    const [first, second] = FULL.criteria;
+    const details = { ...second, evidence: passage };
+    const answer = `${passage} ${question.answer}`;
+    const alone = [{ ...first, met: "none", evidence: "" }, details];
+    expect((await grade({ ...FULL, criteria: alone }, { passage, answer })).score).toBe(0);
+    const together = await grade({ ...FULL, criteria: [first, details] }, { passage, answer });
+    expect(together.score).toBe(100);
+  });
+
+  it("reports what is beside the point once, and not as a mistake", async () => {
+    const quote = "יש קבוצות שונות בחברה";
+    const mistakes = [{ quote, correction: "השאלה עוסקת בדבר אחר." }];
+    const result = await grade({ ...FULL, irrelevant: [quote], mistakes });
+    expect(result).toMatchObject({ mistakes: [], irrelevant: [quote] });
+  });
+
   it("lowers accuracy and relevance only when the answer shows why", async () => {
     expect((await grade({ ...FULL, accuracy: 0, relevance: 0 })).score).toBe(100);
     const wrong = { quote: "הרבה מפלגות", correction: "יש כמה מפלגות." };

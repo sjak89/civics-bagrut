@@ -12,8 +12,8 @@ import type {
   OralExamDetails,
   OralExamListItem,
   PlanStep,
-  PracticeItem,
-  PracticeMode,
+  PracticeOverview,
+  PracticeRound,
   Profile,
   SavedLesson,
   Statistics,
@@ -46,10 +46,10 @@ export interface LessonsService {
 }
 
 export interface PracticeService {
-  /** One round of items, in random order. */
-  getItems(mode: PracticeMode): Promise<PracticeItem[]>;
-  /** How many items one round of each mode has. */
-  countItems(): Promise<Record<PracticeMode, number>>;
+  /** What the student can practise now, and what to work on. */
+  getOverview(): Promise<PracticeOverview>;
+  /** A round with the answers so far. Null when there is no such round. */
+  getRound(id: string): Promise<PracticeRound | null>;
 }
 
 export interface ProfileService {

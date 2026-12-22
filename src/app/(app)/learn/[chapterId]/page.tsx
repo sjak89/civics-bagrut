@@ -59,7 +59,7 @@ export default async function ChapterPage({ params }: PageProps<"/learn/[chapter
           </p>
           <div className="mt-6 flex flex-wrap gap-2">
             <Button asChild>
-              <Link href={routes.practiceMode("mixed")}>
+              <Link href={routes.practiceMode("mixed", chapter.id)}>
                 <PencilLine aria-hidden />
                 תרגול
               </Link>

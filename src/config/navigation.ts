@@ -32,7 +32,10 @@ export const routes = {
     `/learn/${chapterId}/${lessonId}${blockId ? `#${blockId}` : ""}`,
   savedPlaces: "/learn/saved",
   practice: "/practice",
-  practiceMode: (mode: string) => `/practice/${mode}`,
+  /** The practice page with a type and a chapter already chosen. */
+  practiceMode: (mode: string, chapterId?: string) =>
+    `/practice?mode=${mode}${chapterId ? `&chapter=${chapterId}` : ""}`,
+  practiceRound: (id: string) => `/practice/rounds/${id}`,
   tutor: "/tutor",
   tutorConversation: (id: string) => `/tutor?c=${id}`,
   oralExam: "/oral-exam",

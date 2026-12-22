@@ -191,7 +191,7 @@ test("every page sends a signed-out visitor to the login page", async ({ page })
     "/learn",
     "/learn/human-rights",
     "/practice",
-    "/practice/mixed",
+    "/practice/rounds/00000000-0000-4000-8000-000000000001",
     "/tutor",
     "/oral-exam",
     "/simulator",
@@ -210,7 +210,8 @@ const privateEndpoints = [
   ["PATCH", "/api/profile", { displayName: "x" }],
   ["POST", "/api/study-time", { seconds: 30 }],
   ["PUT", "/api/lessons/democracy-1/progress", { completed: true }],
-  ["POST", "/api/practice/answers", {}],
+  ["POST", "/api/practice/rounds", {}],
+  ["POST", "/api/practice/rounds/00000000-0000-4000-8000-000000000001/answers", {}],
   ["POST", "/api/auth/password", { password }],
 ] as const;
 

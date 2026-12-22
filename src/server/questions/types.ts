@@ -1,14 +1,11 @@
 import type { LessonStatement } from "@/server/lessons/write";
-import type { CriterionResult, RubricCriterion, RubricDimension } from "@/types/domain";
+import type { Difficulty, OpenGrade, RubricCriterion } from "@/types/domain";
 
 export type QuestionType = "multiple-choice" | "open" | "fill-blank" | "matching";
 
 /** What a question asks the student to do. */
 export type QuestionSkill =
   "definition" | "concept" | "example" | "comparison" | "scenario" | "application";
-
-/** 1: recall. 2: understanding. 3: applying to a new case, as in the longer exam questions. */
-export type Difficulty = 1 | 2 | 3;
 
 /** One concept of the student's knowledge base, and the lesson it is taught in. */
 export interface QuestionConcept {
@@ -108,18 +105,7 @@ export interface AnswerToGrade {
   followUps?: { prompt: string; answer: string }[];
 }
 
-export interface AnswerGrade {
-  /** 0 to 100. */
-  score: number;
-  /** 0 to 100, or null when the question does not test it. */
-  dimensions: Record<RubricDimension, number | null>;
+export interface AnswerGrade extends OpenGrade {
   /** The dimensions that were asked for in `extraDimensions`. They never change the score. */
   extra: Record<string, number | null>;
-  /** In the order of the question's criteria. */
-  criteria: CriterionResult[];
-  mistakes: { quote: string; correction: string }[];
-  /** Parts of the answer that do not answer the question. They earn nothing. */
-  irrelevant: string[];
-  improvements: string[];
-  feedback: string;
 }

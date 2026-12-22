@@ -1,58 +1,112 @@
-import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { Notice } from "@/components/shared/notice";
+import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
+import { Section } from "@/components/shared/section";
 import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
 import { routes } from "@/config/navigation";
-import { practiceModes } from "@/features/practice/modes";
-import { countLabel } from "@/lib/format";
+import { FocusRounds, RecurringMistakes } from "@/features/practice/focus-rounds";
+import { dimensionNames, findPracticeMode, roundTitle } from "@/features/practice/modes";
+import { RoundBuilder } from "@/features/practice/round-builder";
+import { WaitingAnswers } from "@/features/practice/waiting-answers";
+import { formatDate } from "@/lib/format";
 import { services } from "@/services";
 
 export const metadata: Metadata = { title: "תרגול" };
 
-export default async function PracticePage() {
-  const counts = await services.practice.countItems();
+export default async function PracticePage({ searchParams }: PageProps<"/practice">) {
+  const [{ mode, chapter }, overview] = await Promise.all([
+    searchParams,
+    services.practice.getOverview(),
+  ]);
+  const chapterId = overview.chapters.find((item) => item.id === chapter)?.id ?? null;
   return (
-    <div className="space-y-6">
-      <PageHeader title="תרגול" description="ארבע דרכים לתרגל, בסבבים קצרים." />
-      <Notice variant="sample">
-        מאגר השאלות עדיין קטן, ולא עבר בדיקה של מורה לאזרחות. התשובות והציונים שלך נשמרים.
-      </Notice>
-      <ul className="grid gap-4 md:grid-cols-2 lg:gap-5">
-        {practiceModes.map(({ mode, title, description, feedback, icon: Icon }) => (
-          <li key={mode}>
-            <Link
-              href={routes.practiceMode(mode)}
-              className="group flex h-full flex-col rounded-2xl border bg-card p-6 shadow-card transition-[box-shadow,transform] duration-300 ease-out-soft hover:-translate-y-0.5 hover:shadow-lift sm:p-7"
-            >
-              <span className="flex items-start justify-between">
-                <span className="grid size-14 place-items-center rounded-lg bg-primary-soft text-primary">
-                  <Icon className="size-7" strokeWidth={1.75} aria-hidden />
+    <div className="space-y-8">
+      <PageHeader title="תרגול" description="שאלות מהחומרים שלך, בסגנון הבגרות, עם בדיקה מיידית." />
+      {overview.waiting > 0 && <WaitingAnswers count={overview.waiting} />}
+      <FocusRounds
+        cards={overview.cards}
+        mistakes={overview.mistakes}
+        weakTopics={overview.weakTopics}
+      />
+
+      <Section title="תרגול חדש">
+        {!overview.hasMaterial && (
+          <Card>
+            <EmptyState
+              title="השאלות נכתבות מהחומרים שלך"
+              text="בלי חומרי לימוד יש רק כמה שאלות לדוגמה, שלא נבדקו על ידי מורה. אחרי העלאת קובץ יהיו כאן שאלות על כל נושא שבו."
+              link={{ href: routes.materials, label: "להעלאת חומרים" }}
+            />
+          </Card>
+        )}
+        <RoundBuilder
+          key={`${mode} ${chapterId}`}
+          chapters={overview.chapters}
+          initialMode={
+            findPracticeMode(typeof mode === "string" ? mode : undefined)?.mode ?? "mixed"
+          }
+          initialChapterId={chapterId}
+        />
+      </Section>
+
+      {overview.recurring.length > 0 && (
+        <Section title="טעויות שחוזרות">
+          <RecurringMistakes items={overview.recurring} />
+        </Section>
+      )}
+
+      {overview.gaps.length > 0 && (
+        <Section title="מה חסר בתשובות הפתוחות שלך">
+          <Card className="space-y-4 p-5 sm:p-6">
+            {overview.gaps.map((gap) => (
+              <div key={gap.dimension}>
+                <p className="mb-2 flex items-baseline justify-between gap-3 text-[0.9375rem]">
+                  <span>
+                    <span className="font-semibold">{dimensionNames[gap.dimension]}</span>
+                    <span className="text-muted-foreground">
+                      : חסר ב־{gap.times} מתוך {gap.answers} התשובות האחרונות
+                    </span>
+                  </span>
+                  <span className="font-semibold">{gap.average}</span>
+                </p>
+                <Progress value={gap.average} label={`ממוצע ${dimensionNames[gap.dimension]}`} />
+              </div>
+            ))}
+          </Card>
+        </Section>
+      )}
+
+      {overview.rounds.length > 0 && (
+        <Section title="התרגולים האחרונים">
+          <Card className="divide-y">
+            {overview.rounds.map((round) => (
+              <Link
+                key={round.id}
+                href={routes.practiceRound(round.id)}
+                className="flex min-h-16 items-center gap-4 px-5 py-3 transition-colors first:rounded-t-xl last:rounded-b-xl hover:bg-accent sm:px-6"
+              >
+                <span className="min-w-0 flex-1">
+                  <span className="block font-medium">{roundTitle(round.mode, round.focus)}</span>
+                  <span className="block text-sm text-muted-foreground">
+                    {formatDate(round.createdAt)}, {round.answered} מתוך {round.total}
+                  </span>
                 </span>
-                <Badge>{feedback}</Badge>
-              </span>
-              <span className="mt-6 text-xl font-semibold">{title}</span>
-              <span className="mt-1.5 mb-6 leading-relaxed text-muted-foreground">
-                {description}
-              </span>
-              <span className="mt-auto flex items-center justify-between border-t pt-4 text-sm">
-                <span className="text-muted-foreground">
-                  {countLabel(counts[mode], "פריט אחד", "פריטים")} בסבב
-                </span>
-                <span className="inline-flex items-center gap-2 font-semibold text-primary">
-                  התחלה
-                  <ArrowLeft
-                    className="size-4 transition-transform duration-300 group-hover:-translate-x-1"
-                    aria-hidden
-                  />
-                </span>
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
+                {round.answered < round.total ? (
+                  <Badge variant="primary">להמשך</Badge>
+                ) : (
+                  round.score !== null && (
+                    <span className="text-lg font-bold tabular-nums">{round.score}</span>
+                  )
+                )}
+              </Link>
+            ))}
+          </Card>
+        </Section>
+      )}
     </div>
   );
 }
