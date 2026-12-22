@@ -23,6 +23,8 @@ export interface TutorRun {
   found: number | null;
   parts: TutorPart[];
   sources: TutorSource[];
+  /** The finished answer is among the messages, and only the connection is still open. */
+  isSaved: boolean;
 }
 
 export interface TutorFailure {
@@ -41,6 +43,7 @@ const newRun = (conversationId: string | null): TutorRun => ({
   found: null,
   parts: [],
   sources: [],
+  isSaved: false,
 });
 
 const NO_CONNECTION = "החיבור נותק באמצע. אפשר לנסות שוב.";
@@ -143,6 +146,7 @@ export function useTutor(initial: {
               : [...current, event.message],
           );
         }
+        setRun((current) => current && { ...current, isSaved: true });
       } else if (event.type === "error") {
         finished = true;
         setFailure({ conversationId: id, message: event.message });
@@ -215,7 +219,7 @@ export function useTutor(initial: {
     messages,
     loading,
     /** The answer that is being written in the open conversation. */
-    run: isOpenRun ? run : null,
+    run: isOpenRun && !run.isSaved ? run : null,
     /** An answer is being written, here or in another conversation. */
     isBusy: run !== null,
     failure: failure?.conversationId === activeId ? failure : null,

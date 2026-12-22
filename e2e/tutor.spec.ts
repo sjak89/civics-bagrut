@@ -47,12 +47,15 @@ test("answers from the material, with a source that opens, and keeps the convers
   await expect(log(page).getByText("מהו שלטון החוק?")).toBeVisible();
   await expect(log(page).locator('[data-part="source"]')).toHaveCount(2);
 
-  const { data } = await admin
-    .from("search_chunks")
-    .select("kind, embedding")
-    .eq("user_id", student.id);
-  expect(data!.map((chunk) => chunk.kind).sort()).toEqual(["concept", "passage"]);
-  expect(data!.every((chunk) => chunk.embedding)).toBe(true);
+  // The vectors are saved just after the document is shown as completed.
+  const readChunks = async () => {
+    const { data } = await admin
+      .from("search_chunks")
+      .select("kind, embedding")
+      .eq("user_id", student.id);
+    return data!.map((chunk) => `${chunk.kind} ${Boolean(chunk.embedding)}`).sort();
+  };
+  await expect.poll(readChunks).toEqual(["concept true", "passage true"]);
 });
 
 test("says when the material has no answer", async ({ page }) => {
