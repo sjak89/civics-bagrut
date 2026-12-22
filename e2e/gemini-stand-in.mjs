@@ -63,6 +63,7 @@ function examQuestions(text) {
           kind: "knowledge",
           in_model_answer: source.body,
           points: 50,
+          in_model_answer: source.body,
         })),
         model_answer: source.body,
       });
