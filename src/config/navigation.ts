@@ -37,6 +37,10 @@ export const routes = {
   tutorConversation: (id: string) => `/tutor?c=${id}`,
   oralExam: "/oral-exam",
   simulator: "/simulator",
+  /** The start, the waiting and the report of an exam. */
+  exam: (id: string) => `/simulator/${id}`,
+  /** The exam itself, without the menus of the app. */
+  examRoom: (id: string) => `/simulator/${id}/take`,
   materials: "/materials",
   document: (id: string) => `/materials/${id}`,
   documentText: (id: string, page?: number) =>
