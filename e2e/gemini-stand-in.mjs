@@ -309,7 +309,12 @@ function liveExaminer(socket, setup) {
     const coverage = answers % 3 === 2 ? "partial" : "full";
     send({
       toolCall: {
-        functionCalls: [{ id: `call-${answers}`, name: "note_answer", args: { coverage } }],
+        // Like the real model, it sometimes reports one answer twice.
+        functionCalls: Array.from({ length: answers === 3 ? 2 : 1 }, (_, i) => ({
+          id: `call-${answers}-${i}`,
+          name: "note_answer",
+          args: { coverage },
+        })),
       },
     });
   }

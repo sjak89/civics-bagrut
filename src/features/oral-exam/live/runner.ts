@@ -95,6 +95,9 @@ export class ExamRunner {
   /** Whether anything was heard from the examiner since it was last its turn. */
   private hasSpoken = false;
   private isDeciding = false;
+  /** The model sometimes reports one answer twice. Every report gets the same decision. */
+  private openCalls: ToolCall[] = [];
+  private lastDecision: Record<string, unknown> | null = null;
   private closesSoon = false;
   private isTalking = false;
   private endedByHand = false;
@@ -306,6 +309,8 @@ export class ExamRunner {
     this.closesSoon = false;
     this.endedByHand = false;
     this.isDeciding = false;
+    this.openCalls = [];
+    this.lastDecision = null;
     this.hasSpoken = false;
     if (phase !== "quiet") {
       this.audio?.stopPlaying();
@@ -427,6 +432,9 @@ export class ExamRunner {
   private async onToolCall(call: ToolCall) {
     const { live, generation } = this;
     if (!live) return;
+    if (this.lastDecision) return live.answerTools([call], this.lastDecision);
+    this.openCalls.push(call);
+    if (this.isDeciding) return;
     this.isDeciding = true;
     this.update({ phase: "thinking" });
     // The last words of the transcript may arrive just after the examiner's decision.
@@ -456,7 +464,9 @@ export class ExamRunner {
     this.lastExaminer = Date.now();
     this.hasSpoken = false;
     this.update({ state: result.data.state });
-    live.answerTool(call, result.data.result);
+    this.lastDecision = result.data.result;
+    live.answerTools(this.openCalls, this.lastDecision);
+    this.openCalls = [];
   }
 
   /* ---------- Taking turns ---------- */
@@ -494,6 +504,7 @@ export class ExamRunner {
     this.endedByHand = false;
     this.wasNudged = false;
     this.hasSpoken = false;
+    this.lastDecision = null;
     this.lastSound = Date.now();
     this.update({ phase: "listening" });
     this.replaceWhenPossible();
