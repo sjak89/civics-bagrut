@@ -58,10 +58,7 @@ export function useExamAnswers(examId: string, initial: Answers) {
   /** Sends everything that is waiting. False when something did not arrive. */
   const flush = useCallback(async (): Promise<boolean> => {
     window.clearTimeout(timer.current);
-    if (sending.current) {
-      await sending.current;
-      return unsaved.current.size > 0 ? flush() : true;
-    }
+    while (sending.current) await sending.current;
     if (unsaved.current.size === 0) return true;
     const send = async () => {
       setState("saving");

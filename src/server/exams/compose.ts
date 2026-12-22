@@ -3,19 +3,26 @@ import "server-only";
 import type { AskAi } from "@/server/ai/client";
 import { IngestionError } from "@/server/ingestion/types";
 import { generateQuestions } from "@/server/questions/generate";
-import type { GeneratedQuestion, QuestionSource, QuestionSpec } from "@/server/questions/types";
+import type {
+  GeneratedMultipleChoice,
+  GeneratedOpen,
+  QuestionSource,
+  QuestionSpec,
+} from "@/server/questions/types";
 import type { WrittenExamPart } from "@/types/domain";
 
 import type { ExamSlot, SlotKind } from "./blueprint";
 
 /** Fills the places of an exam with questions about the student's own material. */
 
+export type ExamItem = GeneratedMultipleChoice | GeneratedOpen;
+
 export interface ExamDraft {
   slots: ExamSlot[];
   /** Which lessons each request is about. Chosen once, so a stopped run continues the same exam. */
   batches?: ExamBatch[];
   /** By the index of the slot. */
-  questions?: Record<number, GeneratedQuestion>;
+  questions?: Record<number, ExamItem>;
   /** How many requests were already sent for each batch. */
   rounds?: number[];
 }
@@ -34,7 +41,11 @@ const RUBRICS: Partial<Record<SlotKind, NonNullable<QuestionSpec["criteria"]>>> 
     { role: "names the right concept", points: 30, kind: "knowledge" },
     { role: "presents (defines) the concept in full, without using its own name", points: 30 },
     { role: "quotes the words of the passage that show it", points: 20, kind: "application" },
-    { role: "explains how the quote shows parts of the definition", points: 20, kind: "application" },
+    {
+      role: "explains how the quote shows parts of the definition",
+      points: 20,
+      kind: "application",
+    },
   ],
   cluster: [
     { role: "presents the first concept", points: 40 },
@@ -44,7 +55,11 @@ const RUBRICS: Partial<Record<SlotKind, NonNullable<QuestionSpec["criteria"]>>> 
   text: [
     { role: "presents (defines) the concept in full", points: 40 },
     { role: "quotes a sentence of the passage that shows it", points: 30, kind: "application" },
-    { role: "explains how the quote shows parts of the definition", points: 30, kind: "application" },
+    {
+      role: "explains how the quote shows parts of the definition",
+      points: 30,
+      kind: "application",
+    },
   ],
   argument: [
     { role: "states a clear claim", points: 20 },
@@ -79,7 +94,11 @@ const SKILLS: Record<SlotKind, QuestionSpec["skill"]> = {
   argument: "application",
 };
 
-const toSpec = (slot: ExamSlot): QuestionSpec => ({
+/** These bring several concepts together, so the writer chooses them. */
+const FREE_CHOICE: SlotKind[] = ["cluster", "argument"];
+
+const toSpec = (slot: ExamSlot, conceptId: string | undefined): QuestionSpec => ({
+  conceptId,
   type: slot.kind === "closed" ? "multiple-choice" : "open",
   difficulty: slot.difficulty,
   points: 100,
@@ -185,7 +204,7 @@ export async function composeExam({
   canStart: () => boolean;
   ask: AskAi;
   random?: Random;
-}): Promise<{ slot: ExamSlot; question: GeneratedQuestion }[] | null> {
+}): Promise<{ slot: ExamSlot; question: ExamItem }[] | null> {
   let draft = saved.batches
     ? saved
     : { ...saved, batches: planBatches(saved.slots, lessons, random) };
@@ -206,19 +225,28 @@ export async function composeExam({
         );
       }
       if (!canStart()) return null;
-      const written = Object.values(draft.questions ?? {}).map((question) => question.prompt);
+      const written = Object.values(draft.questions ?? {});
+      const source = await loadSource(batch.lessonIds);
+      const used = new Set(written.map((question) => question.conceptId));
+      // Concepts with more to say first. The order is random otherwise.
+      const fresh = source.concepts
+        .filter((concept) => !used.has(concept.id))
+        .sort((a, b) => Number(b.statements.length > 1) - Number(a.statements.length > 1));
       const answers = await generateQuestions(
         {
-          source: await loadSource(batch.lessonIds),
-          specs: missing.map((slot) => toSpec(draft.slots[slot])),
-          avoid: [...written, ...avoid],
+          source,
+          specs: missing.map((index) => {
+            const slot = draft.slots[index];
+            return toSpec(slot, FREE_CHOICE.includes(slot.kind) ? undefined : fresh.shift()?.id);
+          }),
+          avoid: [...written.map((question) => question.prompt), ...avoid],
           style,
         },
         ask,
-        {},
       );
       const questions = { ...draft.questions };
       for (const question of answers) {
+        if (question.type !== "multiple-choice" && question.type !== "open") continue;
         const slot = missing[question.spec];
         const text = `${question.passage ?? ""}\n${question.prompt}`;
         if (slot !== undefined && !isCopied(text)) questions[slot] = question;

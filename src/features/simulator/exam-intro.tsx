@@ -42,7 +42,8 @@ export function ExamIntro({ exam }: { exam: WrittenExam }) {
           {
             icon: Clock,
             label: "משך",
-            value: exam.durationMinutes === null ? "בלי שעון" : formatDuration(exam.durationMinutes),
+            value:
+              exam.durationMinutes === null ? "בלי שעון" : formatDuration(exam.durationMinutes),
           },
           { icon: ListChecks, label: "מבנה", value: `${exam.parts.length} פרקים` },
           {
@@ -67,10 +68,7 @@ export function ExamIntro({ exam }: { exam: WrittenExam }) {
       </dl>
       <ol className="divide-y border-y">
         {exam.parts.map((part) => (
-          <li
-            key={part.title}
-            className="flex items-start justify-between gap-5 px-6 py-4 sm:px-8"
-          >
+          <li key={part.title} className="flex items-start justify-between gap-5 px-6 py-4 sm:px-8">
             <div>
               <h2 className="font-semibold">{part.title}</h2>
               <p className="mt-0.5 text-sm leading-relaxed text-muted-foreground">

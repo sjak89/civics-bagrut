@@ -16,9 +16,8 @@ import {
 } from "@/server/exams/style";
 import { IngestionError } from "@/server/ingestion/types";
 import { loadQuestionSource } from "@/server/questions/source";
-import type { QuestionCriterion } from "@/server/questions/types";
 import type { ExamSettings } from "@/features/simulator/schemas";
-import type { WrittenExamPart } from "@/types/domain";
+import type { RubricCriterion, WrittenExamPart } from "@/types/domain";
 
 type ExamRow = Database["public"]["Tables"]["written_exams"]["Row"];
 type ExamUpdate = Omit<Database["public"]["Tables"]["written_exams"]["Update"], "id" | "user_id">;
@@ -125,13 +124,15 @@ async function prepare(db: AdminClient, exam: ExamRow, hasTime: () => boolean) {
     lessonId: question.lessonId,
     topic: question.topic,
     prompt: question.prompt,
-    passage: question.passage ?? null,
-    options: question.options ?? null,
-    correctIndex: question.correctIndex ?? null,
-    explanation: question.explanation ?? null,
-    criteria: question.criteria,
-    modelAnswer: question.modelAnswer ?? null,
+    passage: question.passage,
     factIds: question.factIds,
+    ...(question.type === "multiple-choice"
+      ? {
+          options: question.options,
+          correctIndex: question.correctIndex,
+          explanation: question.explanation,
+        }
+      : { criteria: question.criteria, modelAnswer: question.modelAnswer }),
   }));
   const saved = unwrap(
     await db.rpc("save_written_exam_questions", {
@@ -253,7 +254,7 @@ async function grade(db: AdminClient, exam: ExamRow, hasTime: () => boolean) {
       options: row.options ?? [],
       answer: { text: answer.answer_text, selected: answer.selected_index },
       correctIndex: key.correct_index,
-      criteria: key.criteria as unknown as QuestionCriterion[],
+      criteria: key.criteria as unknown as RubricCriterion[],
       modelAnswer: key.model_answer,
       factIds: key.fact_ids,
     };

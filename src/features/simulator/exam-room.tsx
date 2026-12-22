@@ -166,7 +166,7 @@ export function ExamRoom({ exam }: { exam: WrittenExam }) {
             <p className="mb-3 hidden text-sm text-muted-foreground lg:block">
               {done} מתוך {required} תשובות
             </p>
-            <ol className="scrollbar-none -m-1 flex gap-4 overflow-x-auto p-1 lg:m-0 lg:flex-col lg:p-0">
+            <ol className="-m-1 scrollbar-none flex gap-4 overflow-x-auto p-1 lg:m-0 lg:flex-col lg:p-0">
               {exam.parts.map((item, index) => (
                 <li key={item.title} className="shrink-0">
                   <button
@@ -286,7 +286,9 @@ export function ExamRoom({ exam }: { exam: WrittenExam }) {
 
       <Dialog open={isOver || confirmOpen} onOpenChange={(open) => !isOver && setConfirmOpen(open)}>
         <DialogContent>
-          <DialogTitle>{isOver ? "הזמן נגמר" : "להגיש את הבחינה?"}</DialogTitle>
+          <DialogTitle>
+            {expired ? "הזמן נגמר" : isOver ? "הבחינה נסגרה" : "להגיש את הבחינה?"}
+          </DialogTitle>
           <DialogDescription>
             {isOver
               ? "הבחינה מוגשת עכשיו, עם כל מה שנשמר."
@@ -319,7 +321,11 @@ export function ExamRoom({ exam }: { exam: WrittenExam }) {
 }
 
 function SaveIndicator({ state }: { state: SaveState }) {
-  const { icon: Icon, text, className } = {
+  const {
+    icon: Icon,
+    text,
+    className,
+  } = {
     saved: { icon: CloudCheck, text: "נשמר", className: "text-muted-foreground" },
     saving: { icon: LoaderCircle, text: "שומר", className: "text-muted-foreground" },
     offline: { icon: CloudOff, text: "אין חיבור", className: "text-destructive" },
@@ -421,10 +427,7 @@ function QuestionCard({
           <Passage text={question.passage} />
         </div>
       )}
-      <h3
-        id={promptId}
-        className="mt-1 text-lg leading-relaxed font-semibold whitespace-pre-line"
-      >
+      <h3 id={promptId} className="mt-1 text-lg leading-relaxed font-semibold whitespace-pre-line">
         {question.prompt}
       </h3>
       {question.type === "open" ? (

@@ -112,6 +112,12 @@ export function ExamReport({ report }: { report: WrittenExamReport }) {
 function QuestionResult({ question }: { question: GradedExamQuestion }) {
   const { isCounted, isAnswered, score, feedback } = question;
   const share = score / question.points;
+  // The grade is lower than the sum of the criteria when the answer as a whole has weaknesses.
+  const deducted =
+    (feedback?.criteria ?? []).reduce(
+      (sum, criterion) => sum + criterion.points * results[criterion.met].share,
+      0,
+    ) - score;
   return (
     <Card id={`q${question.number}`} className="scroll-mt-24">
       <details className="group" open={isCounted && isAnswered && share < 1}>
@@ -175,6 +181,11 @@ function QuestionResult({ question }: { question: GradedExamQuestion }) {
                   <Criterion key={index} criterion={criterion} />
                 ))}
               </ul>
+              {deducted >= 0.25 && (
+                <p className="mt-3.5">
+                  ירדו עוד {points(deducted)} נקודות על הדיוק, ההבנה, המינוח או המיקוד של התשובה.
+                </p>
+              )}
             </Block>
           )}
           {feedback && feedback.mistakes.length > 0 && (
@@ -251,7 +262,9 @@ function Criterion({ criterion }: { criterion: WrittenExamCriterion }) {
   const { icon: Icon, label, className, share } = results[criterion.met];
   return (
     <li className="flex gap-3">
-      <span className={cn("mt-0.5 grid size-6 shrink-0 place-items-center rounded-full", className)}>
+      <span
+        className={cn("mt-0.5 grid size-6 shrink-0 place-items-center rounded-full", className)}
+      >
         <Icon className="size-3.5" strokeWidth={2.5} aria-label={label} />
       </span>
       <div className="min-w-0 flex-1">

@@ -54,8 +54,7 @@ export async function runDocumentJobs() {
         await runExamJobs(lessonsUntil);
         await runLessonJobs(lessonsUntil);
       };
-    }
-    else after = () => continueInNewRequest(db);
+    } else after = () => continueInNewRequest(db);
   } catch (error) {
     console.error("Document processing stopped", error);
   } finally {

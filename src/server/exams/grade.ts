@@ -2,15 +2,21 @@ import "server-only";
 
 import type { AskAi } from "@/server/ai/client";
 import { gradeAnswers } from "@/server/questions/grade";
-import type { Grade, QuestionCriterion, QuestionStatement } from "@/server/questions/types";
-import type { WrittenExamFeedback, WrittenExamPart, WrittenExamQuestion } from "@/types/domain";
+import type { LessonStatement } from "@/server/lessons/write";
+import type { AnswerGrade } from "@/server/questions/types";
+import type {
+  RubricCriterion,
+  WrittenExamFeedback,
+  WrittenExamPart,
+  WrittenExamQuestion,
+} from "@/types/domain";
 
 import { countedQuestions, finalGrade, isAnswered, toPoints } from "./score";
 
 export interface ExamPaperQuestion extends WrittenExamQuestion {
   answer: { text: string; selected: number | null };
   correctIndex: number | null;
-  criteria: QuestionCriterion[];
+  criteria: RubricCriterion[];
   modelAnswer: string | null;
   factIds: string[];
 }
@@ -21,7 +27,7 @@ export interface QuestionGrade {
   feedback: WrittenExamFeedback | null;
 }
 /** Finished grades of open answers, by question id. */
-export type GradingDraft = Record<string, Grade>;
+export type GradingDraft = Record<string, AnswerGrade>;
 
 /** Long answers are graded in smaller groups, so that every one gets full attention. */
 const ANSWERS_PER_REQUEST = 5;
@@ -43,7 +49,7 @@ export async function gradeExam({
   parts: WrittenExamPart[];
   questions: ExamPaperQuestion[];
   draft: GradingDraft | null;
-  loadStatements: (factIds: string[]) => Promise<QuestionStatement[]>;
+  loadStatements: (factIds: string[]) => Promise<LessonStatement[]>;
   save: (draft: GradingDraft) => Promise<void>;
   canStart: () => boolean;
   ask: AskAi;
@@ -78,7 +84,8 @@ export async function gradeExam({
         answer: question.answer.text,
       })),
     );
-    draft = { ...draft, ...(await gradeAnswers(items, ask, {})) };
+    const grades = await gradeAnswers(items, ask);
+    draft = { ...draft, ...Object.fromEntries(grades.map(({ id, ...grade }) => [id, grade])) };
     await save(draft);
   }
 
@@ -107,19 +114,14 @@ export async function gradeExam({
   };
 }
 
-function toFeedback(question: ExamPaperQuestion, grade: Grade): WrittenExamFeedback {
+function toFeedback(question: ExamPaperQuestion, grade: AnswerGrade): WrittenExamFeedback {
   const total = question.criteria.reduce((sum, criterion) => sum + criterion.points, 0) || 1;
   return {
-    criteria: question.criteria.map((criterion, index) => {
-      const result = grade.criteria[index];
-      return {
-        text: criterion.text,
-        points: Math.round((criterion.points / total) * question.points * 10) / 10,
-        met: result?.met ?? "none",
-        evidence: result?.evidence || null,
-        note: result?.note || null,
-      };
-    }),
+    criteria: question.criteria.map((criterion, index) => ({
+      ...grade.criteria[index],
+      text: criterion.text,
+      points: Math.round((criterion.points / total) * question.points * 100) / 100,
+    })),
     mistakes: grade.mistakes,
     improvements: grade.improvements,
     summary: grade.feedback,

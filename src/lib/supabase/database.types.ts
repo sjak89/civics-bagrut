@@ -371,6 +371,36 @@ export type Database = {
           },
         ];
       };
+      exam_document_styles: {
+        Row: {
+          created_at: string;
+          document_id: string;
+          style: Json | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          document_id: string;
+          style?: Json | null;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          document_id?: string;
+          style?: Json | null;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "exam_document_styles_document_id_user_id_fkey";
+            columns: ["document_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "uploaded_documents";
+            referencedColumns: ["id", "user_id"];
+          },
+        ];
+      };
       examination_answers: {
         Row: {
           created_at: string;
@@ -1703,6 +1733,251 @@ export type Database = {
         };
         Relationships: [];
       };
+      written_exam_answers: {
+        Row: {
+          answer_text: string;
+          exam_id: string;
+          feedback: Json | null;
+          is_counted: boolean | null;
+          is_flagged: boolean;
+          question_id: string;
+          saved_at: string | null;
+          score: number | null;
+          selected_index: number | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          answer_text?: string;
+          exam_id: string;
+          feedback?: Json | null;
+          is_counted?: boolean | null;
+          is_flagged?: boolean;
+          question_id: string;
+          saved_at?: string | null;
+          score?: number | null;
+          selected_index?: number | null;
+          user_id: string;
+        };
+        Update: {
+          answer_text?: string;
+          exam_id?: string;
+          feedback?: Json | null;
+          is_counted?: boolean | null;
+          is_flagged?: boolean;
+          question_id?: string;
+          saved_at?: string | null;
+          score?: number | null;
+          selected_index?: number | null;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "written_exam_answers_question_id_exam_id_user_id_fkey";
+            columns: ["question_id", "exam_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "written_exam_questions";
+            referencedColumns: ["id", "exam_id", "user_id"];
+          },
+        ];
+      };
+      written_exam_keys: {
+        Row: {
+          correct_index: number | null;
+          criteria: NonNullable<Json>;
+          exam_id: string;
+          explanation: string | null;
+          fact_ids: string[];
+          model_answer: string | null;
+          question_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          correct_index?: number | null;
+          criteria?: NonNullable<Json>;
+          exam_id: string;
+          explanation?: string | null;
+          fact_ids?: string[];
+          model_answer?: string | null;
+          question_id: string;
+          user_id: string;
+        };
+        Update: {
+          correct_index?: number | null;
+          criteria?: NonNullable<Json>;
+          exam_id?: string;
+          explanation?: string | null;
+          fact_ids?: string[];
+          model_answer?: string | null;
+          question_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "written_exam_keys_question_id_exam_id_user_id_fkey";
+            columns: ["question_id", "exam_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "written_exam_questions";
+            referencedColumns: ["id", "exam_id", "user_id"];
+          },
+        ];
+      };
+      written_exam_questions: {
+        Row: {
+          chapter_id: string | null;
+          exam_id: string;
+          id: string;
+          lesson_id: string | null;
+          options: string[] | null;
+          part: number;
+          part_group: number;
+          passage: string | null;
+          points: number;
+          position: number;
+          prompt: string;
+          topic: string;
+          type: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          chapter_id?: string | null;
+          exam_id: string;
+          id?: string;
+          lesson_id?: string | null;
+          options?: string[] | null;
+          part: number;
+          part_group: number;
+          passage?: string | null;
+          points: number;
+          position: number;
+          prompt: string;
+          topic: string;
+          type: string;
+          user_id: string;
+        };
+        Update: {
+          chapter_id?: string | null;
+          exam_id?: string;
+          id?: string;
+          lesson_id?: string | null;
+          options?: string[] | null;
+          part?: number;
+          part_group?: number;
+          passage?: string | null;
+          points?: number;
+          position?: number;
+          prompt?: string;
+          topic?: string;
+          type?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "written_exam_questions_chapter_id_fkey";
+            columns: ["chapter_id"];
+            isOneToOne: false;
+            referencedRelation: "curriculum_chapters";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "written_exam_questions_exam_id_user_id_fkey";
+            columns: ["exam_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "written_exams";
+            referencedColumns: ["id", "user_id"];
+          },
+          {
+            foreignKeyName: "written_exam_questions_lesson_id_fkey";
+            columns: ["lesson_id"];
+            isOneToOne: false;
+            referencedRelation: "lessons";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      written_exams: {
+        Row: {
+          attempts: number;
+          created_at: string;
+          deadline_at: string | null;
+          draft: Json | null;
+          duration_minutes: number | null;
+          grade: number | null;
+          graded_at: string | null;
+          id: string;
+          is_stopped: boolean;
+          last_error: string | null;
+          lease_id: string | null;
+          lease_until: string | null;
+          next_attempt_at: string;
+          parts: NonNullable<Json>;
+          settings: NonNullable<Json>;
+          started_at: string | null;
+          status: string;
+          submitted_at: string | null;
+          title: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          attempts?: number;
+          created_at?: string;
+          deadline_at?: string | null;
+          draft?: Json | null;
+          duration_minutes?: number | null;
+          grade?: number | null;
+          graded_at?: string | null;
+          id?: string;
+          is_stopped?: boolean;
+          last_error?: string | null;
+          lease_id?: string | null;
+          lease_until?: string | null;
+          next_attempt_at?: string;
+          parts: NonNullable<Json>;
+          settings: NonNullable<Json>;
+          started_at?: string | null;
+          status?: string;
+          submitted_at?: string | null;
+          title: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          attempts?: number;
+          created_at?: string;
+          deadline_at?: string | null;
+          draft?: Json | null;
+          duration_minutes?: number | null;
+          grade?: number | null;
+          graded_at?: string | null;
+          id?: string;
+          is_stopped?: boolean;
+          last_error?: string | null;
+          lease_id?: string | null;
+          lease_until?: string | null;
+          next_attempt_at?: string;
+          parts?: NonNullable<Json>;
+          settings?: NonNullable<Json>;
+          started_at?: string | null;
+          status?: string;
+          submitted_at?: string | null;
+          title?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "written_exams_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Views: {
       chapter_mastery: {
@@ -1826,11 +2101,57 @@ export type Database = {
           isSetofReturn: true;
         };
       };
+      claim_written_exam: {
+        Args: { p_lease_seconds: number };
+        Returns: {
+          attempts: number;
+          created_at: string;
+          deadline_at: string | null;
+          draft: Json | null;
+          duration_minutes: number | null;
+          grade: number | null;
+          graded_at: string | null;
+          id: string;
+          is_stopped: boolean;
+          last_error: string | null;
+          lease_id: string | null;
+          lease_until: string | null;
+          next_attempt_at: string;
+          parts: NonNullable<Json>;
+          settings: NonNullable<Json>;
+          started_at: string | null;
+          status: string;
+          submitted_at: string | null;
+          title: string;
+          updated_at: string;
+          user_id: string;
+        }[];
+        SetofOptions: {
+          from: "*";
+          to: "written_exams";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
+      close_expired_exams: { Args: Record<PropertyKey, never>; Returns: undefined };
       count_tutor_question: { Args: { p_limit: number; p_user_id: string }; Returns: boolean };
+      create_written_exam: {
+        Args: {
+          p_draft: Json;
+          p_limit: number;
+          p_minutes: number;
+          p_parts: Json;
+          p_settings: Json;
+          p_title: string;
+          p_user_id: string;
+        };
+        Returns: string;
+      };
       queue_outdated_lessons: { Args: { p_user_id: string }; Returns: number };
       record_lesson_check: { Args: { p_answers: number[]; p_lesson_id: string }; Returns: number };
       record_study_time: { Args: { p_seconds: number }; Returns: undefined };
       refresh_search_chunks: { Args: { p_user_id: string }; Returns: number };
+      retry_written_exam: { Args: { p_exam_id: string }; Returns: undefined };
       save_chunk_embeddings: { Args: { p_rows: Json }; Returns: undefined };
       save_concept_merge: {
         Args: { p_concept_id: string; p_conflicts: Json; p_fact_ids: string[]; p_statements: Json };
@@ -1841,6 +2162,15 @@ export type Database = {
         Returns: undefined;
       };
       save_section_analysis: { Args: { p_facts: Json; p_sections: Json }; Returns: undefined };
+      save_written_answers: { Args: { p_answers: Json; p_exam_id: string }; Returns: boolean };
+      save_written_exam_grades: {
+        Args: { p_answers: Json; p_exam_id: string; p_grade: number; p_lease_id: string };
+        Returns: boolean;
+      };
+      save_written_exam_questions: {
+        Args: { p_exam_id: string; p_lease_id: string; p_questions: Json };
+        Returns: boolean;
+      };
       search_study_material: {
         Args: {
           p_concepts?: number;
@@ -1861,6 +2191,8 @@ export type Database = {
           word_score: number;
         }[];
       };
+      start_written_exam: { Args: { p_exam_id: string }; Returns: undefined };
+      submit_written_exam: { Args: { p_exam_id: string }; Returns: undefined };
     };
     Enums: {
       [_ in never]: never;

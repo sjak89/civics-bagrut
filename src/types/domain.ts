@@ -159,6 +159,35 @@ export interface Flashcard {
 
 export type PracticeItem = MultipleChoiceQuestion | OpenQuestion | Flashcard;
 
+/* ---------- The rubric of open answers ---------- */
+
+/** One thing that a full answer contains, and what it is worth. */
+export interface RubricCriterion {
+  text: string;
+  points: number;
+  /** application: connects the concept to the case in the question. knowledge when missing. */
+  kind?: "knowledge" | "application";
+}
+
+export type CriterionLevel = "full" | "partial" | "none";
+
+export interface CriterionResult {
+  met: CriterionLevel;
+  /** The student's own words that earned the points. Empty for "none". */
+  evidence: string;
+  /** What is missing, or why it counts. */
+  note: string;
+}
+
+export type RubricDimension =
+  | "accuracy"
+  | "understanding"
+  | "terminology"
+  | "relevance"
+  | "knowledge"
+  | "application"
+  | "completeness";
+
 /* ---------- The written exam simulator ---------- */
 
 export type WrittenExamStatus = "preparing" | "ready" | "in_progress" | "grading" | "graded";
@@ -214,14 +243,10 @@ export interface WrittenExam extends WrittenExamSummary {
   answers: Record<string, WrittenExamAnswer>;
 }
 
-export interface WrittenExamCriterion {
+export interface WrittenExamCriterion extends CriterionResult {
   text: string;
   /** Points of this question that the criterion is worth. */
   points: number;
-  met: "full" | "partial" | "none";
-  /** The student's own words that show it. */
-  evidence: string | null;
-  note: string | null;
 }
 
 /** What the grading found in one answer. Kept with the answer. */
