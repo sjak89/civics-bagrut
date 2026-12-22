@@ -41,6 +41,7 @@ export function ExamRoom({ exam }: { exam: WrittenExam }) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const target = useRef<string | null>(null);
+  const partList = useRef<HTMLOListElement>(null);
 
   const isAnswered = (id: string) => {
     const answer = answers[id];
@@ -79,6 +80,8 @@ export function ExamRoom({ exam }: { exam: WrittenExam }) {
     setPartIndex(index);
   }
   useEffect(() => {
+    // On a phone the parts are in one row, which is wider than the screen.
+    partList.current?.children[partIndex]?.scrollIntoView({ block: "nearest", inline: "start" });
     const element = target.current && document.getElementById(target.current);
     if (element) element.scrollIntoView();
     else window.scrollTo({ top: 0 });
@@ -166,7 +169,10 @@ export function ExamRoom({ exam }: { exam: WrittenExam }) {
             <p className="mb-3 hidden text-sm text-muted-foreground lg:block">
               {done} מתוך {required} תשובות
             </p>
-            <ol className="-m-1 scrollbar-none flex gap-4 overflow-x-auto p-1 lg:m-0 lg:flex-col lg:p-0">
+            <ol
+              ref={partList}
+              className="-m-1 scrollbar-none flex gap-4 overflow-x-auto p-1 lg:m-0 lg:flex-col lg:p-0"
+            >
               {exam.parts.map((item, index) => (
                 <li key={item.title} className="shrink-0">
                   <button

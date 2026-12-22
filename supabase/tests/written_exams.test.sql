@@ -9,7 +9,7 @@ insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-00000000000a', 'noa@test.local'),
   ('00000000-0000-4000-8000-00000000000b', 'dan@test.local');
 create temp table exams (name text primary key, id uuid);
-grant all on exams to authenticated;
+grant all on exams to authenticated, service_role;
 
 create function pg_temp.as_student(p text) returns void language sql as $$
   select set_config('request.jwt.claims',
@@ -25,7 +25,9 @@ $$;
 create function pg_temp.exam(p_name text) returns uuid language sql as $$
   select id from exams where name = p_name $$;
 
-grant execute on all functions in schema pg_temp to authenticated;
+grant execute on all functions in schema pg_temp to authenticated, service_role;
+-- The server works with this role, so its functions are tested with it too.
+set local role service_role;
 
 -- ---------- Writing an exam ----------
 select pg_temp.new_exam('first', 60);
@@ -85,6 +87,7 @@ select is((select count(*)::int from public.written_exam_questions), 0, 'questio
 select is((select count(*)::int from public.written_exam_answers), 0, 'answers are private');
 select throws_ok($$ select public.start_written_exam(pg_temp.exam('first')) $$, 'P0002');
 select throws_ok($$ select public.submit_written_exam(pg_temp.exam('first')) $$, 'P0002');
+select throws_ok($$ select public.retry_written_exam(pg_temp.exam('first')) $$, 'P0002');
 select is(public.save_written_answers(pg_temp.exam('first'), '[]'), false, 'nobody else can answer');
 
 -- ---------- Handing in and grading ----------
@@ -97,7 +100,7 @@ select is((select count(*)::int from public.written_exam_keys), 2, 'the answers 
 select pg_temp.as_student('b');
 select is((select count(*)::int from public.written_exam_keys), 0, 'but only to the student');
 
-reset role;
+set local role service_role;
 truncate claimed;
 insert into claimed select * from public.claim_written_exam(60);
 select is(public.save_written_exam_grades(pg_temp.exam('first'), (select lease_id from claimed), 45,
@@ -113,7 +116,7 @@ update public.written_exams set status = 'in_progress', started_at = now() - int
 select pg_temp.as_student('a');
 set local role authenticated;
 select is(public.save_written_answers(pg_temp.exam('timed'), '[]'), true, 'the last save may be a little late');
-reset role;
+set local role service_role;
 update public.written_exams set deadline_at = now() - interval '2 minutes' where id = pg_temp.exam('timed');
 set local role authenticated;
 select is(public.save_written_answers(pg_temp.exam('timed'), '[]'), false, 'but not two minutes');
@@ -123,13 +126,13 @@ select results_eq(
   $$ values ('grading', true) $$, 'an exam whose time is over is handed in');
 
 -- ---------- Limits ----------
-reset role;
+set local role service_role;
 update public.written_exams set is_stopped = true where status in ('preparing', 'grading');
 set local role authenticated;
 select public.retry_written_exam(pg_temp.exam('timed'));
 select is((select is_stopped from public.written_exams where id = pg_temp.exam('timed')), false,
   'the student can ask for another try');
-reset role;
+set local role service_role;
 do $$ begin
   for i in 3..5 loop
     perform pg_temp.new_exam('exam ' || i, null);

@@ -115,7 +115,10 @@ const loadSource = async (lessonIds: string[]): Promise<QuestionSource> => ({
   })),
 });
 
-const compose = (values: Partial<Parameters<typeof composeExam>[0]>, plan = planExam(settings, [])) =>
+const compose = (
+  values: Partial<Parameters<typeof composeExam>[0]>,
+  plan = planExam(settings, []),
+) =>
   composeExam({
     draft: { slots: plan.slots },
     parts: plan.parts,
@@ -136,7 +139,9 @@ describe("writing an exam", () => {
     const batches = planBatches(slots, lessons);
     expect(batches.flatMap((batch) => batch.slots)).toEqual(slots.map((_, index) => index));
     const chaptersOf = (index: number) =>
-      new Set(batches[index].lessonIds.map((id) => lessons.find((item) => item.id === id)!.chapterId));
+      new Set(
+        batches[index].lessonIds.map((id) => lessons.find((item) => item.id === id)!.chapterId),
+      );
     expect(chaptersOf(0).size).toBe(3);
     expect(chaptersOf(2).size).toBe(1);
   });
@@ -356,7 +361,8 @@ describe("the arithmetic", () => {
 
 describe("official exams among the documents", () => {
   it("recognises an exam and not a summary", () => {
-    const exam = "מדינת ישראל\nסוג הבחינה: בגרות לבתי ספר על־יסודיים\nמספר השאלון: 034281\nמשך הבחינה: שעתיים וחצי";
+    const exam =
+      "מדינת ישראל\nסוג הבחינה: בגרות לבתי ספר על־יסודיים\nמספר השאלון: 034281\nמשך הבחינה: שעתיים וחצי";
     expect(looksLikeExam([exam])).toBe(true);
     expect(looksLikeExam(["סיכום לבחינת הבגרות באזרחות. שלטון החוק הוא עיקרון."])).toBe(false);
   });

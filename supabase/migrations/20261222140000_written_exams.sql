@@ -270,14 +270,20 @@ $$;
 -- Another try after the server gave up on writing or grading.
 create function public.retry_written_exam(p_exam_id uuid)
 returns void
-language sql
+language plpgsql
 security definer
 set search_path = ''
 as $$
+begin
+  if not exists (
+    select from public.written_exams where id = p_exam_id and user_id = (select auth.uid())
+  ) then
+    raise exception 'unknown exam' using errcode = 'P0002';
+  end if;
   update public.written_exams
     set is_stopped = false, attempts = 0, last_error = null, next_attempt_at = now()
-    where id = p_exam_id and user_id = (select auth.uid()) and is_stopped
-      and status in ('preparing', 'grading');
+    where id = p_exam_id and is_stopped and status in ('preparing', 'grading');
+end;
 $$;
 
 -- ---------- For the server (service_role only) ----------
@@ -289,6 +295,7 @@ create function public.create_written_exam(
 )
 returns uuid
 language plpgsql
+security definer
 set search_path = ''
 as $$
 declare
@@ -314,6 +321,7 @@ $$;
 create function public.claim_written_exam(p_lease_seconds integer)
 returns setof public.written_exams
 language plpgsql
+security definer
 set search_path = ''
 as $$
 declare
