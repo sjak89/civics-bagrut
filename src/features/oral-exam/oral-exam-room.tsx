@@ -65,7 +65,8 @@ export function OralExamRoom({ exam }: { exam: OralExam }) {
   return (
     <div className="space-y-4">
       <Notice variant="disconnected">
-        זו הדגמה של מהלך הבחינה. המיקרופון כבוי, שום קול לא נקלט, והתשובות שמופיעות נכתבו מראש.
+        זו הדגמה של מהלך הבחינה. המיקרופון כבוי, שום קול לא נקלט, התשובות שמופיעות נכתבו מראש,
+        והבחינה לא נשמרת.
       </Notice>
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] lg:gap-5">
         <Card className="flex flex-col">

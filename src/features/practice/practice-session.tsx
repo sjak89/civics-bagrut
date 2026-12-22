@@ -11,16 +11,38 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { routes } from "@/config/navigation";
+import type { PracticeAnswer } from "@/features/practice/answer-schema";
 import { FlashcardCard } from "@/features/practice/flashcard-card";
 import { MultipleChoiceCard } from "@/features/practice/multiple-choice-card";
 import { OpenQuestionCard } from "@/features/practice/open-question-card";
-import type { PracticeItem } from "@/types/domain";
+import { useAnswerSaver, type AnswerSaveState } from "@/features/practice/use-answer-saver";
+import type { PracticeItem, PracticeMode } from "@/types/domain";
 
-export function PracticeSession({ title, items }: { title: string; items: PracticeItem[] }) {
+export function PracticeSession({
+  mode,
+  title,
+  items: initialItems,
+}: {
+  mode: PracticeMode;
+  title: string;
+  items: PracticeItem[];
+}) {
+  // The round stays as it began, also when the server renders the page again.
+  const [items] = useState(initialItems);
   const [results, setResults] = useState<boolean[]>([]);
+  const saver = useAnswerSaver(mode, items.length);
   const index = results.length;
   const item = items[index];
-  const record = (success: boolean) => setResults((current) => [...current, success]);
+
+  function record(success: boolean, answer: PracticeAnswer) {
+    saver.save(index, answer);
+    setResults([...results, success]);
+  }
+
+  function restart() {
+    saver.startOver();
+    setResults([]);
+  }
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -52,7 +74,13 @@ export function PracticeSession({ title, items }: { title: string; items: Practi
           {item.type === "flashcard" && <FlashcardCard card={item} onDone={record} />}
         </Card>
       ) : (
-        <SessionSummary items={items} results={results} onRestart={() => setResults([])} />
+        <SessionSummary
+          items={items}
+          results={results}
+          saveState={saver.state}
+          onRetrySave={saver.retry}
+          onRestart={restart}
+        />
       )}
     </div>
   );
@@ -61,10 +89,14 @@ export function PracticeSession({ title, items }: { title: string; items: Practi
 function SessionSummary({
   items,
   results,
+  saveState,
+  onRetrySave,
   onRestart,
 }: {
   items: PracticeItem[];
   results: boolean[];
+  saveState: AnswerSaveState;
+  onRetrySave: () => void;
   onRestart: () => void;
 }) {
   const succeeded = results.filter(Boolean).length;
@@ -93,9 +125,26 @@ function SessionSummary({
           </ul>
         )}
       </div>
-      <Notice variant="sample" className="mt-8">
-        התוצאה לא נשמרת עדיין, ולכן היא לא תופיע בעמוד ההתקדמות.
-      </Notice>
+      <div role="status" className="mt-8">
+        {saveState.status === "saving" && (
+          <p className="text-center text-sm text-muted-foreground">שומרים את התוצאה</p>
+        )}
+        {saveState.status === "saved" && (
+          <Notice variant="success">התוצאה נשמרה, והיא מופיעה בעמוד ההתקדמות.</Notice>
+        )}
+        {saveState.status === "error" && (
+          <Notice variant="error">
+            <p>חלק מהתשובות לא נשמרו. {saveState.message}</p>
+            <button
+              type="button"
+              onClick={onRetrySave}
+              className="min-h-10 font-semibold underline underline-offset-4"
+            >
+              שמירה מחדש
+            </button>
+          </Notice>
+        )}
+      </div>
       <div className="mt-6 grid gap-3 sm:grid-cols-2">
         <Button size="lg" onClick={onRestart}>
           <RotateCcw aria-hidden />

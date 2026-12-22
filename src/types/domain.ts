@@ -37,11 +37,27 @@ export interface Chapter {
   mastery: number | null;
 }
 
+/** What the student sets in the settings page. */
+export interface Preferences {
+  displayName: string;
+  /** yyyy-mm-dd, or "" when not set. */
+  examDate: string;
+  dailyGoalMinutes: number;
+  textSize: "normal" | "large";
+  reduceMotion: boolean;
+}
+
+export interface Profile {
+  email: string;
+  preferences: Preferences;
+}
+
 export interface LearningSummary {
   overallProgress: number;
   lessonsCompleted: number;
   lessonsTotal: number;
-  averageGrade: number;
+  /** Null before any question was answered. */
+  averageGrade: number | null;
   studyMinutesThisWeek: number;
   streakDays: number;
 }
@@ -72,7 +88,6 @@ export interface AppNotification {
   id: string;
   title: string;
   body: string;
-  timeLabel: string;
   href: string;
 }
 
@@ -89,7 +104,9 @@ export interface GradePoint {
 }
 
 export interface Statistics {
+  /** The current week, Sunday to Saturday. */
   week: StudyDay[];
+  /** One point for every week with answers, oldest first. */
   grades: GradePoint[];
   /** Study minutes for the last 5 weeks, oldest first, Sunday to Saturday. */
   activity: number[][];

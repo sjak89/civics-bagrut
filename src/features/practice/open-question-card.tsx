@@ -7,6 +7,7 @@ import { Notice } from "@/components/shared/notice";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/input";
 import { capabilities } from "@/config/capabilities";
+import type { PracticeAnswer } from "@/features/practice/answer-schema";
 import { cn } from "@/lib/utils";
 import type { OpenQuestion } from "@/types/domain";
 
@@ -15,7 +16,7 @@ export function OpenQuestionCard({
   onDone,
 }: {
   question: OpenQuestion;
-  onDone: (success: boolean) => void;
+  onDone: (success: boolean, answer: PracticeAnswer) => void;
 }) {
   const [answer, setAnswer] = useState("");
   const [revealed, setRevealed] = useState(false);
@@ -37,6 +38,7 @@ export function OpenQuestionCard({
         id={answerId}
         value={answer}
         readOnly={revealed}
+        maxLength={10_000}
         onChange={(event) => setAnswer(event.target.value)}
         placeholder="כדאי להתחיל בהצגת המושג, ואז לקשר אותו לשאלה"
         className="min-h-44"
@@ -99,7 +101,14 @@ export function OpenQuestionCard({
             <Button
               size="lg"
               className="w-full sm:w-auto"
-              onClick={() => onDone(met.length === question.criteria.length)}
+              onClick={() =>
+                onDone(met.length === question.criteria.length, {
+                  type: "open",
+                  questionId: question.id,
+                  answerText: answer,
+                  metCriteria: met,
+                })
+              }
             >
               המשך
             </Button>

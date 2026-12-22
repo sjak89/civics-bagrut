@@ -7,25 +7,21 @@ import { PageHeader } from "@/components/shared/page-header";
 import { Badge } from "@/components/ui/badge";
 import { routes } from "@/config/navigation";
 import { practiceModes } from "@/features/practice/modes";
+import { countLabel } from "@/lib/format";
 import { services } from "@/services";
 
 export const metadata: Metadata = { title: "תרגול" };
 
 export default async function PracticePage() {
-  const modes = await Promise.all(
-    practiceModes.map(async (info) => ({
-      ...info,
-      count: (await services.practice.getItems(info.mode)).length,
-    })),
-  );
+  const counts = await services.practice.countItems();
   return (
     <div className="space-y-6">
       <PageHeader title="תרגול" description="ארבע דרכים לתרגל, בסבבים קצרים." />
       <Notice variant="sample">
-        מאגר השאלות הוא מאגר דוגמה קטן, ועדיין לא עבר בדיקה של מורה לאזרחות.
+        מאגר השאלות עדיין קטן, ולא עבר בדיקה של מורה לאזרחות. התשובות והציונים שלך נשמרים.
       </Notice>
       <ul className="grid gap-4 md:grid-cols-2 lg:gap-5">
-        {modes.map(({ mode, title, description, feedback, icon: Icon, count }) => (
+        {practiceModes.map(({ mode, title, description, feedback, icon: Icon }) => (
           <li key={mode}>
             <Link
               href={routes.practiceMode(mode)}
@@ -42,7 +38,9 @@ export default async function PracticePage() {
                 {description}
               </span>
               <span className="mt-auto flex items-center justify-between border-t pt-4 text-sm">
-                <span className="text-muted-foreground">{count} פריטים בסבב</span>
+                <span className="text-muted-foreground">
+                  {countLabel(counts[mode], "פריט אחד", "פריטים")} בסבב
+                </span>
                 <span className="inline-flex items-center gap-2 font-semibold text-primary">
                   התחלה
                   <ArrowLeft

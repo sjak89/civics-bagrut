@@ -3,6 +3,7 @@
 import { Bot, Database, FileScan, Mic, type LucideIcon } from "lucide-react";
 import * as React from "react";
 
+import { Notice } from "@/components/shared/notice";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -16,7 +17,13 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { capabilities, type Capability } from "@/config/capabilities";
 import { formatDuration } from "@/lib/format";
-import { updatePreferences, usePreferences } from "@/lib/preferences";
+import {
+  retrySavingPreferences,
+  updatePreferences,
+  usePreferences,
+  useSaveState,
+} from "@/lib/preferences";
+import type { Preferences } from "@/types/domain";
 
 const goals = [15, 30, 45, 60, 90];
 
@@ -42,11 +49,12 @@ const services: { key: Capability; label: string; text: string; icon: LucideIcon
   { key: "voice", label: "קול ומיקרופון", text: "הקלטה ותמלול בבחינה בעל פה", icon: Mic },
 ];
 
-export function SettingsForm() {
-  const preferences = usePreferences();
+export function SettingsForm({ initial }: { initial: Preferences }) {
+  const preferences = usePreferences(initial);
 
   return (
     <div className="max-w-3xl space-y-5">
+      <SaveStatus />
       <Group title="פרופיל" description="השם מופיע בראש העמוד.">
         <Row label="שם" htmlFor="display-name">
           <Input
@@ -120,6 +128,36 @@ export function SettingsForm() {
           </div>
         ))}
       </Group>
+    </div>
+  );
+}
+
+/** Floats at the end of the screen, so it is visible beside any field that changed. */
+function SaveStatus() {
+  const state = useSaveState();
+  return (
+    <div
+      role="status"
+      className="pointer-events-none fixed inset-x-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-30 flex justify-center lg:bottom-6"
+    >
+      {state.status === "saving" && <Badge className="shadow-lift">שומרים</Badge>}
+      {state.status === "saved" && (
+        <Badge variant="success" className="shadow-lift">
+          נשמר
+        </Badge>
+      )}
+      {state.status === "error" && (
+        <Notice variant="error" className="pointer-events-auto shadow-lift">
+          השינוי לא נשמר. {state.message}{" "}
+          <button
+            type="button"
+            onClick={retrySavingPreferences}
+            className="font-semibold underline underline-offset-4"
+          >
+            ניסיון נוסף
+          </button>
+        </Notice>
+      )}
     </div>
   );
 }

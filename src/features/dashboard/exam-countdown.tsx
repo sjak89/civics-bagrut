@@ -7,6 +7,7 @@ import { useSyncExternalStore } from "react";
 import { routes } from "@/config/navigation";
 import { formatDate } from "@/lib/format";
 import { usePreferences } from "@/lib/preferences";
+import type { Preferences } from "@/types/domain";
 
 const DAY = 24 * 60 * 60 * 1000;
 const subscribeNever = () => () => {};
@@ -16,9 +17,9 @@ function todayUtc() {
   return Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
 }
 
-/** Real data: reads the exam date the student saved in settings. */
-export function ExamCountdown() {
-  const { examDate } = usePreferences();
+/** Counts down to the exam date that the student saved in settings. */
+export function ExamCountdown({ initial }: { initial: Preferences }) {
+  const { examDate } = usePreferences(initial);
   const today = useSyncExternalStore(subscribeNever, todayUtc, () => null);
 
   const days = examDate && today !== null ? Math.round((Date.parse(examDate) - today) / DAY) : null;

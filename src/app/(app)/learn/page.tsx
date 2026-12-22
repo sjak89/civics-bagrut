@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { DemoBadge } from "@/components/shared/demo-badge";
+import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
 import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
@@ -17,7 +17,6 @@ export default async function LearnPage() {
   ]);
   return (
     <div className="space-y-6">
-      <DemoBadge className="mb-3 lg:hidden" />
       <PageHeader
         title="מרכז הלמידה"
         description="כל החומר לבגרות, מחולק לפרקים ולשיעורים קצרים."
@@ -31,7 +30,11 @@ export default async function LearnPage() {
         </div>
         <Progress value={summary.overallProgress} label="התקדמות כללית בחומר" className="h-2.5" />
       </Card>
-      <ChapterBrowser chapters={chapters} />
+      {chapters.length > 0 ? (
+        <ChapterBrowser chapters={chapters} />
+      ) : (
+        <EmptyState title="עוד אין פרקים" text="החומר לבגרות יופיע כאן ברגע שיתווסף." />
+      )}
     </div>
   );
 }

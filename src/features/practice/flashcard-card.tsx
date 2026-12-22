@@ -4,6 +4,7 @@ import { RotateCcw } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import type { PracticeAnswer } from "@/features/practice/answer-schema";
 import { cn } from "@/lib/utils";
 import type { Flashcard } from "@/types/domain";
 
@@ -15,9 +16,11 @@ export function FlashcardCard({
   onDone,
 }: {
   card: Flashcard;
-  onDone: (success: boolean) => void;
+  onDone: (success: boolean, answer: PracticeAnswer) => void;
 }) {
   const [flipped, setFlipped] = useState(false);
+  const done = (known: boolean) =>
+    onDone(known, { type: "flashcard", flashcardId: card.id, known });
 
   return (
     <div>
@@ -51,10 +54,10 @@ export function FlashcardCard({
         </span>
       </button>
       <div className="mt-6 grid grid-cols-2 gap-3">
-        <Button size="lg" variant="secondary" disabled={!flipped} onClick={() => onDone(false)}>
+        <Button size="lg" variant="secondary" disabled={!flipped} onClick={() => done(false)}>
           לחזור על זה
         </Button>
-        <Button size="lg" disabled={!flipped} onClick={() => onDone(true)}>
+        <Button size="lg" disabled={!flipped} onClick={() => done(true)}>
           ידעתי
         </Button>
       </div>

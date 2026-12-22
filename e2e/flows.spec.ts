@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./student";
+import { admin } from "./support";
 
 const desktop = { width: 1440, height: 900 };
 const phone = { width: 393, height: 852 };
@@ -45,7 +46,7 @@ test("bottom bar and its menu reach the other pages on a phone", async ({ page }
   }
 });
 
-test("mixed practice runs from the first item to the summary", async ({ page }) => {
+test("mixed practice runs to the summary and is saved", async ({ page, student }) => {
   await page.goto("/practice/mixed");
   const main = page.getByRole("main");
   for (let i = 0; i < 6; i++) {
@@ -65,6 +66,19 @@ test("mixed practice runs from the first item to the summary", async ({ page }) 
     }
   }
   await expect(page.getByRole("heading", { name: "התרגול הסתיים" })).toBeVisible();
+  await expect(page.getByText("התוצאה נשמרה")).toBeVisible();
+
+  const { data } = await admin
+    .from("practice_sessions")
+    .select("mode, status, total_items, answered_items, student_answers (id)")
+    .eq("user_id", student.id);
+  expect(data).toHaveLength(1);
+  expect(data![0]).toMatchObject({ mode: "mixed", status: "completed", answered_items: 6 });
+  expect(data![0].student_answers).toHaveLength(6);
+
+  await page.goto("/statistics");
+  await expect(page.getByText("ציון תרגול ממוצע", { exact: true })).toBeVisible();
+  await expect(page.getByText("עוד אין ציונים")).toBeHidden();
 });
 
 test("tutor says it is not connected instead of answering", async ({ page }) => {
@@ -116,12 +130,70 @@ test("materials accepts valid files and explains rejected ones", async ({ page }
 test("settings persist and feed the header and countdown", async ({ page }) => {
   await page.setViewportSize(desktop);
   await page.goto("/settings");
-  await page.getByLabel("שם", { exact: true }).fill("נועה");
+  await page.getByLabel("שם", { exact: true }).fill("נועה כהן");
   const date = new Date(Date.now() + 40 * 86_400_000).toISOString().slice(0, 10);
   await page.getByLabel("תאריך הבגרות").fill(date);
   await page.getByRole("switch", { name: "טקסט גדול" }).click();
+  await expect(page.getByRole("main").getByText("נשמר", { exact: true })).toBeVisible();
   await page.goto("/");
-  await expect(page.getByRole("banner").getByText("נועה")).toBeVisible();
+  await expect(page.getByRole("banner").getByText("נועה כהן")).toBeVisible();
   await expect(page.getByText(/(39|40|41) ימים לבגרות/)).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("data-text-size", "large");
+});
+
+test("a new student starts from zero and sees what to do", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByText("עוד 51 שיעורים להשלמת החומר")).toBeVisible();
+  await expect(page.getByText("אין עדיין")).toBeVisible();
+  await expect(page.getByText("אחרי כמה תרגולים יופיעו כאן")).toBeVisible();
+  await page.goto("/statistics");
+  await expect(page.getByText("עוד אין ציונים")).toBeVisible();
+});
+
+test("completing a lesson is saved and moves the plan forward", async ({ page }) => {
+  await page.goto("/learn/independence");
+  const lesson = page.getByRole("checkbox", { name: "השלמת השיעור הרקע ההיסטורי" });
+  await lesson.click();
+  await expect(lesson).toBeChecked();
+  await expect(page.getByText("1 מתוך 4 שיעורים")).toBeVisible();
+  await page.goto("/");
+  await expect(page.getByText("החלטה 181 של האו״ם", { exact: true }).first()).toBeVisible();
+  await page.goto("/learn/independence");
+  await expect(lesson).toBeChecked();
+  await lesson.click();
+  await expect(lesson).not.toBeChecked();
+});
+
+test("a failed save is shown and can be repeated", async ({ page, student }) => {
+  await page.route("**/api/practice/answers", (route) => route.abort());
+  await page.goto("/practice/flashcards");
+  const main = page.getByRole("main");
+  for (let i = 0; i < 6; i++) {
+    await main.getByRole("button", { name: /^המושג/ }).click();
+    await main.getByRole("button", { name: "ידעתי" }).click();
+  }
+  await expect(page.getByText("חלק מהתשובות לא נשמרו")).toBeVisible();
+  await page.unroute("**/api/practice/answers");
+  await page.getByRole("button", { name: "שמירה מחדש" }).click();
+  await expect(page.getByText("התוצאה נשמרה")).toBeVisible();
+  const { count } = await admin
+    .from("student_answers")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", student.id);
+  expect(count).toBe(6);
+});
+
+test("study time is counted while a study page is in use", async ({ page, student }) => {
+  await page.clock.install();
+  await page.goto("/learn");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await page.waitForLoadState("networkidle"); // The timer starts once React runs.
+  const beat = page.waitForResponse("**/api/study-time");
+  await page.clock.runFor(31_000);
+  expect((await beat).status()).toBe(200);
+  const { data } = await admin
+    .from("study_statistics")
+    .select("study_seconds")
+    .eq("user_id", student.id);
+  expect(data).toEqual([{ study_seconds: 30 }]);
 });
