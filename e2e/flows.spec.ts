@@ -117,6 +117,7 @@ test("simulator keeps answers between parts and submits", async ({ page }) => {
 
 test("materials accepts valid files and explains rejected ones", async ({ page }) => {
   await page.goto("/materials");
+  await page.waitForLoadState("networkidle");
   await page.locator("input[type=file]").setInputFiles([
     { name: "סיכום.pdf", mimeType: "application/pdf", buffer: Buffer.from("x") },
     { name: "app.exe", mimeType: "application/octet-stream", buffer: Buffer.from("x") },

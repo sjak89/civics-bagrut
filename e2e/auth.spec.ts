@@ -95,6 +95,7 @@ test("password recovery replaces the password and signs out other devices", asyn
 
   await page.goto("/login");
   await page.getByRole("link", { name: "שכחתי את הסיסמה" }).click();
+  await expect(page.getByRole("heading", { name: "שכחת את הסיסמה?" })).toBeVisible();
   await page.getByRole("textbox", { name: "מייל" }).fill(email);
   await page.getByRole("button", { name: "שליחת קישור" }).click();
   await expect(page.getByRole("heading", { name: "כדאי לבדוק את המייל" })).toBeVisible();

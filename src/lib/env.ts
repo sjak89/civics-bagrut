@@ -26,4 +26,8 @@ export const env = {
   get siteUrl() {
     return required("SITE_URL").replace(/\/+$/, "");
   },
+  /** False when Supabase cannot send emails to students, so the UI does not promise one. */
+  get emailsEnabled() {
+    return process.env.EMAILS_ENABLED?.trim().toLowerCase() !== "false";
+  },
 };
