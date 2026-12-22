@@ -4,9 +4,33 @@ import type { AdminClient } from "@/lib/supabase/admin";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { unwrap } from "@/lib/supabase/result";
 
-import type { LessonSource } from "./write";
+import type { LessonSource, LessonStatement } from "./write";
 
 const MAX_RELATED = 80;
+
+/** What to select from `knowledge_concepts` for `toStatements`. */
+export const STATEMENT_COLUMNS =
+  "id, name, facts:document_facts(id, statement, quote), statements:knowledge_statements(origin, text, facts:document_facts(id, quote))";
+
+/** Everything that the documents say about one concept, without what the AI added to it. */
+export function toStatements(row: {
+  facts: { id: string; statement: string; quote: string }[];
+  statements: { origin: string; text: string; facts: { id: string; quote: string }[] }[];
+}): LessonStatement[] {
+  const merged = row.statements.filter((statement) => statement.origin === "source");
+  const known = new Set(merged.flatMap((item) => item.facts.map((fact) => fact.id)));
+  return [
+    ...merged.map((statement) => ({
+      text: statement.text,
+      quotes: statement.facts.map((fact) => fact.quote),
+      factIds: statement.facts.map((fact) => fact.id),
+    })),
+    // Facts that are still waiting to be merged are used in their own words.
+    ...row.facts
+      .filter((fact) => !known.has(fact.id))
+      .map((fact) => ({ text: fact.statement, quotes: [fact.quote], factIds: [fact.id] })),
+  ];
+}
 
 /**
  * Everything the student's documents say about a lesson. `sourceKey` identifies the facts, and
@@ -52,9 +76,7 @@ export async function loadLessonSource(
     db
       .from("knowledge_concepts")
       .select(
-        `id, name, facts:document_facts(id, statement, quote),
-         statements:knowledge_statements(origin, text, facts:document_facts(id, quote)),
-         conflicts:knowledge_conflicts(description, facts:document_facts(id))`,
+        `${STATEMENT_COLUMNS}, conflicts:knowledge_conflicts(description, facts:document_facts(id))`,
       )
       .eq("user_id", userId)
       .in(
@@ -79,26 +101,10 @@ export async function loadLessonSource(
       concepts: own.flatMap((place) => {
         const row = byId.get(place.concept_id);
         if (!row) return [];
-        const merged = row.statements.filter((statement) => statement.origin === "source");
-        const known = new Set(merged.flatMap((item) => item.facts.map((fact) => fact.id)));
         return [
           {
             name: row.name,
-            statements: [
-              ...merged.map((statement) => ({
-                text: statement.text,
-                quotes: statement.facts.map((fact) => fact.quote),
-                factIds: statement.facts.map((fact) => fact.id),
-              })),
-              // Facts that are still waiting to be merged are used in their own words.
-              ...row.facts
-                .filter((fact) => !known.has(fact.id))
-                .map((fact) => ({
-                  text: fact.statement,
-                  quotes: [fact.quote],
-                  factIds: [fact.id],
-                })),
-            ],
+            statements: toStatements(row),
             conflicts: row.conflicts.map((conflict) => ({
               description: conflict.description,
               factIds: conflict.facts.map((fact) => fact.id),
