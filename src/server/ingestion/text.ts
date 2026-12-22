@@ -41,7 +41,8 @@ export function quoteCoverage(quote: string, source: string) {
   const needle = toWords(quote);
   const haystack = toWords(source);
   if (needle.length === 0 || haystack.length === 0) return 0;
-  if (` ${haystack.join(" ")} `.includes(` ${needle.join(" ")} `)) return 1;
+  // The first word may lack a Hebrew prefix, such as "הכול" quoted from "שהכול".
+  if (`${haystack.join(" ")} `.includes(`${needle.join(" ")} `)) return 1;
 
   const windowSize = Math.min(haystack.length, Math.ceil(needle.length * 1.25));
   const step = Math.max(1, Math.floor(needle.length / 4));
