@@ -62,7 +62,7 @@ export function OpenQuestion({
       )}
       {result?.status === "waiting" && !isSaving && (
         <>
-          <Notice variant="disconnected" role="alert" className="mt-5">
+          <Notice variant="warning" role="alert" className="mt-5">
             <p>התשובה נשמרה, אבל עוד לא נבדקה. {error}</p>
             <p>אפשר להמשיך, ולבדוק אותה אחר כך מעמוד התרגול.</p>
           </Notice>

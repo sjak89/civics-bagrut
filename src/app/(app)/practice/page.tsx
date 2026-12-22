@@ -34,23 +34,24 @@ export default async function PracticePage({ searchParams }: PageProps<"/practic
       />
 
       <Section title="תרגול חדש">
-        {!overview.hasMaterial && (
+        {overview.hasMaterial ? (
+          <RoundBuilder
+            key={`${mode} ${chapterId}`}
+            chapters={overview.chapters}
+            initialMode={
+              findPracticeMode(typeof mode === "string" ? mode : undefined)?.mode ?? "mixed"
+            }
+            initialChapterId={chapterId}
+          />
+        ) : (
           <Card>
             <EmptyState
               title="השאלות נכתבות מהחומרים שלך"
-              text="בלי חומרי לימוד יש רק כמה שאלות לדוגמה, שלא נבדקו על ידי מורה. אחרי העלאת קובץ יהיו כאן שאלות על כל נושא שבו."
+              text="אחרי העלאה וניתוח של קובץ אפשר לתרגל כאן כל נושא שמופיע בו."
               link={{ href: routes.materials, label: "להעלאת חומרים" }}
             />
           </Card>
         )}
-        <RoundBuilder
-          key={`${mode} ${chapterId}`}
-          chapters={overview.chapters}
-          initialMode={
-            findPracticeMode(typeof mode === "string" ? mode : undefined)?.mode ?? "mixed"
-          }
-          initialChapterId={chapterId}
-        />
       </Section>
 
       {overview.recurring.length > 0 && (

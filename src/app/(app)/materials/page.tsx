@@ -29,7 +29,7 @@ export default async function MaterialsPage() {
         }
       />
       {!isAiConfigured() && (
-        <Notice variant="disconnected">
+        <Notice variant="warning">
           ניתוח ה־AI עדיין לא הופעל בשרת. אפשר להעלות קבצים והם יישמרו, אבל הניתוח שלהם ייעצר עד
           שיוגדר מפתח Gemini.
         </Notice>

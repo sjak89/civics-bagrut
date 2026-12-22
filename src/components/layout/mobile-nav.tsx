@@ -38,7 +38,7 @@ function MobileNavBar({ pathname }: { pathname: string | null }) {
   return (
     <nav
       aria-label="ניווט תחתון"
-      className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/92 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/92 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl in-data-[keyboard=open]:hidden lg:hidden"
     >
       <ul className="mx-auto grid max-w-xl grid-cols-5">
         {mobilePrimaryNav.map(({ href, label, shortLabel, icon: Icon }) => (

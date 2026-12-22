@@ -1,3 +1,5 @@
+import path from "node:path";
+
 import { createCanvas } from "@napi-rs/canvas";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import type { TextItem } from "pdfjs-dist/types/src/display/api";
@@ -11,12 +13,24 @@ export const MAX_PDF_PAGES = 400;
 const MIN_PAGE_LETTERS = 25;
 const OCR_LONG_SIDE = 2200;
 
+/** Files that pdf.js reads by itself, so next.config.ts has to list them for the server. */
+const pdfjsFiles = (folder: string) =>
+  path.join(/* turbopackIgnore: true */ process.cwd(), "node_modules/pdfjs-dist", folder) +
+  path.sep;
+
 export async function openPdf(data: Uint8Array): Promise<PDFDocumentProxy> {
   const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
   try {
     // pdf.js takes ownership of the buffer, so hand it a copy.
-    return await pdfjs.getDocument({ data: data.slice(), useSystemFonts: true, verbosity: 0 })
-      .promise;
+    return await pdfjs.getDocument({
+      data: data.slice(),
+      // A hosted server has no fonts of its own. These cover files that do not carry theirs.
+      useSystemFonts: false,
+      standardFontDataUrl: pdfjsFiles("standard_fonts"),
+      // Decoders of the image formats that scanners often use, JPEG 2000 and JBIG2.
+      wasmUrl: pdfjsFiles("wasm"),
+      verbosity: 0,
+    }).promise;
   } catch (cause) {
     const name = cause instanceof Error ? cause.name : "";
     throw new IngestionError(

@@ -3,8 +3,10 @@ import "./globals.css";
 
 import type { Metadata, Viewport } from "next";
 
+import { DeviceSetup } from "@/components/layout/device-setup";
 import { Providers } from "@/components/layout/providers";
 import { siteConfig } from "@/config/site";
+import { splashFile, splashScreens } from "@/config/splash";
 
 export const metadata: Metadata = {
   title: {
@@ -12,7 +14,18 @@ export const metadata: Metadata = {
     template: `%s | ${siteConfig.name}`,
   },
   description: siteConfig.description,
-  appleWebApp: { capable: true, title: siteConfig.name, statusBarStyle: "default" },
+  applicationName: siteConfig.name,
+  appleWebApp: {
+    capable: true,
+    title: siteConfig.name,
+    statusBarStyle: "default",
+    startupImage: splashScreens.map((screen) => ({
+      url: splashFile(screen),
+      media: `(device-width: ${screen.width}px) and (device-height: ${screen.height}px) and (-webkit-device-pixel-ratio: ${screen.scale}) and (orientation: portrait)`,
+    })),
+  },
+  // iOS shows the launch images only with this older name of `capable`.
+  other: { "apple-mobile-web-app-capable": "yes" },
   formatDetection: { telephone: false },
 };
 
@@ -20,7 +33,8 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#f5f7fa",
+  themeColor: siteConfig.background,
+  colorScheme: "light",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -28,6 +42,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="he" dir="rtl">
       <body>
         <Providers>{children}</Providers>
+        <DeviceSetup />
       </body>
     </html>
   );

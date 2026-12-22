@@ -130,7 +130,7 @@ export function LessonUpdate({
   );
   if (!hasMaterial) {
     return (
-      <Notice variant="sample">
+      <Notice variant="warning">
         הקבצים שמהם נכתב השיעור נמחקו. הטקסט נשאר כאן, אבל אי אפשר לפתוח את המקורות שלו.
       </Notice>
     );

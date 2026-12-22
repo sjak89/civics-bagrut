@@ -212,7 +212,7 @@ async function timeUntilRetry(db: AdminClient) {
 
 /** Hosts limit how long one request may run, so long work goes on in a new one. */
 async function continueInNewRequest(db: AdminClient) {
-  const secret = process.env.JOBS_SECRET;
+  const secret = env.jobsSecret;
   if (!secret) return;
   const [documents, lessons, exams] = await Promise.all([
     db

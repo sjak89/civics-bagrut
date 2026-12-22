@@ -75,7 +75,7 @@ export function PracticeRoundView({ round }: { round: PracticeRound }) {
       </div>
       <Progress value={(answered / steps.length) * 100} label="התקדמות בתרגול" className="mb-6" />
       {round.note && index === 0 && (
-        <Notice variant="sample" className="mb-6">
+        <Notice variant="warning" className="mb-6">
           {round.note}
         </Notice>
       )}

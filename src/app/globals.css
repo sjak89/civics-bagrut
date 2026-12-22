@@ -96,7 +96,7 @@
   html {
     @apply bg-background;
     -webkit-text-size-adjust: 100%;
-    scroll-padding-top: 6rem;
+    scroll-padding-top: calc(6rem + env(safe-area-inset-top));
   }
   /* The reading size preference scales every rem in the app. */
   html[data-text-size="large"] {

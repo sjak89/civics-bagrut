@@ -88,7 +88,7 @@ export function TutorChat({
   const title = tutor.conversations.find((item) => item.id === tutor.activeId)?.title;
 
   return (
-    <div className="flex h-[calc(100dvh-10.75rem-env(safe-area-inset-bottom)-env(safe-area-inset-top))] min-h-104 overflow-hidden rounded-2xl border bg-card shadow-card lg:h-[calc(100dvh-8.5rem)]">
+    <div className="flex h-[calc(100dvh-10.75rem-env(safe-area-inset-bottom)-env(safe-area-inset-top))] min-h-104 overflow-hidden rounded-2xl border bg-card shadow-card in-data-[keyboard=open]:h-[calc(100dvh-var(--keyboard)-5.25rem-env(safe-area-inset-top))] in-data-[keyboard=open]:min-h-0 lg:h-[calc(100dvh-8.5rem)]">
       <aside className="hidden w-64 shrink-0 flex-col border-e xl:flex" aria-label="השיחות שלי">
         <div className="p-3">
           <Button variant="secondary" className="w-full" onClick={openNew}>
@@ -266,6 +266,20 @@ function useStickToEnd(changes: unknown[]) {
     };
     element.addEventListener("scroll", onScroll, { passive: true });
     return () => element.removeEventListener("scroll", onScroll);
+  }, []);
+  // The keyboard of a phone takes half of the room.
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    const onResize = () =>
+      requestAnimationFrame(() => {
+        if (document.documentElement.dataset.keyboard !== "open") return;
+        // Safari moved the page up to show the box, which is now in sight anyway.
+        window.scrollTo({ top: 0 });
+        const element = ref.current;
+        if (element && atEnd.current) element.scrollTop = element.scrollHeight;
+      });
+    viewport?.addEventListener("resize", onResize);
+    return () => viewport?.removeEventListener("resize", onResize);
   }, []);
   // A new message or another conversation always starts at the end.
   useEffect(() => {

@@ -1,19 +1,15 @@
 import * as React from "react";
-import { CircleAlert, CircleCheck, FlaskConical, PlugZap, type LucideIcon } from "lucide-react";
+import { CircleAlert, CircleCheck, Info, type LucideIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
-const variants: Record<
-  "sample" | "disconnected" | "error" | "success",
-  { icon: LucideIcon; className: string }
-> = {
-  sample: { icon: FlaskConical, className: "bg-warning-soft text-warning" },
-  disconnected: { icon: PlugZap, className: "bg-ai-soft text-ai" },
+const variants: Record<"warning" | "error" | "success", { icon: LucideIcon; className: string }> = {
+  warning: { icon: Info, className: "bg-warning-soft text-warning" },
   error: { icon: CircleAlert, className: "bg-destructive-soft text-destructive" },
   success: { icon: CircleCheck, className: "bg-success-soft text-success" },
 };
 
-/** Says plainly what is sample data, what is not connected yet, or what went wrong. */
+/** Says plainly what the student should know, what went wrong or what worked. */
 export function Notice({
   variant,
   children,
