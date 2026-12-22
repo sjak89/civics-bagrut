@@ -81,15 +81,6 @@ test("mixed practice runs to the summary and is saved", async ({ page, student }
   await expect(page.getByText("עוד אין ציונים")).toBeHidden();
 });
 
-test("tutor says it is not connected instead of answering", async ({ page }) => {
-  await page.goto("/tutor");
-  await expect(page.getByText("זו שיחה לדוגמה")).toBeVisible();
-  await page.getByRole("textbox", { name: "הודעה למורה" }).fill("מהי דמוקרטיה?");
-  await page.keyboard.press("Enter");
-  await expect(page.getByText("אין כאן תשובה אמיתית")).toBeVisible();
-  await expect(page.getByText("זו שיחה לדוגמה")).toBeHidden();
-});
-
 test("oral exam goes through start, answers and end", async ({ page }) => {
   await page.setViewportSize(phone);
   await page.goto("/oral-exam");

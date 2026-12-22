@@ -5,10 +5,21 @@ import { services } from "@/services";
 
 export const metadata: Metadata = { title: "המורה האישי" };
 
-export default async function TutorPage() {
-  const [sampleConversation, suggestions] = await Promise.all([
-    services.tutor.getSampleConversation(),
-    services.tutor.getSuggestedQuestions(),
+export default async function TutorPage({ searchParams }: PageProps<"/tutor">) {
+  const { c } = await searchParams;
+  const wanted = typeof c === "string" ? c : null;
+  const [conversations, messages, topics, chapters] = await Promise.all([
+    services.tutor.getConversations(),
+    wanted ? services.tutor.getMessages(wanted) : null,
+    services.tutor.getTopics(),
+    services.materials.getKnowledgeChapters(),
   ]);
-  return <TutorChat sampleConversation={sampleConversation} suggestions={suggestions} />;
+  return (
+    <TutorChat
+      // A deleted conversation is loaded again by the browser, which then says what happened.
+      initial={{ conversations, conversationId: messages && wanted, messages: messages ?? [] }}
+      topics={topics}
+      hasMaterial={chapters.length > 0}
+    />
+  );
 }

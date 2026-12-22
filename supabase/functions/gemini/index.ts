@@ -5,12 +5,16 @@
  */
 import { matchesStoredToken, readSecret, sha256 } from "../_shared/vault.ts";
 
-const GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/interactions";
+const GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta";
+/** Writing answers, and turning study material into vectors for the semantic search. */
+const ALLOWED = ["/interactions", "/models/gemini-embedding-2:batchEmbedContents"];
 
 let apiKey: string | null = null;
 
 Deno.serve(async (request) => {
-  if (request.method !== "POST" || !new URL(request.url).pathname.endsWith("/interactions")) {
+  const { pathname } = new URL(request.url);
+  const path = ALLOWED.find((allowed) => pathname.endsWith(allowed));
+  if (request.method !== "POST" || !path) {
     return failure(404, "not_found");
   }
   if (!(await isOurServer(request.headers.get("apikey")))) return failure(403, "forbidden");
@@ -18,7 +22,7 @@ Deno.serve(async (request) => {
   apiKey ??= await readSecret("gemini_api_key");
   if (!apiKey) return failure(403, "key_missing");
 
-  const answer = await fetch(GEMINI_URL, {
+  const answer = await fetch(`${GEMINI_URL}${path}`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
     body: request.body,

@@ -86,3 +86,81 @@ describe("askAi", () => {
     });
   });
 });
+
+describe("streamAi and embedTexts", () => {
+  const fetchMock = vi.fn<typeof fetch>();
+  const event = (value: unknown) => `event: x\ndata: ${JSON.stringify(value)}\n\n`;
+  const words = (text: string) =>
+    event({ event_type: "step.delta", delta: { type: "text", text } });
+  const end = event({ event_type: "interaction.completed", interaction: { status: "completed" } });
+  /** Cut in the middle of events and letters, as networks do. */
+  const stream = (text: string) => {
+    const bytes = new TextEncoder().encode(text);
+    return new Response(
+      new ReadableStream({
+        start(controller) {
+          for (let i = 0; i < bytes.length; i += 9) controller.enqueue(bytes.slice(i, i + 9));
+          controller.close();
+        },
+      }),
+    );
+  };
+  const load = async () => {
+    vi.resetModules();
+    return import("@/server/ai/client");
+  };
+  const collect = async (answer: AsyncIterable<string>) => {
+    const pieces: string[] = [];
+    for await (const piece of answer) pieces.push(piece);
+    return pieces;
+  };
+  const question = { task: "tutor", instructions: "", text: "" } as const;
+
+  beforeEach(() => {
+    vi.stubGlobal("fetch", fetchMock);
+    vi.stubEnv("GEMINI_API_KEY", "test-key");
+    vi.stubEnv("GEMINI_BASE_URL", "http://gemini.test");
+    vi.stubEnv("GEMINI_GATEWAY_URL", "");
+  });
+  afterEach(() => {
+    fetchMock.mockReset();
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+
+  it("yields the words as they come", async () => {
+    const { streamAi } = await load();
+    fetchMock.mockResolvedValue(stream(words("שלום ") + words("לך") + end));
+    expect(await collect(streamAi(question))).toEqual(["שלום ", "לך"]);
+  });
+
+  it("moves to the next model before the first words, and not after them", async () => {
+    const { streamAi } = await load();
+    fetchMock.mockResolvedValueOnce(overloaded()).mockResolvedValueOnce(stream(words("כן") + end));
+    expect(await collect(streamAi(question))).toEqual(["כן"]);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+
+    fetchMock.mockReset().mockResolvedValue(stream(words("חצי")));
+    await expect(collect(streamAi(question))).rejects.toThrow("נקטעה");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("says that the quota is used up when no model is left", async () => {
+    const { streamAi } = await load();
+    const limit = { error: { code: "quota_exceeded", message: "limit: 20 requests per day" } };
+    fetchMock.mockImplementation(async () => answer(429, limit));
+    await expect(collect(streamAi(question))).rejects.toMatchObject({ reason: "quota" });
+    const calls = fetchMock.mock.calls.length;
+    await expect(collect(streamAi(question))).rejects.toMatchObject({ reason: "quota" });
+    expect(fetchMock).toHaveBeenCalledTimes(calls);
+  });
+
+  it("asks for one vector for each text, and refuses an incomplete answer", async () => {
+    const { embedTexts, EMBEDDING_SIZE } = await load();
+    const values = Array<number>(EMBEDDING_SIZE).fill(0.1);
+    fetchMock.mockImplementation(async () => answer(200, { embeddings: [{ values }] }));
+    expect(await embedTexts(["א"])).toEqual([values]);
+    expect(String(fetchMock.mock.calls[0][0])).toContain(":batchEmbedContents");
+    await expect(embedTexts(["א", "ב"])).rejects.toThrow();
+  });
+});

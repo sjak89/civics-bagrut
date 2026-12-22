@@ -1316,6 +1316,71 @@ export type Database = {
           },
         ];
       };
+      search_chunks: {
+        Row: {
+          concept_id: string | null;
+          content: string;
+          content_hash: string;
+          document_id: string | null;
+          embedding: string | null;
+          id: string;
+          kind: string;
+          page: number | null;
+          part: number;
+          title: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          concept_id?: string | null;
+          content: string;
+          content_hash: string;
+          document_id?: string | null;
+          embedding?: string | null;
+          id?: string;
+          kind: string;
+          page?: number | null;
+          part?: number;
+          title: string;
+          user_id: string;
+        };
+        Update: {
+          concept_id?: string | null;
+          content?: string;
+          content_hash?: string;
+          document_id?: string | null;
+          embedding?: string | null;
+          id?: string;
+          kind?: string;
+          page?: number | null;
+          part?: number;
+          title?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "search_chunks_concept_id_user_id_fkey";
+            columns: ["concept_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "knowledge_concepts";
+            referencedColumns: ["id", "user_id"];
+          },
+          {
+            foreignKeyName: "search_chunks_document_id_user_id_fkey";
+            columns: ["document_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "uploaded_documents";
+            referencedColumns: ["id", "user_id"];
+          },
+          {
+            foreignKeyName: "search_chunks_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       student_answers: {
         Row: {
           answer_text: string | null;
@@ -1432,6 +1497,117 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "study_statistics_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      tutor_conversations: {
+        Row: {
+          created_at: string;
+          id: string;
+          title: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          title: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          title?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "tutor_conversations_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      tutor_messages: {
+        Row: {
+          action: string | null;
+          conversation_id: string;
+          created_at: string;
+          id: string;
+          number: number;
+          parts: NonNullable<Json>;
+          role: string;
+          sources: NonNullable<Json>;
+          stopped: boolean;
+          text: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          action?: string | null;
+          conversation_id: string;
+          created_at?: string;
+          id?: string;
+          number?: never;
+          parts?: NonNullable<Json>;
+          role: string;
+          sources?: NonNullable<Json>;
+          stopped?: boolean;
+          text: string;
+          user_id: string;
+        };
+        Update: {
+          action?: string | null;
+          conversation_id?: string;
+          created_at?: string;
+          id?: string;
+          number?: never;
+          parts?: NonNullable<Json>;
+          role?: string;
+          sources?: NonNullable<Json>;
+          stopped?: boolean;
+          text?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "tutor_messages_conversation_id_user_id_fkey";
+            columns: ["conversation_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "tutor_conversations";
+            referencedColumns: ["id", "user_id"];
+          },
+        ];
+      };
+      tutor_usage: {
+        Row: {
+          day: string;
+          questions: number;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          day: string;
+          questions?: number;
+          user_id: string;
+        };
+        Update: {
+          day?: string;
+          questions?: number;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "tutor_usage_user_id_fkey";
             columns: ["user_id"];
             isOneToOne: false;
             referencedRelation: "users";
@@ -1650,9 +1826,12 @@ export type Database = {
           isSetofReturn: true;
         };
       };
+      count_tutor_question: { Args: { p_limit: number; p_user_id: string }; Returns: boolean };
       queue_outdated_lessons: { Args: { p_user_id: string }; Returns: number };
       record_lesson_check: { Args: { p_answers: number[]; p_lesson_id: string }; Returns: number };
       record_study_time: { Args: { p_seconds: number }; Returns: undefined };
+      refresh_search_chunks: { Args: { p_user_id: string }; Returns: number };
+      save_chunk_embeddings: { Args: { p_rows: Json }; Returns: undefined };
       save_concept_merge: {
         Args: { p_concept_id: string; p_conflicts: Json; p_fact_ids: string[]; p_statements: Json };
         Returns: boolean;
@@ -1662,6 +1841,26 @@ export type Database = {
         Returns: undefined;
       };
       save_section_analysis: { Args: { p_facts: Json; p_sections: Json }; Returns: undefined };
+      search_study_material: {
+        Args: {
+          p_concepts?: number;
+          p_embedding?: string;
+          p_passages?: number;
+          p_question: string;
+          p_words: string[];
+        };
+        Returns: {
+          concept_id: string;
+          content: string;
+          document_id: string;
+          id: string;
+          kind: string;
+          page: number;
+          similarity: number;
+          title: string;
+          word_score: number;
+        }[];
+      };
     };
     Enums: {
       [_ in never]: never;

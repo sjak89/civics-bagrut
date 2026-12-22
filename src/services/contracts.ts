@@ -1,7 +1,6 @@
 import type {
   AppNotification,
   Chapter,
-  ChatMessage,
   DocumentDetails,
   DocumentPage,
   KnowledgeChapter,
@@ -18,12 +17,13 @@ import type {
   SavedLesson,
   Statistics,
   StudyDocument,
+  TutorConversation,
+  TutorMessage,
   WeakTopic,
 } from "@/types/domain";
 
 /**
- * Data the pages read. `src/services/supabase` implements learning, practice and
- * profile; `src/services/sample` fills in the rest until their backend exists.
+ * Data the pages read. `src/services/supabase` implements most of it; `src/services/sample` fills in the rest until their backend exists.
  */
 export interface LearningService {
   getChapters(): Promise<Chapter[]>;
@@ -72,8 +72,12 @@ export interface MaterialsService {
 }
 
 export interface TutorService {
-  getSampleConversation(): Promise<ChatMessage[]>;
-  getSuggestedQuestions(): Promise<string[]>;
+  /** The one with the newest message first. */
+  getConversations(): Promise<TutorConversation[]>;
+  /** Null when there is no such conversation. */
+  getMessages(conversationId: string): Promise<TutorMessage[] | null>;
+  /** Concepts from the student's own material, for starting a conversation. */
+  getTopics(): Promise<string[]>;
 }
 
 export interface Services {
@@ -90,11 +94,6 @@ export interface Services {
  * Integration points for later phases. They have no implementation yet; the
  * matching flags in `src/config/capabilities.ts` are off.
  */
-
-/** AI: streams a tutor answer. Must run on the server, never with a key in the browser. */
-export interface TutorGateway {
-  streamAnswer(history: ChatMessage[], signal: AbortSignal): AsyncIterable<string>;
-}
 
 /** Voice: speech to text for the student, text to speech for the examiner. */
 export interface SpeechGateway {

@@ -1,0 +1,97 @@
+import { describe, expect, it } from "vitest";
+
+import { toBlocks } from "@/features/tutor/rich-text";
+import { buildPrompt, openQuestion } from "@/server/tutor/prompt";
+import { whatToSearch, type StoredMessage } from "@/server/tutor/reply";
+import { searchWords } from "@/server/tutor/search";
+import { closestLines } from "@/server/tutor/sources";
+import type { TutorPartKind } from "@/types/domain";
+
+const student = (text: string): StoredMessage => ({
+  role: "student",
+  text,
+  parts: [],
+  sources: [],
+});
+const tutor = (...parts: [TutorPartKind, string][]): StoredMessage => ({
+  role: "tutor",
+  text: parts.map(([, text]) => text).join("\n"),
+  parts: parts.map(([kind, text]) => ({ kind, text })),
+  sources: [{ number: 1, factIds: ["fact"] }],
+});
+
+describe("what is searched", () => {
+  const history = [student("מהו עקרון הפרדת הרשויות?"), tutor(["source", "הסבר [1]"])];
+
+  it("searches a new question by itself", () => {
+    const search = whatToSearch(history, "מה זה פלורליזם וסובלנות?", null);
+    expect(search).toMatchObject({ question: "מה זה פלורליזם וסובלנות?", isFollowUp: false });
+    expect(search.carried.factIds).toEqual([]);
+  });
+
+  it("adds the topic and its sources to a follow-up", () => {
+    for (const [message, action] of [
+      ["ולמה זה חשוב?", null],
+      ["תן לי דוגמה.", "example"],
+    ] as const) {
+      const search = whatToSearch(history, message, action);
+      expect(search.question).toContain("הפרדת הרשויות");
+      expect(search.carried.factIds).toEqual(["fact"]);
+    }
+  });
+
+  it("searches an attempt together with the question it answers", () => {
+    const quiz = [student("תבחן אותי."), tutor(["question", "איזו רשות מחוקקת חוקים?"])];
+    const search = whatToSearch(quiz, "אני חושבת שזו הכנסת", null);
+    expect(search.question).toContain("רשות מחוקקת");
+    expect(search.question).toContain("הכנסת");
+  });
+
+  it("chooses the topic itself for a quiz without one", () => {
+    expect(whatToSearch([], "תבחן אותי.", "quiz").question).toBeNull();
+  });
+
+  it("removes prefixes and common words", () => {
+    expect(searchWords("מה ההבדל בין פלורליזם לסובלנות?")).toEqual(["פלורליזם", "סובלנות"]);
+  });
+});
+
+describe("hints", () => {
+  const asked = [student("תבחן אותי."), tutor(["question", "איזה עיקרון?"])];
+  const hinted = [...asked, student("לא יודע"), tutor(["hint", "רמז"], ["question", "ועכשיו?"])];
+  const base = { material: { concepts: [], passages: [] }, action: null, isFirst: false };
+
+  it("counts hints for the open question, and forgets it after the answer", () => {
+    expect(openQuestion(asked)).toEqual({ question: "איזה עיקרון?", hints: 0 });
+    expect(openQuestion(hinted)).toEqual({ question: "איזה עיקרון?", hints: 1 });
+    expect(openQuestion([...hinted, student("א"), tutor(["talk", "נכון"])])).toBeNull();
+  });
+
+  it("asks for a hint first, and for the answer after two hints", () => {
+    const first = buildPrompt({ ...base, history: asked, message: "לא יודע" });
+    expect(first).toContain("give a hint");
+    const twice = [...hinted, student("עדיין לא"), tutor(["hint", "עוד רמז"])];
+    expect(buildPrompt({ ...base, history: twice, message: "לא" })).toContain("full answer");
+  });
+});
+
+describe("showing an answer", () => {
+  it("recognises lists and tables, with sources after the last cell", () => {
+    expect(toBlocks("פתיחה\n- אחד\n- שניים\n\n| א | ב |\n|---|---|\n| 1 | 2 | [3]")).toEqual([
+      { type: "text", lines: ["פתיחה"] },
+      { type: "list", ordered: false, items: ["אחד", "שניים"] },
+      {
+        type: "table",
+        rows: [
+          ["א", "ב"],
+          ["1", "2 [3]"],
+        ],
+      },
+    ]);
+  });
+
+  it("quotes the line of the passage that fits the answer", () => {
+    const passage = "# כותרת ארוכה של העמוד\nהכנסת היא הרשות המחוקקת.\nהממשלה היא הרשות המבצעת.";
+    expect(closestLines(passage, "הרשות המבצעת היא הממשלה")).toBe("הממשלה היא הרשות המבצעת.");
+  });
+});

@@ -7,6 +7,7 @@ import { lessonsService } from "./supabase/lessons";
 import { materialsService } from "./supabase/materials";
 import { practiceService } from "./supabase/practice";
 import { profileService } from "./supabase/profile";
+import { tutorService } from "./supabase/tutor";
 
 /**
  * The single place that decides where data comes from. Whatever is still in
@@ -19,4 +20,5 @@ export const services: Services = {
   materials: materialsService,
   practice: practiceService,
   profile: profileService,
+  tutor: tutorService,
 };

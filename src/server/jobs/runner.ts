@@ -5,6 +5,7 @@ import { createAdminClient, type AdminClient } from "@/lib/supabase/admin";
 import { unwrap } from "@/lib/supabase/result";
 import { askAi, isAiConfigured } from "@/server/ai/client";
 import { IngestionError } from "@/server/ingestion/types";
+import { prepareSearch } from "@/server/tutor/prepare-search";
 
 import { LESSON_RUN_MS, refreshLessons, runLessonJobs } from "./lesson-runner";
 import { mergeWaitingConcepts, processDocument, type Job } from "./process-document";
@@ -16,6 +17,8 @@ const MAX_ATTEMPTS = 5;
 const LONG_WAIT_MS = 10 * 60_000;
 /** New work stops this early, so that requests to the AI can finish within the time limit. */
 const RUN_MS = 200_000;
+/** Preparing the tutor's search takes seconds. What is left is done when the tutor is asked. */
+const INDEX_MS = 40_000;
 /** How many documents one server process works on at the same time. */
 const MAX_PARALLEL = 2;
 
@@ -105,6 +108,7 @@ async function completeJob(db: AdminClient, job: Job) {
   if (await releaseJob(db, job, { status, progress: 100, last_error: null, finished_at })) {
     unwrap(await db.from("uploaded_documents").update({ status }).eq("id", job.document_id));
     await refreshLessons(db, job.user_id);
+    await prepareSearch(db, job.user_id, INDEX_MS);
   }
 }
 
@@ -230,6 +234,7 @@ export async function refreshKnowledge(userId: string) {
       hasTime: () => Date.now() < stopAt,
     });
     await refreshLessons(db, userId);
+    await prepareSearch(db, userId, INDEX_MS);
     if (Date.now() < stopAt - RUN_MS + LESSON_RUN_MS) await runLessonJobs();
   } catch (error) {
     // The concepts stay marked, and the next document that is processed merges them.
