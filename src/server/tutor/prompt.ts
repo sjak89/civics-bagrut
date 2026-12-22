@@ -136,7 +136,9 @@ export function buildPrompt({
 - Something else: just answer it.`),
     !isExercise &&
       `Begin directly with ${mark.source}, or with ${mark.missing} when the documents do not answer. Do not end with a question to the student.`,
+    // The title of a quiz would name the answer, so it stays the student's own words.
     isFirst &&
+      !isExercise &&
       `This is the first message. Before the first part write one line: ${TITLE_MARK} and a title of 2 to 5 words for the conversation.`,
   ].filter(Boolean);
   const talk = transcript(history);

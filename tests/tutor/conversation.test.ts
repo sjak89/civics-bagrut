@@ -56,6 +56,22 @@ describe("what is searched", () => {
   });
 });
 
+describe("messages that point back", () => {
+  const talk = [student("מה ההבדל בין הכרעת הרוב לעריצות הרוב?"), tutor(["source", "הסבר"])];
+
+  it("keeps the topic for a comparison, a pronoun or a request about the form", () => {
+    for (const message of ["השווה ביניהם בטבלה", "מה החסרונות של העיקרון הזה?", "תסכם בנקודות"]) {
+      const search = whatToSearch(talk, message, null);
+      expect(search.isFollowUp).toBe(true);
+      expect(search.question).toContain("עריצות הרוב");
+    }
+  });
+
+  it("does not hold on to the topic when a new one is asked", () => {
+    expect(whatToSearch(talk, "מה התפקיד של מבקר המדינה?", null).isFollowUp).toBe(false);
+  });
+});
+
 describe("asksForExercise", () => {
   it("recognises a request to be tested, and not a question about tests", () => {
     for (const message of ["תבחן אותי על שלטון החוק", "אפשר לתרגל?", "תני לי שאלה"]) {
@@ -81,6 +97,12 @@ describe("hints", () => {
     expect(openQuestion(asked)).toEqual({ question: "איזה עיקרון?", hints: 0 });
     expect(openQuestion(hinted)).toEqual({ question: "איזה עיקרון?", hints: 1 });
     expect(openQuestion([...hinted, student("א"), tutor(["talk", "נכון"])])).toBeNull();
+  });
+
+  it("asks for a title, except for a quiz, where it would name the answer", () => {
+    const first = { ...base, history: [], message: "תבחן אותי.", isFirst: true };
+    expect(buildPrompt(first)).not.toContain("@כותרת");
+    expect(buildPrompt({ ...first, isExercise: false })).toContain("@כותרת");
   });
 
   it("asks for a hint first, and for the answer after two hints", () => {
