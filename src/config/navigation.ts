@@ -1,0 +1,79 @@
+import {
+  BookOpen,
+  ChartColumn,
+  FileText,
+  FolderOpen,
+  House,
+  MessageCircle,
+  Mic,
+  PencilLine,
+  Settings,
+  type LucideIcon,
+} from "lucide-react";
+
+export interface NavItem {
+  href: string;
+  label: string;
+  /** Short label for the mobile bottom bar. */
+  shortLabel?: string;
+  icon: LucideIcon;
+}
+
+export interface NavSection {
+  title?: string;
+  items: NavItem[];
+}
+
+export const routes = {
+  dashboard: "/",
+  learn: "/learn",
+  chapter: (id: string) => `/learn/${id}`,
+  practice: "/practice",
+  practiceMode: (mode: string) => `/practice/${mode}`,
+  tutor: "/tutor",
+  oralExam: "/oral-exam",
+  simulator: "/simulator",
+  materials: "/materials",
+  statistics: "/statistics",
+  settings: "/settings",
+} as const;
+
+const dashboard: NavItem = {
+  href: routes.dashboard,
+  label: "דף הבית",
+  shortLabel: "בית",
+  icon: House,
+};
+const learn: NavItem = {
+  href: routes.learn,
+  label: "מרכז הלמידה",
+  shortLabel: "למידה",
+  icon: BookOpen,
+};
+const practice: NavItem = { href: routes.practice, label: "תרגול", icon: PencilLine };
+const tutor: NavItem = {
+  href: routes.tutor,
+  label: "המורה האישי",
+  shortLabel: "המורה",
+  icon: MessageCircle,
+};
+const oralExam: NavItem = { href: routes.oralExam, label: "בחינה בעל פה", icon: Mic };
+const simulator: NavItem = { href: routes.simulator, label: "סימולטור בגרות", icon: FileText };
+const materials: NavItem = { href: routes.materials, label: "חומרי לימוד", icon: FolderOpen };
+const statistics: NavItem = { href: routes.statistics, label: "ההתקדמות שלי", icon: ChartColumn };
+const settings: NavItem = { href: routes.settings, label: "הגדרות", icon: Settings };
+
+export const sidebarSections: NavSection[] = [
+  { items: [dashboard] },
+  { title: "לומדים", items: [learn, practice, tutor, materials] },
+  { title: "נבחנים", items: [oralExam, simulator] },
+  { title: "אישי", items: [statistics, settings] },
+];
+
+/** The four most used destinations; the rest open from "עוד". */
+export const mobilePrimaryNav: NavItem[] = [dashboard, learn, practice, tutor];
+export const mobileMoreNav: NavItem[] = [oralExam, simulator, materials, statistics, settings];
+
+export function isActivePath(pathname: string, href: string) {
+  return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+}
