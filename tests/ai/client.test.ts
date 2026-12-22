@@ -65,6 +65,14 @@ describe("askAi", () => {
     await expect(askAi(request)).rejects.toMatchObject({ reason: "busy", retry: "auto" });
   });
 
+  it("writes Hebrew abbreviations so that they cannot end a JSON text", async () => {
+    const askAi = await loadClient();
+    fetchMock.mockImplementation(async () => completed());
+    await askAi({ ...request, text: 'נקבע ע"י הכנסת, "כך"' });
+    const body = JSON.parse(String(fetchMock.mock.calls[0][1]?.body));
+    expect(body.input[0].text).toBe('נקבע ע״י הכנסת, "כך"');
+  });
+
   it("goes through the Edge Function when the key is kept in Supabase", async () => {
     vi.stubEnv("GEMINI_API_KEY", "");
     vi.stubEnv("GEMINI_GATEWAY_URL", "http://gateway.test");

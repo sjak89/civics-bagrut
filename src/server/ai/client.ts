@@ -227,9 +227,9 @@ async function send<T>(model: string, request: AiRequest<T>, timeoutMs: number):
     headers: { "Content-Type": "application/json", ...headers },
     body: JSON.stringify({
       model,
-      system_instruction: request.instructions,
+      system_instruction: `${request.instructions}\n\nIn Hebrew abbreviations write ״ and never ", as in ע״י.`,
       input: [
-        { type: "text", text: request.text },
+        { type: "text", text: withHebrewQuotes(request.text) },
         ...(request.images ?? []).map((image) => {
           const [, mime_type, data] = image.match(/^data:([^;]*);base64,(.*)$/) ?? [];
           return { type: "image", mime_type, data, resolution: "high" };
@@ -262,6 +262,14 @@ async function send<T>(model: string, request: AiRequest<T>, timeoutMs: number):
     throw new IngestionError("התקבלה מה־AI תשובה חלקית. אפשר לנסות שוב.", "auto");
   }
   return request.schema.parse(JSON.parse(output));
+}
+
+/**
+ * Inside a Hebrew word, " ends the JSON text that the model is writing: it copied
+ * "חוקים הנקבעים ע" from ע"י. The Hebrew mark ״ has no such meaning.
+ */
+function withHebrewQuotes(text: string) {
+  return text.replace(/(?<=[א-ת])["”“](?=[א-ת])/g, "״");
 }
 
 function parseOrNull(text: string): unknown {
