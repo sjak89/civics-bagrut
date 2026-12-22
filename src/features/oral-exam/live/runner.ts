@@ -672,11 +672,11 @@ export class ExamRunner {
 
 /**
  * Transcripts arrive in pieces that bring their own spaces, and sometimes with a remark of the
- * service in the place of words, such as "<no speech detected>".
+ * service in the place of words, such as "<no speech detected>" or "<!-- no further actions -->".
  */
 function append(turn: Turn, text: string) {
   turn.text = (turn.text + text)
-    .replace(/<[a-z][a-z _-]*>/gi, " ")
+    .replace(/<!--.*?-->|<[a-z][a-z _-]*>/gi, " ")
     .replace(/\s+/g, " ")
     .trimStart()
     .slice(0, MAX_TURN_LENGTH);
