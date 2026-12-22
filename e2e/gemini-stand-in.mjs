@@ -6,6 +6,8 @@
  */
 import { createServer } from "node:http";
 
+import { WebSocketServer } from "ws";
+
 const PICTURE_TEXT = `# שלטון החוק
 שלטון החוק הוא העיקרון שלפיו כל האזרחים וכל רשויות השלטון כפופים לחוק באופן שווה.`;
 
@@ -52,6 +54,14 @@ const answers = {
     }
     return { items, unclear: [] };
   },
+  // Before `summary`, which the report of an examination has too.
+  strengths: () => ({
+    summary: "סיכום הבחינה של שרת הבדיקות.",
+    strengths: ["ההגדרות היו ברורות."],
+    weaknesses: ["ההסברים היו קצרים."],
+    recommendations: ["כדאי לפתוח בהגדרה."],
+    practice: ["לומר הגדרה בקול."],
+  }),
   summary: (text) => ({
     title: `תקציר ${text.match(/File name: (.*)/)[1]}`,
     summary: "סיכום של שרת הבדיקות.",
@@ -136,6 +146,63 @@ const answers = {
     };
   },
   corrections: () => ({ corrections: [] }),
+  // One question for every ordered open question, from the statements of its concept.
+  open: (text) => ({
+    open: [...text.slice(text.indexOf("Orders:")).matchAll(/^(\d+)\. open, (.*)$/gm)].map(
+      ([, number, order]) => {
+        const about = order.match(/about: ([^,]*)/)?.[1] ?? "הנושא";
+        const block = text.slice(text.indexOf(`## ${about}`));
+        const [, source, statement] = block.match(/^(\d+)\. (.*)$/m);
+        return {
+          number: Number(number),
+          passage: /with a passage/.test(order) ? "העירייה סגרה את הכיכר בפני מפגינים." : null,
+          question: `הסבירו את ${about} בשאלת בדיקה ${number}, ${order.match(/difficulty \d, (\w+)/)[1]}.`,
+          criteria: [
+            { text: "הצגת המושג", kind: "knowledge", points: 60 },
+            { text: "הסבר של המושג", kind: "application", points: 40 },
+          ],
+          model_answer: statement,
+          sources: [Number(source)],
+        };
+      },
+    ),
+  }),
+  // Everything that was answered meets the first criterion in full, and the second in part.
+  answers: (text) => ({
+    answers: [...text.matchAll(/<item number="(\d+)".*?>\n([\s\S]*?)\n<\/item>/g)].map(
+      ([, number, item]) => {
+        const said = item.match(/<student_answer>\n([\s\S]*?)\n<\/student_answer>/)[1];
+        const evidence = said.split(/\s+/).slice(0, 4).join(" ");
+        const count = item.match(/<criteria>\n([\s\S]*?)\n<\/criteria>/)[1].split("\n").length;
+        return {
+          answer: Number(number),
+          criteria: Array.from({ length: count }, (_, index) => ({
+            criterion: index + 1,
+            evidence,
+            met: index === 0 ? "full" : "partial",
+            note: index === 0 ? "המושג הוצג." : "חסר הסבר מלא.",
+          })),
+          mistakes: [],
+          irrelevant: [],
+          accuracy: 4,
+          understanding: 3,
+          terminology: 3,
+          relevance: 4,
+          extra: { clarity: 3 },
+          improvements: ["כדאי להוסיף הסבר."],
+          feedback: "משוב של שרת הבדיקות.",
+        };
+      },
+    ),
+  }),
+  is_answer: (text) => {
+    const last = text.split("Student: ").at(-1);
+    return {
+      is_answer: !last.includes("אפשר לחזור"),
+      coverage: last.includes("חלקי") ? "partial" : "full",
+      follow_up: "תוכלו להרחיב על זה?",
+    };
+  },
   in_material: (text) => ({
     answer: text.includes("<question>") ? "תשובה לשאלה." : statementsIn(text)[0].text,
     sources: [1],
@@ -191,11 +258,108 @@ async function streamAnswer(response, text) {
   response.end("event: done\ndata: [DONE]\n\n");
 }
 
-createServer(async (request, response) => {
+/* ---------- The live examiner ---------- */
+
+/** The locked settings of each token. A token opens one connection. */
+const tokens = new Map();
+let tokenCount = 0;
+/** In an examination with this word in its material, every connection breaks after 4 seconds. */
+const UNSTABLE = "חיבורלאיציב";
+const SPEECH = 0.03;
+
+/** Half a second of a tone, in the format of the Live API. */
+const VOICE = Buffer.from(
+  Int16Array.from({ length: 12_000 }, (_, i) => Math.sin(i / 12) * 6000).buffer,
+).toString("base64");
+
+/**
+ * Speaks the protocol of the Live API. It hears real sound: an answer counts only when speech
+ * and then silence arrived from the microphone. It does not understand any of it.
+ */
+function liveExaminer(socket, setup) {
+  const send = (value) => socket.send(Buffer.from(JSON.stringify(value)));
+  const instructions = setup.systemInstruction.parts[0].text;
+  let speechMs = 0;
+  let silenceMs = 0;
+  let answers = 0;
+  let isWaiting = true;
+
+  function say(text) {
+    for (const word of text.split(/(?<=\s)/)) {
+      send({ serverContent: { outputTranscription: { text: word } } });
+    }
+    send({
+      serverContent: {
+        modelTurn: { parts: [{ inlineData: { mimeType: "audio/pcm;rate=24000", data: VOICE } }] },
+      },
+    });
+    send({ serverContent: { turnComplete: true } });
+    speechMs = silenceMs = 0;
+    isWaiting = false;
+  }
+  function hear() {
+    isWaiting = true;
+    answers++;
+    const words = `זאת תשובה קולית מספר ${answers} על שלטון החוק`;
+    send({ serverContent: { interimInputTranscription: { text: "זאת תשובה" } } });
+    for (const text of [words.slice(0, 12), words.slice(12)]) {
+      send({ serverContent: { inputTranscription: { text } } });
+    }
+    const coverage = answers % 3 === 2 ? "partial" : "full";
+    send({
+      toolCall: {
+        functionCalls: [{ id: `call-${answers}`, name: "note_answer", args: { coverage } }],
+      },
+    });
+  }
+
+  send({ setupComplete: {} });
+  if (instructions.includes(UNSTABLE)) setTimeout(() => socket.close(1011, "stand-in"), 4000);
+  socket.on("message", (raw) => {
+    const message = JSON.parse(raw);
+    const cue = message.clientContent?.turns[0].parts[0].text;
+    if (cue === "[start]") {
+      say(`שלום. ${instructions.match(/opening question, word for word: "(.*)"/)[1]}`);
+    } else if (cue === "[resume]") {
+      say(`ממשיכים. ${instructions.match(/belongs to the current question: "([\s\S]*?)"\n/)[1]}`);
+    }
+    const result = message.toolResponse?.functionResponses[0].response;
+    if (result) {
+      say(
+        result.action === "ask"
+          ? `תודה. ${result.question}`
+          : result.action === "finish"
+            ? "תודה, הבחינה הסתיימה."
+            : "תוכלו להרחיב?",
+      );
+    }
+    const audio = message.realtimeInput?.audio;
+    if (audio && !isWaiting) {
+      const bytes = Buffer.from(audio.data, "base64");
+      const frame = new Int16Array(bytes.buffer, bytes.byteOffset, bytes.length / 2);
+      const level = Math.sqrt(frame.reduce((sum, v) => sum + (v / 32768) ** 2, 0) / frame.length);
+      const ms = frame.length / 16;
+      if (level > SPEECH) {
+        speechMs += ms;
+        silenceMs = 0;
+      } else silenceMs += ms;
+      if (speechMs >= 300 && silenceMs >= 700) hear();
+    }
+    if (message.realtimeInput?.audioStreamEnd && !isWaiting && speechMs > 0) hear();
+  });
+}
+
+async function handle(request, response) {
   if (request.method !== "POST") return response.end("ok");
   let raw = "";
   for await (const chunk of request) raw += chunk;
   const body = JSON.parse(raw);
+  if (request.url.endsWith("/auth_tokens")) {
+    const name = `auth_tokens/${++tokenCount}`;
+    tokens.set(name, body.bidiGenerateContentSetup);
+    response.writeHead(200, { "Content-Type": "application/json" });
+    return response.end(JSON.stringify({ name }));
+  }
   if (request.url.endsWith(":batchEmbedContents")) {
     response.writeHead(200, { "Content-Type": "application/json" });
     const embeddings = body.requests.map(({ content }) => ({
@@ -240,4 +404,28 @@ createServer(async (request, response) => {
       },
     ],
   });
-}).listen(Number(process.argv[2]), "127.0.0.1");
+}
+
+const server = createServer((request, response) =>
+  // A request that nothing here answers fails one test, and not every test after it.
+  handle(request, response).catch((error) => {
+    console.error(error);
+    if (!response.headersSent) response.writeHead(500);
+    response.end("{}");
+  }),
+);
+
+const sockets = new WebSocketServer({ server });
+sockets.on("connection", (socket, request) => {
+  const name = new URL(request.url, "http://x").searchParams.get("access_token");
+  const setup = tokens.get(name);
+  tokens.delete(name);
+  if (!setup || !request.url.includes("BidiGenerateContentConstrained")) {
+    return socket.close(1008, "bad token");
+  }
+  socket.once("message", (raw) => {
+    if (JSON.parse(raw).setup?.model !== setup.model) return socket.close(1007, "bad setup");
+    liveExaminer(socket, setup);
+  });
+});
+server.listen(Number(process.argv[2]), "127.0.0.1");

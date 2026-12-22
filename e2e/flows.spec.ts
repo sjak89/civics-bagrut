@@ -81,19 +81,6 @@ test("mixed practice runs to the summary and is saved", async ({ page, student }
   await expect(page.getByText("עוד אין ציונים")).toBeHidden();
 });
 
-test("oral exam goes through start, answers and end", async ({ page }) => {
-  await page.setViewportSize(phone);
-  await page.goto("/oral-exam");
-  await page.getByRole("button", { name: "התחלת הבחינה" }).click();
-  await expect(page.getByRole("timer")).toContainText("14:5");
-  await page.getByRole("button", { name: "התחלת תשובה" }).click();
-  await expect(page.getByRole("status")).toContainText("הדגמת הקלטה");
-  await page.getByRole("button", { name: "סיום התשובה" }).click();
-  await expect(page.getByText("שאלה 2 מתוך 4")).toBeVisible();
-  await page.getByRole("button", { name: "סיום הבחינה" }).click();
-  await expect(page.getByRole("heading", { name: "הבחינה הסתיימה" })).toBeVisible();
-});
-
 test("simulator keeps answers between parts and submits", async ({ page }) => {
   await page.goto("/simulator");
   await page.getByRole("button", { name: "התחלת הסימולציה" }).click();

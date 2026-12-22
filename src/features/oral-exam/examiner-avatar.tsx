@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 
-/** A neutral illustrated examiner. The ring pulses while a question is being asked. */
+/** A neutral illustrated examiner. The ring pulses while the examiner speaks. */
 export function ExaminerAvatar({ active }: { active: boolean }) {
   return (
     <div className="relative grid size-24 place-items-center sm:size-32">

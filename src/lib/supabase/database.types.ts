@@ -426,36 +426,81 @@ export type Database = {
           },
         ];
       };
+      examination_plans: {
+        Row: {
+          coverage: NonNullable<Json>;
+          examination_id: string;
+          questions: NonNullable<Json>;
+        };
+        ComputedFields: never;
+        Insert: {
+          coverage?: NonNullable<Json>;
+          examination_id: string;
+          questions: NonNullable<Json>;
+        };
+        Update: {
+          coverage?: NonNullable<Json>;
+          examination_id?: string;
+          questions?: NonNullable<Json>;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "examination_plans_examination_id_fkey";
+            columns: ["examination_id"];
+            isOneToOne: true;
+            referencedRelation: "oral_examinations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       examination_questions: {
         Row: {
           chapter_id: string | null;
           created_at: string;
+          difficulty: number;
           examination_id: string;
+          follow_ups: number;
           id: string;
+          lesson_id: string | null;
           parent_question_id: string | null;
+          plan_number: number | null;
           position: number;
           prompt: string;
+          skill: string;
+          topic: string;
           user_id: string;
         };
         ComputedFields: never;
         Insert: {
           chapter_id?: string | null;
           created_at?: string;
+          difficulty?: number;
           examination_id: string;
+          follow_ups?: number;
           id?: string;
+          lesson_id?: string | null;
           parent_question_id?: string | null;
+          plan_number?: number | null;
           position: number;
           prompt: string;
+          skill?: string;
+          topic?: string;
           user_id: string;
         };
         Update: {
           chapter_id?: string | null;
           created_at?: string;
+          difficulty?: number;
           examination_id?: string;
+          follow_ups?: number;
           id?: string;
+          lesson_id?: string | null;
           parent_question_id?: string | null;
+          plan_number?: number | null;
           position?: number;
           prompt?: string;
+          skill?: string;
+          topic?: string;
           user_id?: string;
         };
         Relationships: [
@@ -472,6 +517,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "oral_examinations";
             referencedColumns: ["id", "user_id"];
+          },
+          {
+            foreignKeyName: "examination_questions_lesson_id_fkey";
+            columns: ["lesson_id"];
+            isOneToOne: false;
+            referencedRelation: "lessons";
+            referencedColumns: ["id"];
           },
           {
             foreignKeyName: "examination_questions_parent_question_id_fkey";
@@ -495,7 +547,10 @@ export type Database = {
           created_at: string;
           examination_id: string;
           id: string;
+          lesson_ids: string[];
           overall_score: number;
+          practice: string[];
+          question_count: number;
           recommendations: string[];
           strengths: string[];
           summary: string;
@@ -509,7 +564,10 @@ export type Database = {
           created_at?: string;
           examination_id: string;
           id?: string;
+          lesson_ids?: string[];
           overall_score: number;
+          practice?: string[];
+          question_count?: number;
           recommendations?: string[];
           strengths?: string[];
           summary?: string;
@@ -522,7 +580,10 @@ export type Database = {
           created_at?: string;
           examination_id?: string;
           id?: string;
+          lesson_ids?: string[];
           overall_score?: number;
+          practice?: string[];
+          question_count?: number;
           recommendations?: string[];
           strengths?: string[];
           summary?: string;
@@ -544,6 +605,57 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "users";
             referencedColumns: ["id"];
+          },
+        ];
+      };
+      examination_turns: {
+        Row: {
+          at_seconds: number;
+          created_at: string;
+          examination_id: string;
+          id: string;
+          key: string;
+          number: number;
+          question_id: string;
+          role: string;
+          text: string;
+          user_id: string;
+          via: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          at_seconds?: number;
+          created_at?: string;
+          examination_id: string;
+          id?: string;
+          key: string;
+          number?: never;
+          question_id: string;
+          role: string;
+          text: string;
+          user_id: string;
+          via: string;
+        };
+        Update: {
+          at_seconds?: number;
+          created_at?: string;
+          examination_id?: string;
+          id?: string;
+          key?: string;
+          number?: never;
+          question_id?: string;
+          role?: string;
+          text?: string;
+          user_id?: string;
+          via?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "examination_turns_question_id_examination_id_user_id_fkey";
+            columns: ["question_id", "examination_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "examination_questions";
+            referencedColumns: ["id", "examination_id", "user_id"];
           },
         ];
       };
@@ -1104,37 +1216,88 @@ export type Database = {
           },
         ];
       };
+      oral_exam_usage: {
+        Row: {
+          day: string;
+          examinations: number;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          day: string;
+          examinations?: number;
+          user_id: string;
+        };
+        Update: {
+          day?: string;
+          examinations?: number;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "oral_exam_usage_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       oral_examinations: {
         Row: {
           created_at: string;
           duration_minutes: number;
+          elapsed_seconds: number;
           ended_at: string | null;
+          grading_attempts: number;
+          grading_error: string | null;
+          grading_until: string | null;
           id: string;
+          is_finished: boolean;
+          mode: string;
           started_at: string;
           status: string;
+          step: number;
           updated_at: string;
           user_id: string;
+          voice_connections: number;
         };
         ComputedFields: never;
         Insert: {
           created_at?: string;
           duration_minutes: number;
+          elapsed_seconds?: number;
           ended_at?: string | null;
+          grading_attempts?: number;
+          grading_error?: string | null;
+          grading_until?: string | null;
           id?: string;
+          is_finished?: boolean;
+          mode?: string;
           started_at?: string;
           status?: string;
+          step?: number;
           updated_at?: string;
           user_id: string;
+          voice_connections?: number;
         };
         Update: {
           created_at?: string;
           duration_minutes?: number;
+          elapsed_seconds?: number;
           ended_at?: string | null;
+          grading_attempts?: number;
+          grading_error?: string | null;
+          grading_until?: string | null;
           id?: string;
+          is_finished?: boolean;
+          mode?: string;
           started_at?: string;
           status?: string;
+          step?: number;
           updated_at?: string;
           user_id?: string;
+          voice_connections?: number;
         };
         Relationships: [
           {
@@ -1770,6 +1933,17 @@ export type Database = {
       };
     };
     Functions: {
+      advance_oral_exam: {
+        Args: {
+          p_coverage: string;
+          p_elapsed: number;
+          p_examination_id: string;
+          p_finished: boolean;
+          p_question: Json;
+          p_step: number;
+        };
+        Returns: boolean;
+      };
       assign_document_concepts: {
         Args: { p_document_id: string; p_matches: Json };
         Returns: undefined;
@@ -1826,7 +2000,16 @@ export type Database = {
           isSetofReturn: true;
         };
       };
+      claim_oral_exam_grading: {
+        Args: { p_examination_id: string; p_lease_seconds: number };
+        Returns: boolean;
+      };
+      count_oral_exam: { Args: { p_limit: number; p_user_id: string }; Returns: boolean };
       count_tutor_question: { Args: { p_limit: number; p_user_id: string }; Returns: boolean };
+      count_voice_connection: {
+        Args: { p_examination_id: string; p_limit: number };
+        Returns: boolean;
+      };
       queue_outdated_lessons: { Args: { p_user_id: string }; Returns: number };
       record_lesson_check: { Args: { p_answers: number[]; p_lesson_id: string }; Returns: number };
       record_study_time: { Args: { p_seconds: number }; Returns: undefined };
@@ -1838,6 +2021,14 @@ export type Database = {
       };
       save_lesson_plan: {
         Args: { p_chapters: Json; p_concepts: Json; p_lessons: Json; p_user_id: string };
+        Returns: undefined;
+      };
+      save_oral_exam_report: {
+        Args: { p_answers: Json; p_examination_id: string; p_report: Json };
+        Returns: undefined;
+      };
+      save_oral_exam_turns: {
+        Args: { p_examination_id: string; p_turns: Json };
         Returns: undefined;
       };
       save_section_analysis: { Args: { p_facts: Json; p_sections: Json }; Returns: undefined };
@@ -1860,6 +2051,16 @@ export type Database = {
           title: string;
           word_score: number;
         }[];
+      };
+      start_oral_exam: {
+        Args: {
+          p_first: Json;
+          p_minutes: number;
+          p_mode: string;
+          p_questions: Json;
+          p_user_id: string;
+        };
+        Returns: string;
       };
     };
     Enums: {

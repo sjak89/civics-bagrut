@@ -1,216 +1,389 @@
 "use client";
 
-import { Clock, Mic, MicOff, PhoneOff, Play, RotateCcw, Square } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Check, Clock, Keyboard, LoaderCircle, Mic, MicOff, PhoneOff, Send } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 
 import { Notice } from "@/components/shared/notice";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { ExaminerAvatar } from "@/features/oral-exam/examiner-avatar";
-import { useCountdown } from "@/hooks/use-countdown";
-import { countLabel, formatClock } from "@/lib/format";
+import { ExamRunner, type ExamSnapshot } from "@/features/oral-exam/live/runner";
+import { useHydrated } from "@/hooks/use-hydrated";
+import { formatClock } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import type { OralExam } from "@/types/domain";
+import type { OralExamSession } from "@/types/domain";
 
-type Phase = "idle" | "active" | "ended";
+const LOW_TIME_SECONDS = 60;
 
-/**
- * The full examination flow with voice switched off: the microphone button only
- * moves the demo forward. Phase 3 plugs SpeechGateway into startRecording and
- * stopRecording; the states and the layout stay the same.
- */
-export function OralExamRoom({ exam }: { exam: OralExam }) {
-  const [phase, setPhase] = useState<Phase>("idle");
-  const [recording, setRecording] = useState(false);
-  const [answered, setAnswered] = useState(0);
-  const historyRef = useRef<HTMLOListElement>(null);
-  const { secondsLeft, expired, reset } = useCountdown(
-    exam.durationMinutes * 60,
-    phase === "active",
-  );
+const statusTexts: Record<ExamSnapshot["phase"], string> = {
+  ready: "הבוחן מחכה לך",
+  connecting: "מתחברים לבוחן",
+  examiner: "הבוחן מדבר",
+  listening: "מקשיבים לך",
+  thinking: "הבוחן חושב",
+  reconnecting: "החיבור נקטע, מתחברים שוב. השעון עצר",
+  stopped: "הבחינה בהפסקה",
+  finishing: "שולחים את הבחינה לבדיקה",
+  finished: "הבחינה הסתיימה",
+};
 
-  const active = phase === "active" && !expired;
-  const ended = phase === "ended" || (phase === "active" && expired);
-  const currentTurn = exam.turns[answered];
-  const history = exam.turns.slice(0, answered);
+export function OralExamRoom({ session }: { session: OralExamSession }) {
+  const router = useRouter();
+  const hydrated = useHydrated();
+  const [runner] = useState(() => new ExamRunner(session));
+  const exam = useSyncExternalStore(runner.subscribe, runner.getSnapshot, runner.getSnapshot);
+  const { phase, via } = exam;
+  const isRunning = !["ready", "stopped", "finishing", "finished"].includes(phase);
+  const isResumed = exam.turns.length > 0;
 
+  useEffect(() => () => runner.dispose(), [runner]);
   useEffect(() => {
-    const list = historyRef.current;
-    if (list) list.scrollTop = list.scrollHeight;
-  }, [answered]);
+    // A closed or reloaded page never unmounts, and a phone may end one in the background.
+    const save = (event: Event) => {
+      if (event.type === "pagehide" || document.hidden) void runner.save();
+    };
+    window.addEventListener("pagehide", save);
+    document.addEventListener("visibilitychange", save);
+    return () => {
+      window.removeEventListener("pagehide", save);
+      document.removeEventListener("visibilitychange", save);
+    };
+  }, [runner]);
+  const showReport = useEffectEvent(() => router.refresh());
+  useEffect(() => {
+    if (phase === "finished") showReport();
+  }, [phase]);
+  useEffect(() => {
+    if (!isRunning) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [isRunning]);
 
-  function start() {
-    reset();
-    setAnswered(0);
-    setRecording(false);
-    setPhase("active");
-  }
+  return (
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-5">
+      <Card className="flex flex-col">
+        <div className="flex min-h-18 items-center justify-between gap-3 border-b px-5 py-3 sm:px-6">
+          <span
+            role="timer"
+            aria-label="הזמן שנותר"
+            className={cn(
+              "inline-flex items-center gap-2 text-lg font-semibold tabular-nums",
+              isRunning && exam.secondsLeft <= LOW_TIME_SECONDS && "text-destructive",
+            )}
+          >
+            <Clock className="size-5 text-muted-foreground" aria-hidden />
+            {formatClock(exam.secondsLeft)}
+          </span>
+          {(isRunning ||
+            (phase === "stopped" && isResumed) ||
+            (phase === "ready" && isResumed)) && <EndExam onEnd={() => runner.finish()} />}
+        </div>
 
-  function end() {
-    setRecording(false);
-    setPhase("ended");
-  }
+        <div className="flex flex-1 flex-col items-center px-5 py-6 text-center sm:px-10 sm:py-8">
+          <ExaminerAvatar active={phase === "examiner"} />
+          <p
+            role="status"
+            className="mt-4 flex min-h-7 items-center gap-2 font-medium text-muted-foreground"
+          >
+            {["connecting", "reconnecting", "thinking", "finishing"].includes(phase) && (
+              <LoaderCircle className="size-4 animate-spin text-ai" aria-hidden />
+            )}
+            {phase === "listening" && via === "text"
+              ? "אפשר לכתוב את התשובה"
+              : phase === "listening" && exam.isMuted
+                ? "המיקרופון מושתק"
+                : statusTexts[phase]}
+          </p>
 
-  function toggleRecording() {
-    if (!recording) {
-      setRecording(true);
-      return;
-    }
-    setRecording(false);
-    setAnswered(answered + 1);
-    if (answered + 1 >= exam.turns.length) setPhase("ended");
+          {exam.problem && (
+            <Notice variant="error" role="alert" className="mt-4 text-start">
+              {exam.problem.message}
+            </Notice>
+          )}
+
+          {isRunning && isResumed && (
+            <div className="mt-5 min-h-28">
+              <h2 className="sr-only">השאלה הנוכחית</h2>
+              <p className="max-w-[40ch] text-lg leading-relaxed font-semibold whitespace-pre-line sm:text-xl sm:leading-relaxed">
+                {exam.state.isFinished ? "כל השאלות נשאלו." : exam.state.prompt}
+              </p>
+            </div>
+          )}
+
+          <div className="mt-auto w-full pt-6">
+            {(phase === "ready" || phase === "stopped") &&
+              (exam.problem?.kind === "finish" ? (
+                <Button size="lg" onClick={() => runner.finish()}>
+                  <Send aria-hidden />
+                  שליחה חוזרת לבדיקה
+                </Button>
+              ) : (
+                <StartChoice
+                  isResumed={isResumed}
+                  disabled={!hydrated}
+                  onVoice={() => runner.startVoice()}
+                  onText={() => runner.startText()}
+                />
+              ))}
+            {isRunning && via === "voice" && <VoiceControls runner={runner} exam={exam} />}
+            {isRunning && via === "text" && <TextAnswer runner={runner} exam={exam} />}
+          </div>
+        </div>
+      </Card>
+
+      <LiveTranscript exam={exam} />
+    </div>
+  );
+}
+
+function StartChoice({
+  isResumed,
+  disabled,
+  onVoice,
+  onText,
+}: {
+  isResumed: boolean;
+  disabled: boolean;
+  onVoice: () => void;
+  onText: () => void;
+}) {
+  return (
+    <>
+      <h2 className="text-2xl font-bold">{isResumed ? "ממשיכים מאותו מקום?" : "מוכנים להתחיל?"}</h2>
+      <p className="mx-auto mt-2 max-w-[44ch] leading-relaxed text-muted-foreground">
+        {isResumed
+          ? "כל מה שנאמר עד עכשיו שמור."
+          : "כדאי לשבת במקום שקט. הדפדפן יבקש רשות למיקרופון, והשעון יתחיל כשהבוחן יתחבר."}
+      </p>
+      <div className="mt-6 flex flex-wrap justify-center gap-3">
+        <Button variant="ai" size="lg" onClick={onVoice} disabled={disabled}>
+          <Mic aria-hidden />
+          {isResumed ? "המשך בקול" : "התחלה בקול"}
+        </Button>
+        <Button variant="secondary" size="lg" onClick={onText} disabled={disabled}>
+          <Keyboard aria-hidden />
+          {isResumed ? "המשך בכתב" : "בחינה בכתב"}
+        </Button>
+      </div>
+    </>
+  );
+}
+
+function VoiceControls({ runner, exam }: { runner: ExamRunner; exam: ExamSnapshot }) {
+  const isListening = exam.phase === "listening";
+  return (
+    <div className="flex flex-col items-center gap-5">
+      <Microphone runner={runner} isOpen={isListening && !exam.isMuted} />
+      <div className="flex flex-wrap justify-center gap-2">
+        <Button
+          variant={exam.isMuted ? "destructive" : "secondary"}
+          aria-pressed={exam.isMuted}
+          onClick={() => runner.toggleMute()}
+        >
+          {exam.isMuted ? <MicOff aria-hidden /> : <Mic aria-hidden />}
+          {exam.isMuted ? "ביטול ההשתקה" : "השתקה"}
+        </Button>
+        <Button disabled={!isListening || exam.isMuted} onClick={() => runner.endAnswer()}>
+          <Check aria-hidden />
+          סיימתי לענות
+        </Button>
+        <Button
+          variant="ghost"
+          className="text-muted-foreground"
+          disabled={exam.phase === "connecting"}
+          onClick={() => runner.startText()}
+        >
+          <Keyboard aria-hidden />
+          מעבר לכתב
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+const BARS = [0.5, 0.8, 1, 0.8, 0.5];
+
+/** Shows whether the microphone is open, and moves with the student's voice. */
+function Microphone({ runner, isOpen }: { runner: ExamRunner; isOpen: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const unsubscribe = runner.onLevel((level) => {
+      // Speech is quiet as a number: 0.2 is already loud.
+      ref.current?.style.setProperty("--level", String(Math.min(1, level * 6)));
+    });
+    return () => void unsubscribe();
+  }, [runner]);
+  return (
+    <div
+      ref={ref}
+      role="img"
+      aria-label={isOpen ? "המיקרופון פתוח" : "המיקרופון סגור"}
+      className={cn(
+        "flex h-16 items-center gap-4 rounded-full px-7 transition-colors duration-300",
+        isOpen ? "bg-ai text-white" : "bg-secondary text-muted-foreground",
+      )}
+    >
+      {isOpen ? <Mic className="size-6" aria-hidden /> : <MicOff className="size-6" aria-hidden />}
+      <span aria-hidden className="flex h-9 items-center gap-1.5">
+        {BARS.map((share, index) => (
+          <span
+            key={index}
+            className="w-1.5 rounded-full bg-current transition-[height] duration-100"
+            style={{ height: `calc(6px + var(--level, 0) * ${share * 30}px)` }}
+          />
+        ))}
+      </span>
+    </div>
+  );
+}
+
+function TextAnswer({ runner, exam }: { runner: ExamRunner; exam: ExamSnapshot }) {
+  const [text, setText] = useState("");
+  const isOpen = exam.phase === "listening";
+
+  async function send() {
+    if (!text.trim() || !isOpen) return;
+    const sent = text;
+    setText("");
+    // A failed answer goes back into the box.
+    if (!(await runner.sendText(sent))) setText(sent);
   }
 
   return (
-    <div className="space-y-4">
-      <Notice variant="disconnected">
-        זו הדגמה של מהלך הבחינה. המיקרופון כבוי, שום קול לא נקלט, התשובות שמופיעות נכתבו מראש,
-        והבחינה לא נשמרת.
-      </Notice>
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] lg:gap-5">
-        <Card className="flex flex-col">
-          <div className="flex min-h-18 items-center justify-between gap-3 border-b px-5 py-3 sm:px-6">
-            <span
-              role="timer"
-              aria-label="הזמן שנותר"
-              className={cn(
-                "inline-flex items-center gap-2 text-lg font-semibold tabular-nums",
-                active && secondsLeft <= 60 && "text-destructive",
-              )}
-            >
-              <Clock className="size-5 text-muted-foreground" aria-hidden />
-              {formatClock(secondsLeft)}
-            </span>
-            {active ? (
-              <Button variant="destructive" size="sm" onClick={end}>
-                <PhoneOff aria-hidden />
-                סיום הבחינה
-              </Button>
-            ) : (
-              <span className="text-sm text-muted-foreground">
-                {ended ? "הבחינה הסתיימה" : countLabel(exam.turns.length, "שאלה אחת", "שאלות")}
-              </span>
-            )}
-          </div>
-
-          <div className="flex flex-1 flex-col items-center justify-center px-5 py-6 text-center sm:px-10 sm:py-10">
-            <ExaminerAvatar active={active && !recording} />
-            <div
-              className={cn("mt-6 flex flex-col items-center justify-center", active && "min-h-36")}
-              aria-live="polite"
-            >
-              {phase === "idle" && (
-                <>
-                  <h2 className="text-2xl font-bold">מוכנים להתחיל?</h2>
-                  <p className="mt-2 max-w-[42ch] leading-relaxed text-muted-foreground">
-                    הבוחן שואל, עונים בקול, ואז עוברים לשאלה הבאה. השעון מתחיל לרוץ בלחיצה על
-                    הכפתור.
-                  </p>
-                </>
-              )}
-              {active && currentTurn && (
-                <>
-                  <p className="text-sm text-muted-foreground">
-                    שאלה {answered + 1} מתוך {exam.turns.length}
-                  </p>
-                  <h2 className="mt-2 max-w-[34ch] text-xl leading-relaxed font-semibold sm:text-2xl sm:leading-relaxed">
-                    {currentTurn.question}
-                  </h2>
-                </>
-              )}
-              {ended && (
-                <>
-                  <h2 className="text-2xl font-bold">{expired ? "הזמן נגמר" : "הבחינה הסתיימה"}</h2>
-                  <p className="mt-2 max-w-[42ch] leading-relaxed text-muted-foreground">
-                    {`${answered} מתוך ${exam.turns.length} שאלות הוצגו עם תשובה. ציון ומשוב יופיעו כאן כשהבוחן יחובר.`}
-                  </p>
-                </>
-              )}
-            </div>
-
-            <div
-              className={cn("mt-6 flex flex-col items-center justify-end", active && "min-h-36")}
-            >
-              {active ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={toggleRecording}
-                    aria-pressed={recording}
-                    aria-label={recording ? "סיום התשובה (הדגמה)" : "התחלת תשובה (הדגמה)"}
-                    className={cn(
-                      "relative grid size-20 place-items-center rounded-full text-white transition-[background-color,transform] duration-200 active:scale-95",
-                      recording ? "bg-destructive" : "bg-ai hover:bg-ai-hover",
-                    )}
-                  >
-                    {recording && (
-                      <span
-                        aria-hidden
-                        className="absolute -inset-2.5 animate-pulse rounded-full bg-destructive/20"
-                      />
-                    )}
-                    {recording ? (
-                      <Square className="relative size-7 fill-current" aria-hidden />
-                    ) : (
-                      <Mic className="relative size-8" aria-hidden />
-                    )}
-                  </button>
-                  <p className="mt-4 flex items-center gap-2 text-sm font-medium" role="status">
-                    {recording ? (
-                      <>
-                        <span className="size-2 rounded-full bg-destructive" aria-hidden />
-                        הדגמת הקלטה, לחיצה מסיימת את התשובה
-                      </>
-                    ) : (
-                      <>
-                        <MicOff className="size-4 text-muted-foreground" aria-hidden />
-                        לא מקליט, לחיצה מתחילה תשובה
-                      </>
-                    )}
-                  </p>
-                </>
-              ) : (
-                <Button variant="ai" size="lg" onClick={start}>
-                  {ended ? (
-                    <RotateCcw aria-hidden />
-                  ) : (
-                    <Play className="fill-current" aria-hidden />
-                  )}
-                  {ended ? "בחינה חדשה" : "התחלת הבחינה"}
-                </Button>
-              )}
-            </div>
-          </div>
-        </Card>
-
-        <Card className="flex max-h-140 min-h-72 flex-col lg:max-h-none">
-          <div className="flex min-h-18 items-center justify-between border-b px-5 py-3">
-            <h2 className="font-semibold">מהלך השיחה</h2>
-            <Badge variant="warning">תשובות לדוגמה</Badge>
-          </div>
-          {history.length === 0 ? (
-            <p className="m-auto max-w-[28ch] px-5 py-10 text-center text-sm leading-relaxed text-muted-foreground">
-              השאלות והתשובות יופיעו כאן אחרי התשובה הראשונה.
-            </p>
-          ) : (
-            <ol ref={historyRef} className="flex-1 space-y-5 overflow-y-auto p-5 lg:max-h-128">
-              {history.map((turn) => (
-                <li key={turn.id} className="animate-in space-y-2 duration-300 fade-in-0">
-                  <div className="rounded-lg bg-ai-soft p-3.5">
-                    <p className="text-xs font-semibold text-ai">הבוחן</p>
-                    <p className="mt-1 text-[0.9375rem] leading-relaxed">{turn.question}</p>
-                  </div>
-                  <div className="rounded-lg bg-secondary p-3.5">
-                    <p className="text-xs font-semibold text-muted-foreground">תשובה לדוגמה</p>
-                    <p className="mt-1 text-[0.9375rem] leading-relaxed">{turn.sampleAnswer}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          )}
-        </Card>
+    <form
+      className="w-full text-start"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void send();
+      }}
+    >
+      <label htmlFor="exam-answer" className="sr-only">
+        התשובה שלך
+      </label>
+      <textarea
+        id="exam-answer"
+        value={text}
+        onChange={(event) => setText(event.target.value)}
+        rows={5}
+        maxLength={4000}
+        placeholder="כתיבת התשובה"
+        className="w-full resize-y rounded-md border border-input bg-card p-3.5 text-base leading-relaxed placeholder:text-muted-foreground"
+      />
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Button type="submit" disabled={!isOpen || !text.trim()}>
+          <Send className="-scale-x-100" aria-hidden />
+          שליחת התשובה
+        </Button>
+        <Button
+          variant="ghost"
+          className="text-muted-foreground"
+          disabled={!isOpen}
+          onClick={() => runner.startVoice()}
+        >
+          <Mic aria-hidden />
+          מעבר לקול
+        </Button>
       </div>
-    </div>
+    </form>
+  );
+}
+
+function EndExam({ onEnd }: { onEnd: () => void }) {
+  const [isOpen, setIsOpen] = useState(false);
+  return (
+    <Dialog open={isOpen} onOpenChange={setIsOpen}>
+      <DialogTrigger asChild>
+        <Button variant="destructive" size="sm">
+          <PhoneOff aria-hidden />
+          סיום הבחינה
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogTitle>לסיים את הבחינה?</DialogTitle>
+        <DialogDescription>
+          התשובות שכבר נאמרו ייבדקו ויקבלו ציון. אי אפשר להמשיך את הבחינה אחרי הסיום.
+        </DialogDescription>
+        <div className="mt-6 flex flex-wrap gap-2">
+          <Button
+            variant="destructive"
+            onClick={() => {
+              setIsOpen(false);
+              onEnd();
+            }}
+          >
+            סיום וקבלת ציון
+          </Button>
+          <Button variant="ghost" onClick={() => setIsOpen(false)}>
+            המשך הבחינה
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function LiveTranscript({ exam }: { exam: ExamSnapshot }) {
+  const listRef = useRef<HTMLOListElement>(null);
+  const length = exam.turns.reduce((sum, turn) => sum + turn.text.length, exam.interim.length);
+  useEffect(() => {
+    const list = listRef.current;
+    if (list) list.scrollTop = list.scrollHeight;
+  }, [length]);
+  return (
+    <Card className="flex max-h-120 min-h-72 flex-col lg:max-h-160">
+      <div className="flex min-h-18 items-center border-b px-5 py-3">
+        <h2 className="font-semibold">תמלול חי</h2>
+      </div>
+      {exam.turns.length === 0 ? (
+        <p className="m-auto max-w-[30ch] px-5 py-10 text-center text-sm leading-relaxed text-muted-foreground">
+          השאלות והתשובות יופיעו כאן בכתב, ויישמרו עם הבחינה.
+        </p>
+      ) : (
+        <ol
+          ref={listRef}
+          role="log"
+          aria-label="תמלול הבחינה"
+          tabIndex={0}
+          className="flex-1 space-y-3 overflow-y-auto p-5"
+        >
+          {exam.turns.map((turn) => (
+            <li
+              key={turn.key}
+              data-role={turn.role}
+              className={cn(
+                "rounded-lg p-3.5",
+                turn.role === "examiner" ? "bg-ai-soft" : "bg-secondary",
+              )}
+            >
+              <p
+                className={cn(
+                  "text-xs font-semibold",
+                  turn.role === "examiner" ? "text-ai" : "text-muted-foreground",
+                )}
+              >
+                {turn.role === "examiner" ? "הבוחן" : "התשובה שלך"}
+              </p>
+              <p className="mt-1 text-[0.9375rem] leading-relaxed whitespace-pre-line">
+                {turn.text}
+              </p>
+            </li>
+          ))}
+          {exam.interim && (
+            <li className="rounded-lg bg-secondary p-3.5 text-[0.9375rem] leading-relaxed text-muted-foreground">
+              {exam.interim}
+            </li>
+          )}
+        </ol>
+      )}
+    </Card>
   );
 }

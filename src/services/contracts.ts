@@ -9,7 +9,8 @@ import type {
   LessonDetails,
   MockExam,
   NextLesson,
-  OralExam,
+  OralExamDetails,
+  OralExamListItem,
   PlanStep,
   PracticeItem,
   PracticeMode,
@@ -57,7 +58,6 @@ export interface ProfileService {
 
 export interface ExamService {
   getMockExam(): Promise<MockExam>;
-  getOralExam(): Promise<OralExam>;
 }
 
 export interface MaterialsService {
@@ -80,7 +80,15 @@ export interface TutorService {
   getTopics(): Promise<string[]>;
 }
 
+export interface OralExamService {
+  /** Newest first. */
+  getExams(): Promise<OralExamListItem[]>;
+  /** Null when there is no such examination. */
+  getExam(id: string): Promise<OralExamDetails | null>;
+}
+
 export interface Services {
+  oralExam: OralExamService;
   learning: LearningService;
   lessons: LessonsService;
   practice: PracticeService;
@@ -88,15 +96,4 @@ export interface Services {
   exams: ExamService;
   materials: MaterialsService;
   tutor: TutorService;
-}
-
-/*
- * Integration points for later phases. They have no implementation yet; the
- * matching flags in `src/config/capabilities.ts` are off.
- */
-
-/** Voice: speech to text for the student, text to speech for the examiner. */
-export interface SpeechGateway {
-  transcribe(audio: Blob): Promise<string>;
-  synthesize(text: string): Promise<Blob>;
 }

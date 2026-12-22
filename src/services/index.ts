@@ -5,6 +5,7 @@ import { sampleServices } from "./sample";
 import { learningService } from "./supabase/learning";
 import { lessonsService } from "./supabase/lessons";
 import { materialsService } from "./supabase/materials";
+import { oralExamService } from "./supabase/oral-exam";
 import { practiceService } from "./supabase/practice";
 import { profileService } from "./supabase/profile";
 import { tutorService } from "./supabase/tutor";
@@ -18,6 +19,7 @@ export const services: Services = {
   learning: learningService,
   lessons: lessonsService,
   materials: materialsService,
+  oralExam: oralExamService,
   practice: practiceService,
   profile: profileService,
   tutor: tutorService,

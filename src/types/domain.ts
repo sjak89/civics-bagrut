@@ -212,15 +212,103 @@ export interface MockExam {
   parts: ExamPart[];
 }
 
+/* ---------- The oral examination ---------- */
+
+export type OralExamMode = "short" | "standard" | "full";
+export type OralExamStatus = "in_progress" | "grading" | "completed" | "abandoned";
+export type OralExamSkill =
+  "intro" | "definition" | "concept" | "example" | "comparison" | "scenario" | "application";
+export type ExamDimension =
+  | "knowledge"
+  | "understanding"
+  | "accuracy"
+  | "terminology"
+  | "application"
+  | "completeness"
+  | "clarity";
+
 export interface OralExamTurn {
-  id: string;
-  question: string;
-  sampleAnswer: string;
+  key: string;
+  /** The position of the question that this belongs to. 0 is the opening question. */
+  position: number;
+  role: "examiner" | "student";
+  via: "voice" | "text";
+  text: string;
+  atSeconds: number;
 }
 
-export interface OralExam {
-  durationMinutes: number;
+/** Where an examination stands, as the examination room needs it. */
+export interface OralExamState {
+  id: string;
+  mode: OralExamMode;
+  step: number;
+  position: number;
+  /** The question that is being asked now. */
+  prompt: string;
+  elapsedSeconds: number;
+  /** The examiner has asked everything. Only the goodbye is left. */
+  isFinished: boolean;
+}
+
+export interface OralExamSession extends OralExamState {
   turns: OralExamTurn[];
+}
+
+export interface OralExamListItem {
+  id: string;
+  mode: OralExamMode;
+  status: OralExamStatus;
+  startedAt: string;
+  minutes: number;
+  score: number | null;
+}
+
+/** One question in the report. */
+export interface OralExamResult {
+  position: number;
+  prompt: string;
+  topic: string;
+  skill: OralExamSkill;
+  /** What the student said, without the examiner. */
+  answer: string;
+  turns: OralExamTurn[];
+  /** Null for the opening question. */
+  evaluation: OralExamEvaluation | null;
+}
+
+export interface OralExamEvaluation {
+  score: number;
+  feedback: string;
+  criteria: { text: string; met: "full" | "partial" | "none"; evidence: string; note: string }[];
+  mistakes: { quote: string; correction: string }[];
+  missing: string[];
+  improvements: string[];
+  correctAnswer: string;
+}
+
+export interface OralExamReport {
+  score: number;
+  categories: Partial<Record<ExamDimension, number>>;
+  summary: string;
+  strengths: string[];
+  weaknesses: string[];
+  recommendations: string[];
+  practice: string[];
+  lessons: { id: string; chapterId: string; title: string }[];
+  questionCount: number;
+}
+
+export interface OralExamDetails {
+  id: string;
+  mode: OralExamMode;
+  status: OralExamStatus;
+  startedAt: string;
+  minutes: number;
+  /** Set while the student can still answer. */
+  session: OralExamSession | null;
+  gradingError: string | null;
+  report: OralExamReport | null;
+  results: OralExamResult[];
 }
 
 export type DocumentStatus = "pending" | "processing" | "completed" | "needs_review" | "failed";

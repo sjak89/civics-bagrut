@@ -443,6 +443,50 @@ export async function* serverSentEvents(stream: ReadableStream<Uint8Array>) {
   }
 }
 
+/* ---------- Live voice ---------- */
+
+/** Models that hold a spoken conversation. The second one is for when the first has no quota. */
+export const LIVE_MODELS = ["gemini-3.8-live", "gemini-3.1-flash-live-preview"] as const;
+const LIVE_PATH =
+  "/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained";
+/** The browser connects at once. A connection itself lasts about 10 minutes. */
+const LIVE_START_MS = 90_000;
+const LIVE_TOKEN_MS = 20 * 60_000;
+const LIVE_TIMEOUT_MS = 15_000;
+
+/**
+ * An address for one live connection of a browser. The key stays on the server: the token in the
+ * address works once, and only with exactly these settings, which the browser does not get to see.
+ */
+export async function createLiveConnection(setup: { model: string }) {
+  const target = connection();
+  if (!target) throw notConfigured();
+  const at = (ms: number) => new Date(Date.now() + ms).toISOString();
+  try {
+    const response = await fetch(`${target.url}/auth_tokens`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...target.headers },
+      body: JSON.stringify({
+        uses: 1,
+        newSessionExpireTime: at(LIVE_START_MS),
+        expireTime: at(LIVE_TOKEN_MS),
+        bidiGenerateContentSetup: setup,
+      }),
+      signal: AbortSignal.timeout(LIVE_TIMEOUT_MS),
+    });
+    const body = parseOrNull(await response.text());
+    const failed = failureIn(response.status, body);
+    if (failed) throw failed;
+    const { name } = z.object({ name: z.string().min(1) }).parse(body);
+    // Browser tests run against a stand-in, which GEMINI_BASE_URL names.
+    const base = process.env.GEMINI_API_KEY && process.env.GEMINI_BASE_URL;
+    const origin = new URL(base || DEFAULT_URL).origin.replace(/^http/, "ws");
+    return { url: `${origin}${LIVE_PATH}?access_token=${name}`, model: setup.model };
+  } catch (error) {
+    throw toFailure(error);
+  }
+}
+
 /* ---------- Embeddings ---------- */
 
 const EMBEDDING_MODEL = "gemini-embedding-2";
