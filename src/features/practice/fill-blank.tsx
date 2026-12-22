@@ -42,7 +42,7 @@ export function FillBlank({
             <span className="sr-only">המושג החסר</span>
             <span
               aria-hidden
-              className="mx-1 inline-block w-28 border-b-2 border-primary align-baseline"
+              className="inline-block w-28 border-b-2 border-primary align-baseline"
             />
           </>
         )}

@@ -53,7 +53,11 @@ export function Matching({
       <div
         role="group"
         aria-label="המושגים"
-        className="sticky top-16 z-10 -mx-1 mt-5 flex flex-wrap gap-2 bg-card px-1 py-2 lg:static"
+        className={cn(
+          "-mx-1 mt-5 flex flex-wrap gap-2 bg-card px-1 py-2",
+          // On a phone the concepts stay in sight above the long list of definitions.
+          !solution && "sticky top-16 z-10 lg:static",
+        )}
       >
         {terms.map((term, index) => {
           const isActive = !solution && active === index;
@@ -66,7 +70,7 @@ export function Matching({
               aria-pressed={isActive}
               onClick={() => setActive(index)}
               className={cn(
-                "inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-[0.9375rem] font-semibold transition-colors",
+                "inline-flex min-h-10 items-center gap-2 rounded-full border px-3 text-sm font-semibold transition-colors sm:px-4 sm:text-[0.9375rem]",
                 isActive && "border-primary bg-primary text-white",
                 !isActive && !solution && matches[index] !== null && "bg-secondary",
                 solution && isRight && "border-success bg-success-soft text-success",

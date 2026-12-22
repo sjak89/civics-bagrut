@@ -33,6 +33,8 @@ export const WEAK_BELOW = 70;
 const PER_REQUEST = 8;
 /** Other concepts in the request, for wrong options and for matching. */
 const NEIGHBOURS = 8;
+/** Some pairs may be left out by the checks, and a question needs three. */
+const PAIRS = 5;
 const REQUESTS_PER_DAY = 40;
 const TIMEOUT_MS = 100_000;
 
@@ -365,13 +367,19 @@ async function writeQuestions(
             Number(chosen.some((concept) => concept.lessonId === a.lessonId)),
         )
         .slice(0, NEIGHBOURS);
-      const ids = [...new Set([...chosen, ...near].map((concept) => concept.id))];
+      // Told apart by name, because orders without a topic get the same few concepts each time.
+      const paired = group.map(({ type }, index) =>
+        type === "matching" ? pairedConcepts(chosen[index], inFocus, concepts) : [],
+      );
+      const ids = [...new Set([...chosen, ...paired.flat(), ...near].map((concept) => concept.id))];
       const source = await loadQuestionSource(db, userId, { conceptIds: ids });
       const names = new Set(chosen.map((concept) => concept.name));
       const specs = group.map(({ type, difficulty }, index): QuestionSpec => ({
         type: type as QuestionType,
         difficulty: difficulty ?? 2,
-        conceptId: type === "matching" ? undefined : chosen[index].id,
+        ...(type === "matching"
+          ? { brief: `one pair for each of: ${paired[index].map(({ name }) => name).join("; ")}` }
+          : { conceptId: chosen[index].id }),
       }));
       const avoid = bank.all
         .filter((row) => row.owner_id !== null && names.has(row.topic))
@@ -396,6 +404,17 @@ async function writeQuestions(
     );
   }
   return written;
+}
+
+/** The concepts of one matching question: `first`, and others that are taught near it. */
+function pairedConcepts(first: ConceptPlace, inFocus: ConceptPlace[], all: ConceptPlace[]) {
+  const pool = inFocus.length >= PAIRS ? inFocus : all;
+  const distance = (concept: ConceptPlace) =>
+    concept.lessonId === first.lessonId ? 0 : concept.chapterId === first.chapterId ? 1 : 2;
+  const others = shuffle(pool.filter((concept) => concept !== first))
+    .sort((a, b) => distance(a) - distance(b))
+    .slice(0, PAIRS - 1);
+  return [first, ...others];
 }
 
 function focusFilter(request: RoundRequest, bank: Bank) {
