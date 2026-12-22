@@ -86,6 +86,7 @@ function writer(skip: (order: number, request: number) => boolean = () => false)
             text: "הצגת המושג",
             kind: "knowledge",
             points: 50,
+            in_model_answer: "שלטון החוק חל על כולם באופן שווה.",
           })),
           model_answer: "שלטון החוק חל על כולם באופן שווה.",
         })),

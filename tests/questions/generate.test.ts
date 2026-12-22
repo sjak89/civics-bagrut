@@ -113,9 +113,24 @@ describe("generateQuestions", () => {
     passage: "ביישוב גלעד הצביעו 340 תושבים על הקמת מועדון לכל הקבוצות.",
     question: "ציינו והציגו את העיקרון שבא לידי ביטוי בקטע, והסבירו כיצד.",
     criteria: [
-      { text: "ציון העיקרון", kind: "knowledge", points: 30 },
-      { text: "הצגת העיקרון", kind: "knowledge", points: 30 },
-      { text: "הסבר הקשר לקטע", kind: "application", points: 39 },
+      {
+        text: "ציון העיקרון",
+        kind: "knowledge",
+        points: 30,
+        in_model_answer: "פלורליזם הוא הכרה בקיומן של קבוצות שונות.",
+      },
+      {
+        text: "הצגת העיקרון",
+        kind: "knowledge",
+        points: 30,
+        in_model_answer: "פלורליזם הוא הכרה בקיומן של קבוצות שונות.",
+      },
+      {
+        text: "הסבר הקשר לקטע",
+        kind: "application",
+        points: 39,
+        in_model_answer: "340 התושבים הצביעו על מועדון לכולן.",
+      },
     ],
     model_answer: "פלורליזם הוא הכרה בקיומן של קבוצות שונות. 340 התושבים הצביעו על מועדון לכולן.",
     sources: [1],
@@ -129,6 +144,23 @@ describe("generateQuestions", () => {
     if (question.type !== "open") throw new Error("wrong type");
     expect(question.criteria.map((item) => item.points)).toEqual([6, 6, 8]);
     expect(question.passage).toContain("340");
+  });
+
+  it("completes a model answer that would not get all of the points", async () => {
+    const spec: QuestionSpec = { type: "open", difficulty: 3 };
+    const withPart = (part: string) => ({
+      open: [
+        {
+          ...open,
+          criteria: [...open.criteria.slice(0, 2), { ...open.criteria[2], in_model_answer: part }],
+        },
+      ],
+    });
+    const part = "המועדון המשותף מאפשר לכל קבוצה לשמור על תרבותה.";
+    expect((await generate([spec], withPart(part))).questions[0]).toMatchObject({
+      modelAnswer: `${open.model_answer} ${part}`,
+    });
+    expect((await generate([spec], withPart(""))).questions).toEqual([]);
   });
 
   it("uses the fixed parts of a rubric, and refuses one with other parts", async () => {
