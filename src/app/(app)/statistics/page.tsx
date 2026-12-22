@@ -267,7 +267,7 @@ function TopicCard({
           items={topics.slice(0, TOPICS_SHOWN).map((topic) => ({
             id: `${topic.chapterId} ${topic.topic}`,
             title: topic.topic,
-            detail: `${topic.chapterTitle}, ${countLabel(topic.answers, "תשובה אחת", "תשובות")}`,
+            detail: `${countLabel(topic.answers, "תשובה אחת", "תשובות")}, ${topic.chapterTitle}`,
             value: topic.score,
             href: topic.lessonId
               ? routes.lesson(topic.chapterId, topic.lessonId)

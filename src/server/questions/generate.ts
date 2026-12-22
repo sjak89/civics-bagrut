@@ -290,9 +290,16 @@ function checkQuestions(
     return first && (!text || conceptKey(text) === conceptKey(first)) ? first : null;
   };
   /** A question that points at a passage is useless without it. */
-  const lacksPassage = (index: number, value: string | null, prompt: string) =>
+  const lacksPassage = (
+    index: number,
+    value: string | null,
+    prompt: string,
+    written: string | null,
+  ) =>
     !value &&
     (specs[index].withPassage ||
+      // The AI wrote one although the order had none, so the question probably needs it.
+      countLetters(written ?? "") > 0 ||
       specs[index].passageKey ||
       /קטע|באירוע|במקרה שלפניכם/.test(prompt));
 
@@ -316,7 +323,7 @@ function checkQuestions(
       correct &&
       explanation &&
       items &&
-      !lacksPassage(index, text, prompt) &&
+      !lacksPassage(index, text, prompt, item.passage) &&
       !REFERS_TO_PLACE.test(options.join("\n")) &&
       numbersAreKnown(`${correct} ${explanation}`, known);
     if (!valid) continue;
@@ -346,7 +353,8 @@ function checkQuestions(
     const items = support(item.sources, modelAnswer);
     const known = `${everything} ${text ?? ""} ${prompt}`;
     const words = `${modelAnswer} ${criteria?.map((criterion) => criterion.text).join(" ")}`;
-    if (!criteria || !items || !modelAnswer || lacksPassage(index, text, prompt)) continue;
+    if (!criteria || !items || !modelAnswer || lacksPassage(index, text, prompt, item.passage))
+      continue;
     if (!numbersAreKnown(words, known)) continue;
     add(
       { type: "open", ...place(index, items), prompt, passage: text, criteria, modelAnswer },
