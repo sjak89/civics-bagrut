@@ -41,8 +41,29 @@ const TASKS = {
   tutor: {
     models: ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash"],
     thinking: "low",
+    firstWaitMs: 15_000,
   },
-} as const satisfies Record<string, { models: readonly string[]; thinking: string }>;
+  /** Writing practice and exam questions, while the student waits. */
+  questions: {
+    models: ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash"],
+    thinking: "medium",
+    firstWaitMs: 45_000,
+  },
+  /** Grading open answers. The same model order for everyone, so that grades are comparable. */
+  grading: {
+    models: ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash"],
+    thinking: "medium",
+    firstWaitMs: 30_000,
+  },
+} as const satisfies Record<
+  string,
+  {
+    models: readonly string[];
+    thinking: string;
+    /** For a student who is waiting: when the next model takes over from a silent one. */
+    firstWaitMs?: number;
+  }
+>;
 
 export type AiTask = keyof typeof TASKS;
 
@@ -51,8 +72,6 @@ const DEFAULT_URL = "https://generativelanguage.googleapis.com/v1beta";
 const REQUEST_TIMEOUT_MS = 140_000;
 /** An overloaded model may not answer at all, so it gets less time while there is another. */
 const FIRST_MODELS_TIMEOUT_MS = 75_000;
-/** The same for a student who is waiting. Their answers normally take 3 to 8 seconds. */
-const FIRST_TUTOR_TIMEOUT_MS = 15_000;
 /** How long one call may wait for the per-minute limit before it gives up for now. */
 const MAX_WAIT_MS = 90_000;
 const MAX_TRIES = 4;
@@ -111,15 +130,16 @@ export const askAi: AskAi = async (request) => {
     throw notConfigured();
   }
   const giveUpAt = Date.now() + MAX_WAIT_MS;
-  const { models } = TASKS[request.task];
+  const { models, firstWaitMs = FIRST_MODELS_TIMEOUT_MS } = {
+    firstWaitMs: undefined,
+    ...TASKS[request.task],
+  };
   const open = models.filter((model) => (dayLimit.get(model) ?? 0) <= Date.now());
   // Overloaded models are asked last.
   open.sort((a, b) => Number(isBusy(a)) - Number(isBusy(b)));
   let busy: BusyError | null = null;
   for (const model of open) {
-    const firstTimeoutMs =
-      request.task === "tutor" ? FIRST_TUTOR_TIMEOUT_MS : FIRST_MODELS_TIMEOUT_MS;
-    const timeoutMs = model === open.at(-1) ? REQUEST_TIMEOUT_MS : firstTimeoutMs;
+    const timeoutMs = model === open.at(-1) ? REQUEST_TIMEOUT_MS : firstWaitMs;
     try {
       return await askModel(model, request, giveUpAt, timeoutMs);
     } catch (error) {
