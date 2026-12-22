@@ -18,8 +18,11 @@ const MAX_ATTEMPTS = 5;
 const LONG_WAIT_MS = 10 * 60_000;
 /** New work stops this early, so that requests to the AI can finish within the time limit. */
 const RUN_MS = 200_000;
-/** Preparing the tutor's search takes seconds. What is left is done when the tutor is asked. */
-const INDEX_MS = 40_000;
+/**
+ * How long after the start the tutor's search may still be prepared. A whole book takes some
+ * minutes on the free tier. What is left is done when the tutor is asked.
+ */
+const INDEX_RUN_MS = 270_000;
 /** How many documents one server process works on at the same time. */
 const MAX_PARALLEL = 2;
 
@@ -31,16 +34,18 @@ let running = 0;
  */
 export async function runDocumentJobs() {
   if (running >= MAX_PARALLEL) return;
+  const db = createAdminClient();
   running++;
   let after = async () => {};
+  const stopAt = Date.now() + RUN_MS;
+  /** The students whose material changed. */
+  const changed = new Set<string>();
   try {
-    const db = createAdminClient();
-    const stopAt = Date.now() + RUN_MS;
     const hasTime = () => Date.now() < stopAt;
     while (hasTime()) {
       const jobs = unwrap(await db.rpc("claim_document_job", { p_lease_seconds: LEASE_SECONDS }));
       if (jobs.length > 0) {
-        await runJob(db, jobs[0], hasTime);
+        if (await runJob(db, jobs[0], hasTime)) changed.add(jobs[0].user_id);
         continue;
       }
       const wait = await timeUntilRetry(db);
@@ -60,9 +65,15 @@ export async function runDocumentJobs() {
   } finally {
     running--;
   }
-  await after().catch((error) => console.error("Continuing the work failed", error));
+  await Promise.all([
+    after().catch((error) => console.error("Continuing the work failed", error)),
+    ...[...changed].map((userId) =>
+      prepareSearch(db, userId, stopAt - RUN_MS + INDEX_RUN_MS - Date.now()),
+    ),
+  ]);
 }
 
+/** Returns whether the document was completed. */
 async function runJob(db: AdminClient, job: Job, hasTime: () => boolean) {
   const lost = new AbortController();
   // Keeps the job ours while we work, and stops when the student deleted the document.
@@ -81,14 +92,15 @@ async function runJob(db: AdminClient, job: Job, hasTime: () => boolean) {
       throw new IngestionError("העיבוד נעצר כמה פעמים באמצע. אפשר לנסות שוב.", "manual");
     }
     const done = await processDocument({ db, ask: askAi, job, hasTime, signal: lost.signal });
-    if (done) await completeJob(db, job);
+    if (done) return await completeJob(db, job);
     // Progress was made, so earlier failures no longer count.
-    else await releaseJob(db, job, { attempts: 0 });
+    await releaseJob(db, job, { attempts: 0 });
   } catch (error) {
     if (!lost.signal.aborted) await failJob(db, job, error);
   } finally {
     clearInterval(heartbeat);
   }
+  return false;
 }
 
 async function releaseJob(
@@ -110,11 +122,12 @@ async function releaseJob(
 async function completeJob(db: AdminClient, job: Job) {
   const status = (await needsReview(db, job.document_id)) ? "needs_review" : "completed";
   const finished_at = new Date().toISOString();
-  if (await releaseJob(db, job, { status, progress: 100, last_error: null, finished_at })) {
-    unwrap(await db.from("uploaded_documents").update({ status }).eq("id", job.document_id));
-    await refreshLessons(db, job.user_id);
-    await prepareSearch(db, job.user_id, INDEX_MS);
+  if (!(await releaseJob(db, job, { status, progress: 100, last_error: null, finished_at }))) {
+    return false;
   }
+  unwrap(await db.from("uploaded_documents").update({ status }).eq("id", job.document_id));
+  await refreshLessons(db, job.user_id);
+  return true;
 }
 
 /** Something was read with doubt, or could not be confirmed in the source. */
@@ -247,8 +260,11 @@ export async function refreshKnowledge(userId: string) {
       hasTime: () => Date.now() < stopAt,
     });
     await refreshLessons(db, userId);
-    await prepareSearch(db, userId, INDEX_MS);
-    if (Date.now() < stopAt - RUN_MS + LESSON_RUN_MS) await runLessonJobs();
+    const startedAt = stopAt - RUN_MS;
+    await Promise.all([
+      prepareSearch(db, userId, startedAt + INDEX_RUN_MS - Date.now()),
+      Date.now() < startedAt + LESSON_RUN_MS ? runLessonJobs() : null,
+    ]);
   } catch (error) {
     // The concepts stay marked, and the next document that is processed merges them.
     console.error("Refreshing the knowledge base stopped", error);

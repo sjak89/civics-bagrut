@@ -48,8 +48,14 @@ export async function* answerMessage({
   signal: AbortSignal;
   stream?: typeof streamAi;
 }): AsyncGenerator<TutorEvent> {
-  const search = whatToSearch(history, message, action);
-  const material = await findMaterial(supabase, search.question, search.carried, signal);
+  let search = whatToSearch(history, message, action);
+  let material = await findMaterial(supabase, search.question, search.carried, signal);
+  if (history.length > 0 && !search.isFollowUp && numberedItems(material).length === 0) {
+    // Nothing on its own: it is probably about what came before. Without this the tutor would
+    // say that the documents do not cover a topic it has just explained from them.
+    search = whatToSearch(history, message, action, true);
+    material = await findMaterial(supabase, search.question, search.carried, signal);
+  }
   const items = numberedItems(material);
   yield { type: "found", count: material.concepts.length + material.passages.length };
 
@@ -60,9 +66,11 @@ export async function* answerMessage({
   );
 
   const past = [...history.map((item) => item.text), message].join("\n");
-  const reader = new AnswerReader(items, past);
+  const isExercise =
+    asksForExercise(message, action) || (!action && openQuestion(history) !== null);
+  const reader = new AnswerReader(items, past, isExercise);
   const isFirst = history.length === 0;
-  const text = buildPrompt({ material, history, message, action, isFirst });
+  const text = buildPrompt({ material, history, message, action, isFirst, isExercise });
 
   let stopped = false;
   try {
@@ -91,7 +99,7 @@ export async function* answerMessage({
   const sources = reader.cited.map(({ number, item }) =>
     toStoredSource(number, item, sentencesCiting(parts, number)),
   );
-  const title = isFirst ? reader.title?.slice(0, 80).trim() : null;
+  const title = isFirst && !isExercise ? reader.title?.slice(0, 80).trim() : null;
   const saved = unwrap(
     await db
       .from("tutor_messages")
@@ -144,8 +152,19 @@ function sentencesCiting(parts: TutorPart[], number: number) {
     .join(" ");
 }
 
+const EXERCISE_WORDS =
+  /(?<!\p{L})(?:ת?בחן|ת?בחני|ת?בחנו|ת?תרגל|ת?תרגלי|ת?תרגלו|לתרגל|תרגול|להיבחן|מבחן|שאל אותי|שאלי אותי|שאלו אותי|תשאל אותי|תשאלי אותי|שאלת תרגול|שאלה לתרגול|שאלות לתרגול|תן לי שאלה|תני לי שאלה)(?!\p{L})/u;
+
+/** Whether the student wants to be tested, with the button or in their own words. */
+export function asksForExercise(message: string, action: TutorAction | null) {
+  return action === "quiz" || (!action && EXERCISE_WORDS.test(message));
+}
+
 /** With fewer words of its own, a message such as "ולמה?" is about what came before it. */
 const OWN_WORDS = 2;
+/** Words that point back at something: "השווה ביניהם", "מי בחר אותו". */
+const POINTS_BACK =
+  /(?<!\p{L})(?:ו?ביניהם|ו?ביניהן|שניהם|שתיהן|ה?שניים|ש?ל?הם|ש?ל?הן|של[והך]|אות[והםן]|עלי[והך]|עליהם|עליהן|לגביו|לגביהם|הזה|הזאת|הזו|האלה|האלו|הנ["״]ל|הקודם|הקודמת|שאמרת|שכתבת)(?!\p{L})/u;
 
 /**
  * What to look for in the material. "תן לי דוגמה" says nothing about the topic, so a follow-up
@@ -155,6 +174,7 @@ export function whatToSearch(
   history: StoredMessage[],
   message: string,
   action: TutorAction | null,
+  isAboutBefore = POINTS_BACK.test(message),
 ): { question: string | null; carried: Carried; isFollowUp: boolean } {
   const nothing: Carried = { factIds: [], pages: [] };
   const last = history.findLast((item) => item.role === "tutor");
@@ -163,7 +183,8 @@ export function whatToSearch(
     return { question: hasTopic ? message : null, carried: nothing, isFollowUp: false };
   }
   const open = action ? null : openQuestion(history);
-  const isFollowUp = action !== null || open !== null || searchWords(message).length < OWN_WORDS;
+  const isFollowUp =
+    isAboutBefore || action !== null || open !== null || searchWords(message).length < OWN_WORDS;
 
   const carried: Carried = isFollowUp
     ? {

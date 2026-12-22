@@ -235,11 +235,12 @@ function vectorOf(text) {
   for (const word of text.replace(/^.*?(?:query|text): /s, "").match(/[\u05d0-\u05ea]{3,}/g) ??
     []) {
     let hash = 7;
-    for (const letter of word) hash = (hash * 31 + letter.codePointAt(0)) % 768;
-    values[hash] += 1;
+    for (const letter of word) hash = (hash * 31 + letter.codePointAt(0)) % 767;
+    values[hash + 1] += 1;
   }
   const length = Math.hypot(...values) || 1;
-  return values.map((value) => value / length);
+  // Like the real model, texts with nothing in common still get a similarity of about 0.55.
+  return [1.1, ...values.slice(1).map((value) => value / length)];
 }
 
 /** A conversation with this word fails once, and a slow one is written word by word. */
@@ -253,7 +254,8 @@ function tutorAnswer(text) {
   if (text.includes("Ask the student exactly one question")) {
     return `${title}@שאלה\nאיזה עיקרון מתואר כאן?\n@תוספת\nהתשובה הסודית.`;
   }
-  if (text.includes("give a hint")) return "@שיחה\nניסיון טוב.\n@רמז\nכדאי לחשוב על החוק.";
+  if (text.includes("Your last question is still open"))
+    return "@שיחה\nניסיון טוב.\n@רמז\nכדאי לחשוב על החוק.";
   if (message.includes(SLOW)) return `${title}@תוספת\n${"עוד משפט אחד לאט. ".repeat(60)}`;
   if (!first) return `${title}@חסר\nזה לא מופיע בחומרים שלך.\n@תוספת\nהסבר כללי של המורה.`;
   return `${title}@חומר\n${first} [1] הכנסת הוקמה בשנת 1949 [1].\n\n@תוספת\n**דוגמה** של שרת הבדיקות.`;

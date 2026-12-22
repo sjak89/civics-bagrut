@@ -38,8 +38,12 @@ const PASSAGES = 4;
 /** What a quiz without a topic is about. */
 const SURPRISE_CONCEPTS = 2;
 
-/** Below both, a chunk is only the best of a bad lot, and would mislead the model. */
-const MIN_SIMILARITY = 0.5;
+/**
+ * Below this, a chunk is only the best of a bad lot, and would mislead the model. Measured on a
+ * civics booklet: questions about pizza or physics reach 0.60, and real matches start at 0.63.
+ */
+const MIN_SIMILARITY = 0.62;
+/** The same for a chunk or a question without an embedding. */
 const MIN_WORD_SCORE = 0.6;
 
 const PREFIXES = /^(?:[ושהבלכמ]{1,2})(?=\p{L}{3})/u;
@@ -47,7 +51,8 @@ const COMMON_WORDS = new Set(
   `מה מהי מהו מהם מי למה מדוע איך כיצד איפה מתי האם כמה איזה איזו של את על עם בין לבין גם או אם כי זה זאת זו
   הוא היא הם הן יש אין לי לך אני אתה לא כן רק עוד יותר כמו אבל הבדל ההבדל הסבר תסביר תסבירי להסביר הסבירו
   תן תני דוגמה דוגמאות בבקשה רוצה צריך אפשר מושג המושג מושגים המושגים בגרות לבגרות בבגרות שאלה שאלות
-  תשובה פשוט בפשטות השווה השוואה תבחן אותי חשוב חשובה לדעת יודע יודעת הבנתי מבין מבינה נכון אולי תודה עכשיו שוב אחרת`.split(
+  תשובה פשוט בפשטות השווה השוואה תבחן אותי חשוב חשובה לדעת יודע יודעת הבנתי מבין מבינה נכון אולי תודה עכשיו שוב אחרת
+  טבלה בטבלה רשימה ברשימה בקצרה בקיצור בנקודות סכם תסכם סיכום תרחיב הרחב פרט תפרט המשך תמשיך`.split(
     /\s+/,
   ),
 );
@@ -143,8 +148,11 @@ export async function search(supabase: StudentClient, question: string, signal?:
       p_passages: PASSAGES,
     }),
   );
-  return rows.filter(
-    (row) => (row.similarity ?? 0) >= MIN_SIMILARITY || row.word_score >= MIN_WORD_SCORE,
+  return rows.filter((row) =>
+    // The generated types do not know that it can be null.
+    (row.similarity as number | null) === null
+      ? row.word_score >= MIN_WORD_SCORE
+      : row.similarity >= MIN_SIMILARITY,
   );
 }
 
