@@ -40,7 +40,8 @@ export default defineConfig({
     },
     {
       name: "features",
-      testMatch: /(auth|flows|lessons|materials|privacy|simulator|study-days|tutor)\.spec\.ts/,
+      testMatch:
+        /(auth|flows|lessons|materials|practice|privacy|simulator|study-days|tutor)\.spec\.ts/,
     },
     {
       name: "no-email",

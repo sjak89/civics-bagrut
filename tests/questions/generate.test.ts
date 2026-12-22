@@ -65,12 +65,29 @@ describe("generateQuestions", () => {
       "with an option about the other options",
       { options: [...choice.options.slice(0, 3), "כל התשובות נכונות"] },
     ],
-    ["that points at a letter", { explanation: `${choice.explanation} לכן תשובה א׳ נכונה.` }],
+    [
+      "with an option that points at a letter",
+      { options: [...choice.options.slice(0, 3), "תשובה א׳ ועוד"] },
+    ],
     ["without a correct option", { correct_option: 5 }],
     ["about a passage that is missing", { question: "איזה עיקרון מתואר בקטע?" }],
   ])("leaves out a question %s", async (_, change) => {
     const { questions } = await generate([MC], { multiple_choice: [{ ...choice, ...change }] });
     expect(questions).toEqual([]);
+  });
+
+  it("explains with the student's document when the AI counts the shuffled options", async () => {
+    for (const place of ["תשובה א׳ נכונה", "היא מופיעה באפשרות הראשונה"]) {
+      const explanation = `${choice.explanation} ${place}.`;
+      const { questions } = await generate([MC], { multiple_choice: [{ ...choice, explanation }] });
+      expect(questions[0]).toMatchObject({ explanation: source.concepts[0].statements[0].text });
+    }
+  });
+
+  it("does not send the student to material that is not on the screen", async () => {
+    const question = "ציינו מהו פלורליזם על פי חומר העזר.";
+    const { questions } = await generate([MC], { multiple_choice: [{ ...choice, question }] });
+    expect(questions[0].prompt).toBe("ציינו מהו פלורליזם.");
   });
 
   it("leaves out questions that the student has, and fills an order once", async () => {

@@ -10,7 +10,7 @@ export const capabilities = {
   /** Conversations with the tutor (Gemini). */
   tutor: true,
   /** Grading of open questions (Gemini). */
-  ai: false,
+  ai: true,
   /** Uploading and analysing study materials. */
   documentProcessing: true,
   /** Microphone capture, transcription and spoken questions. */

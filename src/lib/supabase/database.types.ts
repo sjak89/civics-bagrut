@@ -23,6 +23,36 @@ export type Database = {
   };
   public: {
     Tables: {
+      ai_usage: {
+        Row: {
+          day: string;
+          kind: string;
+          user_id: string;
+          uses: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          day: string;
+          kind: string;
+          user_id: string;
+          uses?: number;
+        };
+        Update: {
+          day?: string;
+          kind?: string;
+          user_id?: string;
+          uses?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "ai_usage_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       concepts: {
         Row: {
           chapter_id: string;
@@ -577,15 +607,73 @@ export type Database = {
           },
         ];
       };
+      flashcard_reviews: {
+        Row: {
+          due_at: string;
+          ease: number;
+          flashcard_id: string;
+          interval_days: number;
+          lapses: number;
+          last_rating: string;
+          reviewed_at: string;
+          reviews: number;
+          streak: number;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          due_at: string;
+          ease?: number;
+          flashcard_id: string;
+          interval_days?: number;
+          lapses?: number;
+          last_rating: string;
+          reviewed_at?: string;
+          reviews?: number;
+          streak?: number;
+          user_id: string;
+        };
+        Update: {
+          due_at?: string;
+          ease?: number;
+          flashcard_id?: string;
+          interval_days?: number;
+          lapses?: number;
+          last_rating?: string;
+          reviewed_at?: string;
+          reviews?: number;
+          streak?: number;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "flashcard_reviews_flashcard_id_fkey";
+            columns: ["flashcard_id"];
+            isOneToOne: false;
+            referencedRelation: "flashcards";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "flashcard_reviews_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       flashcards: {
         Row: {
           back: string;
           chapter_id: string;
           concept_id: string | null;
           created_at: string;
+          fact_ids: string[];
           front: string;
           id: string;
           is_published: boolean;
+          knowledge_concept_id: string | null;
+          lesson_id: string | null;
           owner_id: string | null;
           topic: string;
           updated_at: string;
@@ -596,9 +684,12 @@ export type Database = {
           chapter_id: string;
           concept_id?: string | null;
           created_at?: string;
+          fact_ids?: string[];
           front: string;
           id: string;
           is_published?: boolean;
+          knowledge_concept_id?: string | null;
+          lesson_id?: string | null;
           owner_id?: string | null;
           topic: string;
           updated_at?: string;
@@ -608,9 +699,12 @@ export type Database = {
           chapter_id?: string;
           concept_id?: string | null;
           created_at?: string;
+          fact_ids?: string[];
           front?: string;
           id?: string;
           is_published?: boolean;
+          knowledge_concept_id?: string | null;
+          lesson_id?: string | null;
           owner_id?: string | null;
           topic?: string;
           updated_at?: string;
@@ -628,6 +722,20 @@ export type Database = {
             columns: ["concept_id"];
             isOneToOne: false;
             referencedRelation: "concepts";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "flashcards_knowledge_concept_id_fkey";
+            columns: ["knowledge_concept_id"];
+            isOneToOne: false;
+            referencedRelation: "knowledge_concepts";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "flashcards_lesson_id_fkey";
+            columns: ["lesson_id"];
+            isOneToOne: false;
+            referencedRelation: "lessons";
             referencedColumns: ["id"];
           },
           {
@@ -1178,57 +1286,75 @@ export type Database = {
       };
       practice_questions: {
         Row: {
+          answers: string[] | null;
           chapter_id: string;
           concept_id: string | null;
           correct_index: number | null;
           created_at: string;
-          criteria: string[] | null;
           difficulty: number;
           explanation: string | null;
+          fact_ids: string[];
           id: string;
           is_published: boolean;
+          knowledge_concept_id: string | null;
+          lesson_id: string | null;
           model_answer: string | null;
           options: string[] | null;
           owner_id: string | null;
+          pairs: Json | null;
+          passage: string | null;
           prompt: string;
           question_type: string;
+          rubric: Json | null;
           topic: string;
           updated_at: string;
         };
         ComputedFields: never;
         Insert: {
+          answers?: string[] | null;
           chapter_id: string;
           concept_id?: string | null;
           correct_index?: number | null;
           created_at?: string;
-          criteria?: string[] | null;
           difficulty?: number;
           explanation?: string | null;
+          fact_ids?: string[];
           id: string;
           is_published?: boolean;
+          knowledge_concept_id?: string | null;
+          lesson_id?: string | null;
           model_answer?: string | null;
           options?: string[] | null;
           owner_id?: string | null;
+          pairs?: Json | null;
+          passage?: string | null;
           prompt: string;
           question_type: string;
+          rubric?: Json | null;
           topic: string;
           updated_at?: string;
         };
         Update: {
+          answers?: string[] | null;
           chapter_id?: string;
           concept_id?: string | null;
           correct_index?: number | null;
           created_at?: string;
-          criteria?: string[] | null;
           difficulty?: number;
           explanation?: string | null;
+          fact_ids?: string[];
           id?: string;
           is_published?: boolean;
+          knowledge_concept_id?: string | null;
+          lesson_id?: string | null;
           model_answer?: string | null;
           options?: string[] | null;
           owner_id?: string | null;
+          pairs?: Json | null;
+          passage?: string | null;
           prompt?: string;
           question_type?: string;
+          rubric?: Json | null;
           topic?: string;
           updated_at?: string;
         };
@@ -1248,11 +1374,72 @@ export type Database = {
             referencedColumns: ["id"];
           },
           {
+            foreignKeyName: "practice_questions_knowledge_concept_id_fkey";
+            columns: ["knowledge_concept_id"];
+            isOneToOne: false;
+            referencedRelation: "knowledge_concepts";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "practice_questions_lesson_id_fkey";
+            columns: ["lesson_id"];
+            isOneToOne: false;
+            referencedRelation: "lessons";
+            referencedColumns: ["id"];
+          },
+          {
             foreignKeyName: "practice_questions_owner_id_fkey";
             columns: ["owner_id"];
             isOneToOne: false;
             referencedRelation: "users";
             referencedColumns: ["id"];
+          },
+        ];
+      };
+      practice_session_items: {
+        Row: {
+          flashcard_id: string | null;
+          position: number;
+          question_id: string | null;
+          session_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          flashcard_id?: string | null;
+          position: number;
+          question_id?: string | null;
+          session_id: string;
+          user_id: string;
+        };
+        Update: {
+          flashcard_id?: string | null;
+          position?: number;
+          question_id?: string | null;
+          session_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "practice_session_items_flashcard_id_fkey";
+            columns: ["flashcard_id"];
+            isOneToOne: false;
+            referencedRelation: "flashcards";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "practice_session_items_question_id_fkey";
+            columns: ["question_id"];
+            isOneToOne: false;
+            referencedRelation: "practice_questions";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "practice_session_items_session_id_user_id_fkey";
+            columns: ["session_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "practice_sessions";
+            referencedColumns: ["id", "user_id"];
           },
         ];
       };
@@ -1262,8 +1449,10 @@ export type Database = {
           completed_at: string | null;
           correct_items: number;
           created_at: string;
+          focus: string;
           id: string;
           mode: string;
+          note: string | null;
           status: string;
           total_items: number;
           updated_at: string;
@@ -1275,8 +1464,10 @@ export type Database = {
           completed_at?: string | null;
           correct_items?: number;
           created_at?: string;
+          focus?: string;
           id?: string;
           mode: string;
+          note?: string | null;
           status?: string;
           total_items: number;
           updated_at?: string;
@@ -1287,8 +1478,10 @@ export type Database = {
           completed_at?: string | null;
           correct_items?: number;
           created_at?: string;
+          focus?: string;
           id?: string;
           mode?: string;
+          note?: string | null;
           status?: string;
           total_items?: number;
           updated_at?: string;
@@ -1415,47 +1608,56 @@ export type Database = {
         Row: {
           answer_text: string | null;
           created_at: string;
+          feedback: Json | null;
           flashcard_id: string | null;
+          graded_at: string | null;
           id: string;
-          is_correct: boolean;
-          known: boolean | null;
-          met_criteria: number[] | null;
+          is_correct: boolean | null;
+          matches: number[] | null;
           position: number;
           question_id: string | null;
-          score: number;
+          rating: string | null;
+          score: number | null;
           selected_index: number | null;
           session_id: string;
+          status: string;
           user_id: string;
         };
         ComputedFields: never;
         Insert: {
           answer_text?: string | null;
           created_at?: string;
+          feedback?: Json | null;
           flashcard_id?: string | null;
+          graded_at?: string | null;
           id?: string;
-          is_correct?: boolean;
-          known?: boolean | null;
-          met_criteria?: number[] | null;
+          is_correct?: boolean | null;
+          matches?: number[] | null;
           position: number;
           question_id?: string | null;
-          score?: number;
+          rating?: string | null;
+          score?: number | null;
           selected_index?: number | null;
           session_id: string;
+          status?: string;
           user_id: string;
         };
         Update: {
           answer_text?: string | null;
           created_at?: string;
+          feedback?: Json | null;
           flashcard_id?: string | null;
+          graded_at?: string | null;
           id?: string;
-          is_correct?: boolean;
-          known?: boolean | null;
-          met_criteria?: number[] | null;
+          is_correct?: boolean | null;
+          matches?: number[] | null;
           position?: number;
           question_id?: string | null;
-          score?: number;
+          rating?: string | null;
+          score?: number | null;
           selected_index?: number | null;
           session_id?: string;
+          status?: string;
           user_id?: string;
         };
         Relationships: [
@@ -2025,6 +2227,71 @@ export type Database = {
           },
         ];
       };
+      question_results: {
+        Row: {
+          answers: number;
+          last_answered_at: string | null;
+          last_correct: boolean | null;
+          last_score: number | null;
+          question_id: string | null;
+          user_id: string;
+          wrong_answers: number;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: "student_answers_question_id_fkey";
+            columns: ["question_id"];
+            isOneToOne: false;
+            referencedRelation: "practice_questions";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "student_answers_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      topic_results: {
+        Row: {
+          answers: number;
+          chapter_id: string;
+          knowledge_concept_id: string | null;
+          last_answered_at: string | null;
+          lesson_id: string | null;
+          recent_score: number | null;
+          topic: string;
+          user_id: string;
+          wrong_answers: number;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: "practice_questions_chapter_id_fkey";
+            columns: ["chapter_id"];
+            isOneToOne: false;
+            referencedRelation: "curriculum_chapters";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "practice_questions_lesson_id_fkey";
+            columns: ["lesson_id"];
+            isOneToOne: false;
+            referencedRelation: "lessons";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "student_answers_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       weekly_grades: {
         Row: {
           answers: number;
@@ -2134,6 +2401,10 @@ export type Database = {
         };
       };
       close_expired_exams: { Args: Record<PropertyKey, never>; Returns: undefined };
+      count_ai_use: {
+        Args: { p_kind: string; p_limit: number; p_user_id: string };
+        Returns: boolean;
+      };
       count_tutor_question: { Args: { p_limit: number; p_user_id: string }; Returns: boolean };
       create_written_exam: {
         Args: {
@@ -2150,6 +2421,7 @@ export type Database = {
       queue_outdated_lessons: { Args: { p_user_id: string }; Returns: number };
       record_lesson_check: { Args: { p_answers: number[]; p_lesson_id: string }; Returns: number };
       record_study_time: { Args: { p_seconds: number }; Returns: undefined };
+      refresh_practice_material: { Args: { p_user_id: string }; Returns: undefined };
       refresh_search_chunks: { Args: { p_user_id: string }; Returns: number };
       retry_written_exam: { Args: { p_exam_id: string }; Returns: undefined };
       save_chunk_embeddings: { Args: { p_rows: Json }; Returns: undefined };
