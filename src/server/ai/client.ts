@@ -1,35 +1,37 @@
 import "server-only";
 
-import OpenAI from "openai";
-import { zodTextFormat } from "openai/helpers/zod";
-import type { ReasoningEffort } from "openai/resources/shared";
-import type { z } from "zod";
+import { z } from "zod";
 
 import { IngestionError } from "@/server/ingestion/types";
 
-/** What a request is for. Each task can run on its own model, set by environment variables. */
-export type AiTask = "vision" | "analysis" | "merge";
+/**
+ * What a request is for. Free quotas are counted for each model separately, so a task
+ * moves on to its next model when the first one has no requests left for today.
+ */
+const TASKS = {
+  /** Reading scans, photos and handwriting. */
+  vision: { models: ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"], thinking: "low" },
+  /** Finding facts in a document. */
+  analysis: { models: ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"], thinking: "low" },
+  /** Combining what several documents say. */
+  merge: { models: ["gemini-3.8-flash", "gemini-3.5-flash-lite"], thinking: "medium" },
+  /** Writing long texts. */
+  lesson: { models: ["gemini-3.8-flash", "gemini-3.6-flash"], thinking: "medium" },
+  /** Short answers to a student who is waiting. */
+  tutor: { models: ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"], thinking: "low" },
+} as const satisfies Record<string, { models: readonly string[]; thinking: string }>;
 
-const DEFAULT_MODEL = "gpt-6-luna";
+export type AiTask = keyof typeof TASKS;
 
-function modelFor(task: AiTask) {
-  const models: Record<AiTask, string | undefined> = {
-    vision: process.env.OPENAI_VISION_MODEL,
-    analysis: process.env.OPENAI_ANALYSIS_MODEL,
-    merge: process.env.OPENAI_MERGE_MODEL,
-  };
-  return models[task] || DEFAULT_MODEL;
-}
-
-const EFFORT: Record<AiTask, ReasoningEffort> = {
-  vision: "low",
-  analysis: "low",
-  merge: "medium",
-};
+const DEFAULT_URL = "https://generativelanguage.googleapis.com/v1beta";
+const REQUEST_TIMEOUT_MS = 180_000;
+/** How long one call may wait for the per-minute limit before it gives up for now. */
+const MAX_WAIT_MS = 90_000;
+const MAX_TRIES = 4;
 
 export interface AiRequest<T> {
   task: AiTask;
-  /** Names the answer format, in snake_case. */
+  /** Names the answer, in snake_case. Used in logs and tests. */
   name: string;
   instructions: string;
   text: string;
@@ -43,68 +45,237 @@ export interface AiRequest<T> {
 export type AskAi = <T>(request: AiRequest<T>) => Promise<T>;
 
 export function isAiConfigured() {
-  return Boolean(process.env.OPENAI_API_KEY);
+  return Boolean(process.env.GEMINI_API_KEY);
 }
 
-let client: OpenAI | undefined;
+/** Models that are resting, until this time. Shared by all requests of this server. */
+const minuteLimit = new Map<string, number>();
+const dayLimit = new Map<string, number>();
 
 export const askAi: AskAi = async (request) => {
   if (!isAiConfigured()) {
-    throw new IngestionError("ניתוח ה־AI עדיין לא הופעל: חסר מפתח OpenAI בשרת.", "manual");
+    throw new IngestionError("ניתוח ה־AI עדיין לא הופעל: חסר מפתח Gemini בשרת.", "manual");
   }
-  client ??= new OpenAI({ maxRetries: 2, timeout: 180_000 });
-
-  try {
-    const response = await client.responses.parse(
-      {
-        model: modelFor(request.task),
-        reasoning: { effort: EFFORT[request.task] },
-        instructions: request.instructions,
-        input: [
-          {
-            role: "user",
-            content: [
-              { type: "input_text", text: request.text },
-              ...(request.images ?? []).map((image_url) => ({
-                type: "input_image" as const,
-                image_url,
-                detail: "high" as const,
-              })),
-            ],
-          },
-        ],
-        text: { format: zodTextFormat(request.schema, request.name) },
-        // Student files are private: do not keep them in the OpenAI account.
-        store: false,
-      },
-      { signal: request.signal },
-    );
-    if (response.output_parsed == null) {
-      throw new IngestionError("התקבלה מה־AI תשובה חלקית. אפשר לנסות שוב.", "auto");
+  const giveUpAt = Date.now() + MAX_WAIT_MS;
+  const { models } = TASKS[request.task];
+  for (const model of models) {
+    if ((dayLimit.get(model) ?? 0) > Date.now()) continue;
+    try {
+      return await askModel(model, request, giveUpAt);
+    } catch (error) {
+      if (!(error instanceof DailyLimitError)) throw error;
+      dayLimit.set(model, nextQuotaReset());
     }
-    return response.output_parsed;
-  } catch (error) {
-    throw toIngestionError(error);
   }
+  throw new IngestionError(
+    "נגמרה המכסה היומית החינמית של ה־AI. הניתוח ימשיך כשהיא תתחדש.",
+    "auto",
+    {
+      reason: "quota",
+      retryAfterMs: Math.min(...models.map((model) => dayLimit.get(model)!)) - Date.now(),
+    },
+  );
 };
 
-function toIngestionError(error: unknown) {
-  if (error instanceof IngestionError) return error;
-  const options = { cause: error };
-  if (error instanceof OpenAI.APIError) {
-    if (error.status === 401 || error.status === 403) {
-      return new IngestionError("מפתח ה־OpenAI בשרת לא תקין או חסר הרשאה.", "manual", options);
+class DailyLimitError extends Error {}
+
+async function askModel<T>(model: string, request: AiRequest<T>, giveUpAt: number): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    await waitForMinuteLimit(model, giveUpAt, request.signal);
+    let failure: IngestionError;
+    try {
+      return await send(model, request);
+    } catch (error) {
+      request.signal?.throwIfAborted();
+      if (error instanceof DailyLimitError) throw error;
+      failure =
+        error instanceof IngestionError
+          ? error
+          : // Network failures, timeouts, and answers that do not match the schema.
+            new IngestionError("לא התקבלה תשובה תקינה משירות ה־AI. אפשר לנסות שוב.", "auto", {
+              cause: error,
+            });
     }
-    if (error.code === "insufficient_quota") {
-      return new IngestionError("נגמרה יתרת השימוש בחשבון ה־OpenAI.", "manual", options);
-    }
-    if (error.status === 429) {
-      return new IngestionError("יש כרגע עומס בשירות ה־AI. ננסה שוב בעוד רגע.", "auto", options);
-    }
-    if (error.status === 400 || error.status === 404) {
-      return new IngestionError("שירות ה־AI דחה את הבקשה.", "manual", options);
-    }
+    if (failure.retry !== "auto" || attempt >= MAX_TRIES) throw failure;
+    const pause = failure.retryAfterMs ?? 1000 * 2 ** attempt;
+    // The limit is shared, so the other requests to this model wait too.
+    if (failure.reason === "quota") minuteLimit.set(model, Date.now() + pause);
+    else await sleep(pause, request.signal);
   }
-  // Network failures, server errors, and answers cut off in the middle of the JSON.
-  return new IngestionError("לא התקבלה תשובה תקינה משירות ה־AI. אפשר לנסות שוב.", "auto", options);
+}
+
+async function waitForMinuteLimit(model: string, giveUpAt: number, signal?: AbortSignal) {
+  for (;;) {
+    const wait = (minuteLimit.get(model) ?? 0) - Date.now();
+    if (wait <= 0) return;
+    if (Date.now() + wait > giveUpAt) {
+      throw new IngestionError("יש כרגע עומס בשירות ה־AI החינמי.", "auto", {
+        reason: "quota",
+        retryAfterMs: wait,
+      });
+    }
+    // A little spread, so that waiting requests do not all start at once.
+    await sleep(wait + Math.random() * 2000, signal);
+  }
+}
+
+function sleep(ms: number, signal?: AbortSignal) {
+  return new Promise<void>((resolve, reject) => {
+    const stop = () => {
+      clearTimeout(timer);
+      reject(signal!.reason);
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", stop);
+      resolve();
+    }, ms);
+    if (signal?.aborted) stop();
+    else signal?.addEventListener("abort", stop, { once: true });
+  });
+}
+
+/* ---------- The Gemini Interactions API ---------- */
+
+const answerShape = z.object({
+  status: z.string(),
+  steps: z
+    .array(
+      z.object({
+        type: z.string(),
+        content: z.array(z.object({ type: z.string(), text: z.string().optional() })).optional(),
+      }),
+    )
+    .default([]),
+});
+
+async function send<T>(model: string, request: AiRequest<T>): Promise<T> {
+  const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+  const response = await fetch(`${process.env.GEMINI_BASE_URL || DEFAULT_URL}/interactions`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-goog-api-key": process.env.GEMINI_API_KEY!,
+    },
+    body: JSON.stringify({
+      model,
+      system_instruction: request.instructions,
+      input: [
+        { type: "text", text: request.text },
+        ...(request.images ?? []).map((image) => {
+          const [, mime_type, data] = image.match(/^data:([^;]*);base64,(.*)$/) ?? [];
+          return { type: "image", mime_type, data, resolution: "high" };
+        }),
+      ],
+      generation_config: { thinking_level: TASKS[request.task].thinking },
+      response_format: {
+        type: "text",
+        mime_type: "application/json",
+        schema: toGeminiSchema(request.schema),
+      },
+      // Do not keep the student's material for later retrieval.
+      store: false,
+    }),
+    signal: request.signal ? AbortSignal.any([request.signal, timeout]) : timeout,
+  });
+  const body: unknown = await response.json();
+  const failed = failureIn(response.status, body);
+  if (failed) throw failed;
+
+  const { status, steps } = answerShape.parse(body);
+  const text = steps
+    .filter((step) => step.type === "model_output")
+    .flatMap((step) => step.content ?? [])
+    .map((part) => part.text ?? "")
+    .join("");
+  if (status !== "completed") {
+    throw new IngestionError("התקבלה מה־AI תשובה חלקית. אפשר לנסות שוב.", "auto");
+  }
+  return request.schema.parse(JSON.parse(text));
+}
+
+const errorShape = z.object({
+  code: z.union([z.string(), z.number()]).optional(),
+  message: z.string().optional(),
+  status: z.string().optional(),
+  details: z.array(z.record(z.string(), z.unknown())).optional(),
+});
+
+const BLOCKED = /safety|recitation|prohibited|blocklist|spii|blocked/i;
+
+/** Google answers in two error formats: the API's own, and the general one of its gateway. */
+export function failureIn(httpStatus: number, body: unknown): Error | null {
+  const root = (Array.isArray(body) ? body[0] : body) as { error?: unknown } | null;
+  const parsed = errorShape.safeParse(root?.error);
+  if (httpStatus < 400 && !parsed.success) return null;
+
+  const error = parsed.data ?? {};
+  const cause = new Error(`Gemini ${httpStatus}: ${error.code ?? ""} ${error.message ?? ""}`);
+  const details = JSON.stringify(error.details ?? []);
+  const code = String(error.code ?? "");
+
+  if (httpStatus === 429) {
+    if (code === "quota_exceeded" || /PerDay/i.test(details)) {
+      return new DailyLimitError(cause.message);
+    }
+    const seconds = Number(details.match(/"retryDelay":"([\d.]+)s"/)?.[1]);
+    return new IngestionError("יש כרגע עומס בשירות ה־AI החינמי.", "auto", {
+      cause,
+      reason: "quota",
+      retryAfterMs: (seconds || 20) * 1000,
+    });
+  }
+  if (httpStatus === 401 || httpStatus === 403 || details.includes("API_KEY_INVALID")) {
+    return new IngestionError("מפתח ה־Gemini בשרת לא תקין או חסר הרשאה.", "manual", { cause });
+  }
+  if (BLOCKED.test(code)) {
+    return new IngestionError("שירות ה־AI סירב לעבד את התוכן הזה.", "manual", {
+      cause,
+      reason: "blocked",
+    });
+  }
+  if (httpStatus >= 400 && httpStatus < 500) {
+    return new IngestionError("שירות ה־AI דחה את הבקשה.", "manual", { cause });
+  }
+  return new IngestionError("שירות ה־AI לא זמין כרגע.", "auto", { cause });
+}
+
+/** Free daily quotas start again at midnight in California. */
+export function nextQuotaReset(now = Date.now()) {
+  const time = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Los_Angeles",
+    hour: "numeric",
+    minute: "numeric",
+    second: "numeric",
+    hourCycle: "h23",
+  }).formatToParts(now);
+  const [hours, minutes, seconds] = ["hour", "minute", "second"].map((type) =>
+    Number(time.find((part) => part.type === type)!.value),
+  );
+  // Two minutes extra, for clocks that differ.
+  return now + (24 * 3600 - (hours * 3600 + minutes * 60 + seconds) + 120) * 1000;
+}
+
+/** Gemini knows part of JSON Schema: "a value or null" is written as a list of types. */
+export function toGeminiSchema(schema: z.ZodType) {
+  const convert = (node: unknown): unknown => {
+    if (Array.isArray(node)) return node.map(convert);
+    if (typeof node !== "object" || node === null) return node;
+    const { $schema, anyOf, minimum, maximum, ...rest } = node as Record<string, unknown>;
+    void $schema;
+    if (Array.isArray(anyOf) && anyOf.length === 2 && anyOf[1]?.type === "null") {
+      const value = convert(anyOf[0]) as { type: string; enum?: unknown[] };
+      return {
+        ...value,
+        ...rest,
+        type: [value.type, "null"],
+        ...(value.enum && { enum: [...value.enum, null] }),
+      };
+    }
+    // zod writes the range of safe integers, which only adds noise.
+    if (typeof minimum === "number" && minimum > Number.MIN_SAFE_INTEGER) rest.minimum = minimum;
+    if (typeof maximum === "number" && maximum < Number.MAX_SAFE_INTEGER) rest.maximum = maximum;
+    if (anyOf) rest.anyOf = convert(anyOf);
+    return Object.fromEntries(Object.entries(rest).map(([key, value]) => [key, convert(value)]));
+  };
+  return convert(z.toJSONSchema(schema));
 }

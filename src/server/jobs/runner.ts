@@ -11,6 +11,8 @@ import { mergeWaitingConcepts, processDocument, type Job } from "./process-docum
 const LEASE_SECONDS = 120;
 const HEARTBEAT_MS = 30_000;
 const MAX_ATTEMPTS = 5;
+/** After this, a document is shown as waiting and not as being processed. */
+const LONG_WAIT_MS = 10 * 60_000;
 /** New work stops this early, so that requests to the AI can finish within the time limit. */
 const RUN_MS = 200_000;
 /** How many documents one server process works on at the same time. */
@@ -131,16 +133,22 @@ async function failJob(db: AdminClient, job: Job, error: unknown) {
       : new IngestionError("משהו השתבש בעיבוד הקובץ. אפשר לנסות שוב.", "auto", { cause: error });
   console.error(`Document ${job.document_id} failed:`, known.message, known.cause ?? "");
 
-  const attempts = job.attempts + 1;
+  // Waiting for a quota is not a failed attempt.
+  const attempts = known.reason === "quota" ? job.attempts : job.attempts + 1;
   if (known.retry === "auto" && attempts < MAX_ATTEMPTS) {
     // 10 seconds, then 30, 90 and 270.
-    const delay = 10_000 * 3 ** (attempts - 1);
-    await releaseJob(db, job, {
+    const delay = known.retryAfterMs ?? 10_000 * 3 ** (attempts - 1);
+    const waiting = await releaseJob(db, job, {
       attempts,
       status: "pending",
       last_error: known.message,
       next_attempt_at: new Date(Date.now() + delay).toISOString(),
     });
+    if (waiting && delay > LONG_WAIT_MS) {
+      unwrap(
+        await db.from("uploaded_documents").update({ status: "pending" }).eq("id", job.document_id),
+      );
+    }
     return;
   }
   const failed = await releaseJob(db, job, {
@@ -181,6 +189,7 @@ async function continueInNewRequest(db: AdminClient) {
       .from("document_processing_jobs")
       .select("id")
       .in("status", ["pending", "processing"])
+      .lte("next_attempt_at", new Date(Date.now() + 60_000).toISOString())
       .limit(1),
   );
   if (open.length === 0) return;

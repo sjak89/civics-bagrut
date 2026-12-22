@@ -101,7 +101,7 @@ test("a failed analysis can be retried and continues", async ({ page }) => {
     ),
   );
   await expect(card(page, "כשל.txt")).toContainText("שגיאה בעיבוד", { timeout: 20_000 });
-  await expect(card(page, "כשל.txt")).toContainText("מפתח ה־OpenAI");
+  await expect(card(page, "כשל.txt")).toContainText("מפתח ה־Gemini");
   await card(page, "כשל.txt").getByRole("button", { name: "ניסיון חוזר" }).click();
   await expect(card(page, "כשל.txt")).toContainText("הושלם", { timeout: 20_000 });
 });

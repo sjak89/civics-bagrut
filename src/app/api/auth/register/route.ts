@@ -14,7 +14,9 @@ export const POST = publicRoute(registerSchema, async ({ input }) => {
       emailRedirectTo: `${env.siteUrl}/auth/confirm`,
     },
   });
-  // Do not reveal that an address already has an account.
-  if (error && error.code !== "user_already_exists") throw authApiError(error);
+  // With email confirmation, do not reveal that an address already has an account.
+  // Without it, no email will explain what happened, so say it here.
+  const hideTaken = env.emailsEnabled && error?.code === "user_already_exists";
+  if (error && !hideTaken) throw authApiError(error);
   return { signedIn: Boolean(data.session) };
 });

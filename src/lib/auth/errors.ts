@@ -7,6 +7,7 @@ import { ApiError } from "@/lib/api/route";
 const known: Record<string, [status: number, message: string]> = {
   invalid_credentials: [401, "המייל או הסיסמה לא נכונים."],
   email_not_confirmed: [403, "הכתובת עוד לא אושרה. צריך ללחוץ על הקישור שנשלח במייל."],
+  user_already_exists: [409, "כבר יש חשבון עם הכתובת הזאת. אפשר להיכנס דרך עמוד הכניסה."],
   user_banned: [403, "החשבון חסום."],
   signup_disabled: [403, "ההרשמה סגורה כרגע."],
   email_address_invalid: [400, "אי אפשר להירשם עם כתובת המייל הזאת."],

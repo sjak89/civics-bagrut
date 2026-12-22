@@ -1,14 +1,16 @@
 /*
  * These tests feed hand-written answers into the code that surrounds the AI.
  * They prove that wrong answers are caught. They say nothing about how good
- * the real AI analysis is; that needs a run against OpenAI.
+ * the real AI analysis is; that needs a run against Gemini.
  */
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 
 import { analyzeSections, uncoveredPassages } from "@/server/ai/analyze";
 import type { AskAi } from "@/server/ai/client";
 import { conceptKey, matchConcepts, mergeConcepts } from "@/server/ai/merge";
-import { letterSimilarity, pagesToSample, readPage } from "@/server/ai/read-page";
+import { failureIn, nextQuotaReset, toGeminiSchema } from "@/server/ai/client";
+import { letterSimilarity, pagesToSample, readPages } from "@/server/ai/read-page";
 import type { SourcePage, SourceSection } from "@/server/ingestion/types";
 
 function answering(...answers: unknown[]) {
@@ -31,11 +33,19 @@ const page = (number: number, text: string, extra: Partial<SourcePage> = {}): So
 
 const chapters = [{ id: "rule-of-law", title: "שלטון החוק", description: "" }];
 
+async function readPage(source: SourcePage, images: string[], ask: AskAi) {
+  return (await readPages([{ page: source, images }], ask))[0];
+}
+
+const transcript = (text: string, legibility = "clear") => ({
+  pages: [{ page: 1, text, legibility }],
+});
+
 describe("reading a page", () => {
   const layer = "הכנסת מונה 911 חברים, והיא נבחרת בבחירות כלליות וחשאיות.";
 
   it("takes the digits from the image when the letters match", async () => {
-    const { ask } = answering({ text: layer.replace("911", "120"), legibility: "clear" });
+    const { ask } = answering(transcript(layer.replace("911", "120")));
     const result = await readPage(page(1, layer, { vision: "check" }), ["data:"], ask);
     expect(result.page).toMatchObject({ method: "repaired", vision: "none" });
     expect(result.page.text).toContain("120 חברים");
@@ -43,14 +53,14 @@ describe("reading a page", () => {
   });
 
   it("keeps the file's text and flags the page when the answer is about something else", async () => {
-    const { ask } = answering({ text: "טקסט אחר לגמרי שלא מופיע בעמוד", legibility: "clear" });
+    const { ask } = answering(transcript("טקסט אחר לגמרי שלא מופיע בעמוד"));
     const result = await readPage(page(1, layer, { vision: "check" }), ["data:"], ask);
     expect(result.page.text).toBe(layer);
     expect(result.issue).toContain("לאמת");
   });
 
   it("flags unreadable scans", async () => {
-    const { ask } = answering({ text: "הזכות [לא קריא] לחיים", legibility: "partly" });
+    const { ask } = answering(transcript("הזכות [לא קריא] לחיים", "partly"));
     const result = await readPage(page(1, "", { vision: "ocr" }), ["data:"], ask);
     expect(result.page.method).toBe("ocr");
     expect(result.issue).toContain("לא קריא");
@@ -186,5 +196,56 @@ describe("merging", () => {
     ]);
     expect(merged.conflicts).toEqual([]);
     expect(merged.additions).toEqual(["הסבר"]);
+  });
+});
+
+describe("the Gemini API", () => {
+  it("writes nullable values the way Gemini accepts them", () => {
+    const schema = z.object({ id: z.enum(["a", "b"]).nullable(), page: z.number().int() });
+    expect(toGeminiSchema(schema)).toMatchObject({
+      properties: {
+        id: { type: ["string", "null"], enum: ["a", "b", null] },
+        page: { type: "integer" },
+      },
+    });
+    expect(JSON.stringify(toGeminiSchema(schema))).not.toMatch(/anyOf|minimum|\$schema/);
+  });
+
+  it("tells a full minute from a full day, in both error formats", () => {
+    const gateway = (quotaId: string) => [
+      {
+        error: {
+          code: 429,
+          status: "RESOURCE_EXHAUSTED",
+          details: [{ violations: [{ quotaId }] }, { retryDelay: "33s" }],
+        },
+      },
+    ];
+    expect(failureIn(429, gateway("RequestsPerMinute"))).toMatchObject({
+      reason: "quota",
+      retryAfterMs: 33_000,
+    });
+    expect(failureIn(429, { error: { code: "rate_limit_exceeded" } })).toMatchObject({
+      reason: "quota",
+    });
+    for (const day of [gateway("RequestsPerDay"), { error: { code: "quota_exceeded" } }]) {
+      expect(failureIn(429, day)).not.toHaveProperty("retryAfterMs");
+    }
+  });
+
+  it("explains a wrong key and refused content", () => {
+    const wrongKey = [{ error: { code: 400, details: [{ reason: "API_KEY_INVALID" }] } }];
+    expect(failureIn(400, wrongKey)).toMatchObject({ retry: "manual" });
+    expect(failureIn(400, { error: { code: "recitation" } })).toMatchObject({ reason: "blocked" });
+    expect(failureIn(503, { error: { code: "service_unavailable" } })).toMatchObject({
+      retry: "auto",
+    });
+    expect(failureIn(200, { status: "completed" })).toBeNull();
+  });
+
+  it("knows when the daily quota starts again", () => {
+    // 23:00 in California in winter.
+    const reset = nextQuotaReset(Date.parse("2026-12-22T07:00:00Z"));
+    expect(new Date(reset).toISOString()).toBe("2026-12-22T08:02:00.000Z");
   });
 });

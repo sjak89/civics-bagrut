@@ -41,14 +41,26 @@ export interface SourceSection {
  */
 export type RetryPolicy = "auto" | "manual" | "never";
 
+interface IngestionErrorDetails extends ErrorOptions {
+  /** quota: a limit of the AI service. blocked: the AI service refused this content. */
+  reason?: "quota" | "blocked";
+  /** With "auto": how long to wait before the next try. */
+  retryAfterMs?: number;
+}
+
 /** A problem the student can act on. The message is shown as is, in Hebrew. */
 export class IngestionError extends Error {
+  readonly reason?: "quota" | "blocked";
+  readonly retryAfterMs?: number;
+
   constructor(
     message: string,
     readonly retry: RetryPolicy,
-    options?: ErrorOptions,
+    { reason, retryAfterMs, ...options }: IngestionErrorDetails = {},
   ) {
     super(message, options);
     this.name = "IngestionError";
+    this.reason = reason;
+    this.retryAfterMs = retryAfterMs;
   }
 }

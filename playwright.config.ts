@@ -1,7 +1,23 @@
 import { defineConfig } from "@playwright/test";
 
 const port = 3100;
-const openAiPort = 3101;
+/** The same app, set up for a Supabase project that cannot send emails. */
+const noEmailPort = 3101;
+const geminiPort = 3102;
+
+// The browser tests check the app around the AI, so they never call Gemini.
+const aiEnv = {
+  JOBS_SECRET: "e2e-jobs-secret",
+  GEMINI_API_KEY: "stand-in",
+  GEMINI_BASE_URL: `http://127.0.0.1:${geminiPort}`,
+};
+
+const server = (port: number, env: Record<string, string> = {}) => ({
+  command: `npx next start -p ${port}`,
+  port,
+  reuseExistingServer: true,
+  env: { SITE_URL: `http://localhost:${port}`, EMAILS_ENABLED: "true", ...aiEnv, ...env },
+});
 
 export default defineConfig({
   testDir: "./e2e",
@@ -23,20 +39,15 @@ export default defineConfig({
       use: { storageState: "e2e/.auth/student.json" },
     },
     { name: "features", testMatch: /(auth|flows|materials|privacy|study-days)\.spec\.ts/ },
+    {
+      name: "no-email",
+      testMatch: "no-email.spec.ts",
+      use: { baseURL: `http://localhost:${noEmailPort}` },
+    },
   ],
   webServer: [
-    { command: `node e2e/openai-stand-in.mjs ${openAiPort}`, port: openAiPort },
-    {
-      command: `npx next start -p ${port}`,
-      port,
-      reuseExistingServer: true,
-      env: {
-        SITE_URL: `http://localhost:${port}`,
-        JOBS_SECRET: "e2e-jobs-secret",
-        // The browser tests check the app around the AI, so they never call OpenAI.
-        OPENAI_API_KEY: "stand-in",
-        OPENAI_BASE_URL: `http://127.0.0.1:${openAiPort}/v1`,
-      },
-    },
+    { command: `node e2e/gemini-stand-in.mjs ${geminiPort}`, port: geminiPort },
+    server(port),
+    server(noEmailPort, { EMAILS_ENABLED: "false" }),
   ],
 });
