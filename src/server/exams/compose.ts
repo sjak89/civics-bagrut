@@ -39,7 +39,7 @@ export interface ExamLesson {
 const RUBRICS: Partial<Record<SlotKind, NonNullable<QuestionSpec["criteria"]>>> = {
   event: [
     { role: "names the right concept", points: 30, kind: "knowledge" },
-    { role: "presents (defines) the concept in full, without using its own name", points: 30 },
+    { role: "presents (defines) the concept in full", points: 30 },
     { role: "quotes the words of the passage that show it", points: 20, kind: "application" },
     {
       role: "explains how the quote shows parts of the definition",
@@ -164,7 +164,7 @@ const ARGUMENT_TASK =
 
 /** The rubric gives points for both sides, so the question must ask for both. */
 export const withArgumentTask = (prompt: string) =>
-  /מנוגדת|נגדית|הפוכה/.test(prompt) ? prompt : `${prompt}\n${ARGUMENT_TASK}`;
+  /מנוגדת|נגדית|הפוכה|עמדה (?:האחרת|השנייה)/.test(prompt) ? prompt : `${prompt}\n${ARGUMENT_TASK}`;
 
 /** The first request for all places of a part, and two more for what is still missing. */
 const MAX_ROUNDS = 3;
