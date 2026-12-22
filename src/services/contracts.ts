@@ -4,6 +4,9 @@ import type {
   DocumentDetails,
   DocumentPage,
   ExamChapter,
+  History,
+  HistoryKind,
+  Insights,
   KnowledgeChapter,
   KnowledgeConcept,
   LearningSummary,
@@ -11,16 +14,15 @@ import type {
   NextLesson,
   OralExamDetails,
   OralExamListItem,
-  PlanStep,
   PracticeOverview,
   PracticeRound,
   Profile,
   SavedLesson,
   Statistics,
+  StudyPlan,
   StudyDocument,
   TutorConversation,
   TutorMessage,
-  WeakTopic,
   WrittenExam,
   WrittenExamReport,
   WrittenExamSummary,
@@ -35,9 +37,18 @@ export interface LearningService {
   getSummary(): Promise<LearningSummary>;
   /** Null when no lesson exists yet. */
   getNextLesson(): Promise<NextLesson | null>;
-  getTodayPlan(): Promise<PlanStep[]>;
-  getWeakTopics(): Promise<WeakTopic[]>;
+}
+
+/** What follows from the student's saved results. */
+export interface AnalyticsService {
+  getInsights(): Promise<Insights>;
+  /** Today's plan. It is made and saved on the first visit of the day. */
+  getTodayPlan(): Promise<StudyPlan>;
+  /** Replaces the steps of today that are not done yet. Returns how many open steps there are. */
+  renewPlan(): Promise<number>;
   getStatistics(): Promise<Statistics>;
+  /** What the student did, newest first. `before` continues an earlier list. */
+  getHistory(options: { kind: HistoryKind | null; before: string | null }): Promise<History>;
   getNotifications(): Promise<AppNotification[]>;
 }
 
@@ -98,6 +109,7 @@ export interface OralExamService {
 }
 
 export interface Services {
+  analytics: AnalyticsService;
   oralExam: OralExamService;
   learning: LearningService;
   lessons: LessonsService;

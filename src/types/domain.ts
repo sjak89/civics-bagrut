@@ -48,7 +48,7 @@ export interface Chapter {
   /** True for a chapter that was added because of the student's files, outside the syllabus. */
   isOwn: boolean;
   lessons: Lesson[];
-  /** Average practice grade in this chapter, or null before any practice. */
+  /** Average of the last results in this chapter, from practice and exams. Null before any. */
   mastery: number | null;
 }
 
@@ -83,20 +83,98 @@ export interface NextLesson {
   lesson: Lesson;
 }
 
-export type PlanStepKind = "lesson" | "practice" | "flashcards";
+/* ---------- Analytics ---------- */
+
+/** What opens when the student follows a recommendation or a step of the plan. */
+export type StudyAction =
+  { type: "link"; href: string } | { type: "round"; input: PracticeRoundInput };
+
+/** The choices for a new practice round. The same as the input of `/api/practice/rounds`. */
+export interface PracticeRoundInput {
+  mode: PracticeMode;
+  focus: PracticeFocus;
+  chapterId?: string;
+  topic?: string;
+  difficulty: Difficulty | null;
+  count: number;
+}
+
+/**
+ * How well a topic is known. It takes three results to say anything, and a topic is weak only
+ * when several of the last answers were wrong.
+ */
+export type TopicLevel = "strong" | "medium" | "weak" | "unknown";
+
+export interface TopicInsight {
+  topic: string;
+  chapterId: string;
+  chapterTitle: string;
+  lessonId: string | null;
+  level: TopicLevel;
+  /** Average of the last results, 0 to 100. */
+  score: number;
+  /** How many results `score` is made of, and how many of those were wrong. */
+  recent: number;
+  recentWrong: number;
+  /** All results so far, and the wrong ones. */
+  answers: number;
+  wrongAnswers: number;
+  /** How well concepts are presented, and used on a case. Null with fewer than two results. */
+  knowledge: number | null;
+  application: number | null;
+  lastAnsweredAt: string;
+}
+
+export type RecommendationKind =
+  | "review"
+  | "apply"
+  | "open"
+  | "mistakes"
+  | "flashcards"
+  | "rubric"
+  | "lesson"
+  | "decline"
+  | "exam"
+  | "progress";
+
+export interface Recommendation {
+  id: string;
+  kind: RecommendationKind;
+  title: string;
+  /** The saved results it follows from, in words. */
+  reason: string;
+  action: StudyAction | null;
+  actionLabel: string;
+}
+
+export type PlanStepKind =
+  "lesson" | "practice" | "flashcards" | "mistakes" | "oral" | "written" | "materials";
 
 export interface PlanStep {
   id: string;
   kind: PlanStepKind;
   title: string;
+  /** Why it is in today's plan. */
+  reason: string;
   minutes: number;
-  href: string;
+  action: StudyAction;
+  isDone: boolean;
 }
 
-export interface WeakTopic {
-  chapterId: string;
-  title: string;
-  mastery: number;
+export interface StudyPlan {
+  steps: PlanStep[];
+  /** What the length of the day and the order follow from. */
+  note: string | null;
+}
+
+export interface Insights {
+  /** The weakest first. */
+  weak: TopicInsight[];
+  /** The best known first. */
+  strong: TopicInsight[];
+  /** Topics with too few results to judge. */
+  undecided: number;
+  recommendations: Recommendation[];
 }
 
 export interface AppNotification {
@@ -114,17 +192,73 @@ export interface StudyDay {
 }
 
 export interface GradePoint {
+  id: string;
   label: string;
   grade: number;
+  /** For example "12 תשובות". */
+  detail: string;
 }
+
+export type GradeSource = "practice" | "check" | "oral" | "written";
 
 export interface Statistics {
   /** The current week, Sunday to Saturday. */
   week: StudyDay[];
-  /** One point for every week with answers, oldest first. */
-  grades: GradePoint[];
+  /** Study minutes of the last 8 weeks, oldest first. */
+  weeks: StudyDay[];
+  /** All of the study time so far. */
+  totalMinutes: number;
   /** Study minutes for the last 5 weeks, oldest first, Sunday to Saturday. */
   activity: number[][];
+  /** One point for every week with results from any source, oldest first. */
+  grades: GradePoint[];
+  averages: { source: GradeSource; average: number | null; count: number }[];
+  oral: GradePoint[];
+  written: GradePoint[];
+  mistakes: {
+    /** Practice questions that were answered wrong at least once. */
+    questions: number;
+    /** Those whose last answer was right. */
+    repaired: number;
+    /** Questions that went wrong more than once and are still wrong. */
+    repeated: { id: string; topic: string; prompt: string; wrongAnswers: number }[];
+    repeatedCount: number;
+  };
+  cards: {
+    reviewed: number;
+    due: number;
+    /** Cards that come back only after two weeks or more. */
+    longTerm: number;
+    /** How the student rated cards that were seen before, in the last 30 days. */
+    ratings: Record<CardRating, number>;
+    /** The share of those that was known, 0 to 100. Null with fewer than 5. */
+    retention: number | null;
+  };
+}
+
+export type HistoryKind = "lesson" | "check" | "practice" | "oral" | "written";
+
+export interface HistoryItem {
+  id: string;
+  kind: HistoryKind;
+  at: string;
+  title: string;
+  detail: string;
+  score: number | null;
+  href: string;
+}
+
+export interface HistoryDay {
+  /** yyyy-mm-dd in Israel time. */
+  date: string;
+  studyMinutes: number;
+  items: HistoryItem[];
+}
+
+export interface History {
+  days: HistoryDay[];
+  /** Continues from here. Null at the end. */
+  next: string | null;
 }
 
 /* ---------- Practice ---------- */

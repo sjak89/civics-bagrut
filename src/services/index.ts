@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { Services } from "./contracts";
+import { analyticsService } from "./supabase/analytics";
 import { learningService } from "./supabase/learning";
 import { lessonsService } from "./supabase/lessons";
 import { materialsService } from "./supabase/materials";
@@ -12,6 +13,7 @@ import { writtenExamsService } from "./supabase/written-exams";
 
 /** The single place that decides where data comes from. */
 export const services: Services = {
+  analytics: analyticsService,
   learning: learningService,
   lessons: lessonsService,
   materials: materialsService,

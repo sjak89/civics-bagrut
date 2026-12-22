@@ -2,34 +2,13 @@ import "server-only";
 
 import { cache } from "react";
 
-import { routes } from "@/config/navigation";
 import { requireSession } from "@/lib/auth/session";
-import { countLabel, formatDuration } from "@/lib/format";
 import { chapterProgress } from "@/lib/progress";
-import {
-  activityGrid,
-  addDays,
-  currentWeek,
-  israelDate,
-  shortDate,
-  streakDays,
-  weekStart,
-  type DayRecord,
-} from "@/lib/study-days";
+import { addDays, currentWeek, israelDate, streakDays, type DayRecord } from "@/lib/study-days";
 import { unwrap } from "@/lib/supabase/result";
-import type {
-  AppNotification,
-  Chapter,
-  ChapterIcon,
-  Lesson,
-  LessonState,
-  WeakTopic,
-} from "@/types/domain";
+import type { Chapter, ChapterIcon, Lesson, LessonState } from "@/types/domain";
 
 import type { LearningService } from "../contracts";
-
-const GRADE_WEEKS = 8;
-const WEAK_BELOW = 85;
 
 /** The curriculum with this student's progress in it. Loaded once per request. */
 export const loadCourse = cache(async () => {
@@ -118,7 +97,8 @@ function lessonState(concepts: number, status: string | undefined, hasText: bool
   return status === "failed" ? "failed" : "unwritten";
 }
 
-const loadDays = cache(async () => {
+/** Every day with study time, answers or finished lessons, for a little over a year. */
+export const loadDays = cache(async () => {
   const { supabase, userId } = await requireSession();
   const today = israelDate();
   const rows = await supabase
@@ -139,7 +119,7 @@ const loadDays = cache(async () => {
  * Continues the lesson the student touched last, then its chapter, then the first unfinished
  * chapter. Lessons that the student has material for come first.
  */
-async function nextLesson() {
+export async function nextLesson() {
   const { chapters, lastLessonId } = await loadCourse();
   const all = chapters.flatMap((chapter) => chapter.lessons.map((lesson) => ({ chapter, lesson })));
   const open = all.filter(({ lesson }) => !lesson.completed);
@@ -152,18 +132,6 @@ async function nextLesson() {
     candidates[0];
   if (!next) return null;
   return { chapterId: next.chapter.id, chapterTitle: next.chapter.title, lesson: next.lesson };
-}
-
-async function weakTopics(): Promise<WeakTopic[]> {
-  const { chapters } = await loadCourse();
-  return chapters
-    .flatMap((chapter) =>
-      chapter.mastery === null || chapter.mastery >= WEAK_BELOW
-        ? []
-        : [{ chapterId: chapter.id, title: chapter.title, mastery: chapter.mastery }],
-    )
-    .sort((a, b) => a.mastery - b.mastery)
-    .slice(0, 3);
 }
 
 export const learningService: LearningService = {
@@ -193,87 +161,4 @@ export const learningService: LearningService = {
     };
   },
   getNextLesson: nextLesson,
-  async getTodayPlan() {
-    const next = await nextLesson();
-    if (!next) return [];
-    return [
-      {
-        id: "lesson",
-        kind: "lesson",
-        title: next.lesson.title,
-        minutes: next.lesson.minutes,
-        href: routes.lesson(next.chapterId, next.lesson.id),
-      },
-      {
-        id: "practice",
-        kind: "practice",
-        title: "תרגול שאלות סגורות",
-        minutes: 10,
-        href: routes.practiceMode("multiple-choice"),
-      },
-      {
-        id: "flashcards",
-        kind: "flashcards",
-        title: "חזרה על מושגים בכרטיסיות",
-        minutes: 5,
-        href: routes.practiceMode("flashcards"),
-      },
-    ];
-  },
-  getWeakTopics: weakTopics,
-  async getStatistics() {
-    const { supabase, userId } = await requireSession();
-    const { days, today } = await loadDays();
-    const grades = await supabase
-      .from("weekly_grades")
-      .select("week_start, grade")
-      .eq("user_id", userId)
-      .gte("week_start", addDays(weekStart(today), -7 * (GRADE_WEEKS - 1)))
-      .order("week_start")
-      .then(unwrap);
-    return {
-      week: currentWeek(days, today),
-      grades: grades.flatMap((row) =>
-        row.week_start === null || row.grade === null
-          ? []
-          : [{ label: shortDate(row.week_start), grade: row.grade }],
-      ),
-      activity: activityGrid(days, today),
-    };
-  },
-  /** Reminders that follow from the student's own data. */
-  async getNotifications() {
-    const [next, [weakest], { days, today }] = await Promise.all([
-      nextLesson(),
-      weakTopics(),
-      loadDays(),
-    ]);
-    const streak = streakDays(days, today);
-    const items: AppNotification[] = [];
-    if (next && !next.lesson.completed) {
-      items.push({
-        id: "next-lesson",
-        title: "השיעור הבא מחכה",
-        body: `״${next.lesson.title}״, ${formatDuration(next.lesson.minutes)}`,
-        href: routes.lesson(next.chapterId, next.lesson.id),
-      });
-    }
-    if (weakest) {
-      items.push({
-        id: "weak-topic",
-        title: `כדאי לחזור על ${weakest.title}`,
-        body: `הציון הממוצע בפרק הוא ${weakest.mastery}`,
-        href: routes.chapter(weakest.chapterId),
-      });
-    }
-    if (streak >= 2) {
-      items.push({
-        id: "streak",
-        title: `${countLabel(streak, "יום אחד", "ימי למידה")} ברצף`,
-        body: "כל הכבוד, ממשיכים ככה",
-        href: routes.statistics,
-      });
-    }
-    return items;
-  },
 };

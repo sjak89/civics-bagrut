@@ -55,6 +55,10 @@ export const routes = {
   knowledge: "/materials/knowledge",
   knowledgeChapter: (id: string | null) => `/materials/knowledge/${id ?? "other"}`,
   statistics: "/statistics",
+  history: (kind?: string, before?: string) => {
+    const query = new URLSearchParams({ ...(kind && { kind }), ...(before && { before }) });
+    return `/statistics/history${query.size > 0 ? `?${query}` : ""}`;
+  },
   settings: "/settings",
   login: "/login",
   register: "/register",

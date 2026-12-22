@@ -1,6 +1,7 @@
 import { EmptyState } from "@/components/shared/empty-state";
 import { Section } from "@/components/shared/section";
 import { routes } from "@/config/navigation";
+import { RecommendationList } from "@/features/analytics/recommendation-list";
 import { CurriculumMap } from "@/features/dashboard/curriculum-map";
 import { ExamCountdown } from "@/features/dashboard/exam-countdown";
 import { Overview } from "@/features/dashboard/overview";
@@ -9,12 +10,12 @@ import { TodayHero } from "@/features/dashboard/today-hero";
 import { services } from "@/services";
 
 export default async function DashboardPage() {
-  const [profile, summary, next, plan, weakTopics, chapters] = await Promise.all([
+  const [profile, summary, next, plan, insights, chapters] = await Promise.all([
     services.profile.getProfile(),
     services.learning.getSummary(),
     services.learning.getNextLesson(),
-    services.learning.getTodayPlan(),
-    services.learning.getWeakTopics(),
+    services.analytics.getTodayPlan(),
+    services.analytics.getInsights(),
     services.learning.getChapters(),
   ]);
 
@@ -29,8 +30,13 @@ export default async function DashboardPage() {
         </div>
         {next && <TodayHero next={next} plan={plan} />}
       </div>
+      {insights.recommendations.length > 0 && (
+        <Section title="מה כדאי לחזק" link={{ href: routes.statistics, label: "לכל ההמלצות" }}>
+          <RecommendationList items={insights.recommendations.slice(0, 3)} />
+        </Section>
+      )}
       <Section title="איפה עומדים" link={{ href: routes.statistics, label: "לכל הנתונים" }}>
-        <Overview summary={summary} weakTopics={weakTopics} />
+        <Overview summary={summary} weakTopics={insights.weak.slice(0, 4)} />
       </Section>
       <Section title="פעולות מהירות">
         <QuickActions />

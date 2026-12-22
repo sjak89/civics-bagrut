@@ -51,3 +51,26 @@ export function formatFileSize(bytes: number) {
 export function countLabel(count: number, one: string, many: string) {
   return count === 1 ? one : `${count} ${many}`;
 }
+
+const dayFormatter = new Intl.DateTimeFormat("he-IL", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+/** "2026-12-22" -> "יום שלישי, 22 בדצמבר 2026" */
+export function formatDayTitle(date: string) {
+  return dayFormatter.format(new Date(`${date}T00:00:00Z`));
+}
+
+const timeFormatter = new Intl.DateTimeFormat("he-IL", {
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: "Asia/Jerusalem",
+});
+
+export function formatTime(iso: string) {
+  return timeFormatter.format(new Date(iso));
+}

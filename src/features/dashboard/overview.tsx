@@ -7,14 +7,14 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Progress } from "@/components/ui/progress";
 import { routes } from "@/config/navigation";
 import { countLabel, formatDurationShort, formatPercent } from "@/lib/format";
-import type { LearningSummary, WeakTopic } from "@/types/domain";
+import type { LearningSummary, TopicInsight } from "@/types/domain";
 
 export function Overview({
   summary,
   weakTopics,
 }: {
   summary: LearningSummary;
-  weakTopics: WeakTopic[];
+  weakTopics: TopicInsight[];
 }) {
   const remaining = summary.lessonsTotal - summary.lessonsCompleted;
   return (
@@ -44,9 +44,9 @@ export function Overview({
         />
         <StatCard
           icon={Target}
-          label="ציון תרגול ממוצע"
+          label="ציון ממוצע"
           value={summary.averageGrade === null ? "אין עדיין" : String(summary.averageGrade)}
-          detail={summary.averageGrade === null ? "יחושב אחרי תרגול" : "בכל הפרקים"}
+          detail={summary.averageGrade === null ? "יחושב אחרי תרגול" : "בתרגול ובבחינות"}
         />
         <StatCard
           icon={Clock}
@@ -66,7 +66,7 @@ export function Overview({
         <CardHeader>
           <div>
             <CardTitle>נושאים לחיזוק</CardTitle>
-            <CardDescription>לפי ציוני התרגול הנמוכים ביותר</CardDescription>
+            <CardDescription>לפי כמה תשובות אחרונות בכל נושא</CardDescription>
           </div>
         </CardHeader>
         <CardContent className="space-y-1 pt-3 sm:pt-3">
@@ -79,16 +79,20 @@ export function Overview({
           )}
           {weakTopics.map((topic) => (
             <Link
-              key={topic.chapterId}
-              href={routes.chapter(topic.chapterId)}
+              key={`${topic.chapterId} ${topic.topic}`}
+              href={
+                topic.lessonId
+                  ? routes.lesson(topic.chapterId, topic.lessonId)
+                  : routes.chapter(topic.chapterId)
+              }
               className="-mx-3 flex items-center gap-3 rounded-md px-3 py-2.5 transition-colors hover:bg-accent"
             >
               <span className="min-w-0 flex-1">
                 <span className="mb-2 flex items-baseline justify-between gap-3 text-[0.9375rem]">
-                  <span className="font-medium">{topic.title}</span>
-                  <span className="font-semibold">{topic.mastery}</span>
+                  <span className="min-w-0 font-medium wrap-anywhere">{topic.topic}</span>
+                  <span className="font-semibold">{topic.score}</span>
                 </span>
-                <Progress value={topic.mastery} label={`ציון ממוצע בנושא ${topic.title}`} />
+                <Progress value={topic.score} label={`ציון ממוצע בנושא ${topic.topic}`} />
               </span>
               <ChevronLeft className="size-4 shrink-0 text-muted-foreground" aria-hidden />
             </Link>

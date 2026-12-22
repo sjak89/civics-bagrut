@@ -14,6 +14,7 @@ const routes = [
   "/simulator",
   "/materials",
   "/statistics",
+  "/statistics/history",
   "/settings",
 ];
 

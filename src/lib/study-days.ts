@@ -72,6 +72,23 @@ export function activityGrid(records: DayRecord[], today: string, weeks = 5) {
   );
 }
 
+/** Minutes per week for the last `weeks` weeks, oldest first. */
+export function weeklyMinutes(records: DayRecord[], today: string, weeks = 8): StudyDay[] {
+  const first = addDays(weekStart(today), -7 * (weeks - 1));
+  return Array.from({ length: weeks }, (_, index) => {
+    const start = addDays(first, index * 7);
+    const end = addDays(start, 7);
+    const seconds = records
+      .filter((day) => day.date >= start && day.date < end)
+      .reduce((sum, day) => sum + day.seconds, 0);
+    return {
+      label: shortDate(start),
+      fullLabel: `השבוע של ${shortDate(start)}`,
+      minutes: Math.round(seconds / 60),
+    };
+  });
+}
+
 /** Study days in a row. Today counts once something was done; until then it is not a break. */
 export function streakDays(records: DayRecord[], today: string) {
   const active = new Set(

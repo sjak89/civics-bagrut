@@ -1097,6 +1097,46 @@ export type Database = {
           },
         ];
       };
+      lesson_checks: {
+        Row: {
+          created_at: string;
+          id: string;
+          lesson_id: string;
+          score: number;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          lesson_id: string;
+          score: number;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          lesson_id?: string;
+          score?: number;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "lesson_checks_lesson_id_fkey";
+            columns: ["lesson_id"];
+            isOneToOne: false;
+            referencedRelation: "lessons";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "lesson_checks_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       lesson_concepts: {
         Row: {
           concept_id: string;
@@ -1854,6 +1894,42 @@ export type Database = {
           },
         ];
       };
+      study_plans: {
+        Row: {
+          created_at: string;
+          minutes: number;
+          note: string | null;
+          plan_date: string;
+          steps: NonNullable<Json>;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          minutes: number;
+          note?: string | null;
+          plan_date: string;
+          steps: NonNullable<Json>;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          minutes?: number;
+          note?: string | null;
+          plan_date?: string;
+          steps?: NonNullable<Json>;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "study_plans_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       study_statistics: {
         Row: {
           answers_correct: number;
@@ -2348,27 +2424,46 @@ export type Database = {
       chapter_mastery: {
         Row: {
           answers: number;
-          chapter_id: string;
+          chapter_id: string | null;
           mastery: number | null;
-          user_id: string;
+          user_id: string | null;
         };
         ComputedFields: never;
-        Relationships: [
-          {
-            foreignKeyName: "practice_questions_chapter_id_fkey";
-            columns: ["chapter_id"];
-            isOneToOne: false;
-            referencedRelation: "curriculum_chapters";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "student_answers_user_id_fkey";
-            columns: ["user_id"];
-            isOneToOne: false;
-            referencedRelation: "users";
-            referencedColumns: ["id"];
-          },
-        ];
+        Relationships: [];
+      };
+      learning_history: {
+        Row: {
+          answered: number | null;
+          chapter_id: string | null;
+          focus: string | null;
+          happened_at: string | null;
+          kind: string | null;
+          mode: string | null;
+          ref_id: string | null;
+          score: number | null;
+          title: string | null;
+          total: number | null;
+          user_id: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
+      learning_results: {
+        Row: {
+          answered_at: string | null;
+          application: number | null;
+          chapter_id: string | null;
+          format: string | null;
+          item_id: string | null;
+          knowledge: number | null;
+          lesson_id: string | null;
+          score: number | null;
+          source: string | null;
+          topic: string | null;
+          user_id: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
       };
       lesson_sources: {
         Row: {
@@ -2459,19 +2554,11 @@ export type Database = {
         Row: {
           answers: number;
           grade: number | null;
-          user_id: string;
+          user_id: string | null;
           week_start: string | null;
         };
         ComputedFields: never;
-        Relationships: [
-          {
-            foreignKeyName: "student_answers_user_id_fkey";
-            columns: ["user_id"];
-            isOneToOne: false;
-            referencedRelation: "users";
-            referencedColumns: ["id"];
-          },
-        ];
+        Relationships: [];
       };
     };
     Functions: {
