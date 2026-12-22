@@ -12,13 +12,13 @@ import { answerMessage, type StoredMessage } from "@/server/tutor/reply";
 import { storedSourcesSchema } from "@/server/tutor/sources";
 import type { TutorAction, TutorConversation, TutorEvent, TutorPart } from "@/types/domain";
 
-export const maxDuration = 120;
+export const maxDuration = 300;
 
 /** Keeps one student from using up the shared daily quota of the AI service. */
 const QUESTIONS_PER_DAY = 60;
 /** The student waits for this part of preparing new material. The rest goes on afterwards. */
 const PREPARE_MS = 5_000;
-const PREPARE_LATER_MS = 60_000;
+const PREPARE_LATER_MS = 180_000;
 const TITLE_LENGTH = 50;
 /** More than the model gets to see, so that open questions and hints are recognised. */
 const HISTORY_ROWS = 24;
