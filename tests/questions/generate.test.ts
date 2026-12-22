@@ -163,6 +163,32 @@ describe("generateQuestions", () => {
     expect((await generate([spec], withPart(""))).questions).toEqual([]);
   });
 
+  it("accepts a long answer about the case when the part on the concept has a source", async () => {
+    const spec: QuestionSpec = { type: "open", difficulty: 3 };
+    const long =
+      "תושבי היישוב גלעד התאספו בשעות הערב באולם הספורט, שמעו נציגים מכל שכונה, התווכחו ארוכות על תקציב הבנייה ולבסוף בחרו להקים מועדון משותף שייפתח בכל ימות השבוע עבור צעירים, מבוגרים, עולים חדשים וותיקים, וכך אפשרו לכולם לשמור על מנהגיהם.";
+    const [name, present, link] = open.criteria;
+    const answer = (changes: object) => ({
+      open: [
+        {
+          ...open,
+          model_answer: `${open.criteria[0].in_model_answer} ${long}`,
+          criteria: [name, present, { ...link, in_model_answer: long }],
+          ...changes,
+        },
+      ],
+    });
+    expect((await generate([spec], answer({}))).questions).toHaveLength(1);
+    expect((await generate([spec], answer({ sources: [3] }))).questions).toEqual([]);
+    // Naming the concept is not enough.
+    const named = { ...name, in_model_answer: "העיקרון הוא פלורליזם." };
+    const onlyNamed = {
+      model_answer: `${named.in_model_answer} ${long}`,
+      criteria: [named, { ...link, in_model_answer: long }],
+    };
+    expect((await generate([spec], answer(onlyNamed))).questions).toEqual([]);
+  });
+
   it("uses the fixed parts of a rubric, and refuses one with other parts", async () => {
     const criteria = [
       { role: "identify", points: 3 },
