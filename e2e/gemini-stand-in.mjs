@@ -505,7 +505,15 @@ function liveExaminer(socket, setup) {
   let skipped = null;
 
   function say(text) {
-    for (const word of text.split(/(?<=\s)/)) {
+    // The real service sometimes writes such remarks among the words.
+    const words = [
+      "<no speech ",
+      "detected> ",
+      ...text.split(/(?<=\s)/),
+      " <!-- No further ",
+      "actions -->",
+    ];
+    for (const word of words) {
       send({ serverContent: { outputTranscription: { text: word } } });
     }
     send({
