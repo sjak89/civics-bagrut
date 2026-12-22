@@ -394,6 +394,8 @@ const tokens = new Map();
 let tokenCount = 0;
 /** In an examination with this word in its material, every connection breaks after 4 seconds. */
 const UNSTABLE = "חיבורלאיציב";
+/** With this word, every connection says after 2 seconds that it ends soon, as real ones do. */
+const SHORT = "חיבורמתחלף";
 const SPEECH = 0.03;
 
 /** Half a second of a tone, in the format of the Live API. */
@@ -406,12 +408,14 @@ const VOICE = Buffer.from(
  * and then silence arrived from the microphone. It does not understand any of it.
  */
 function liveExaminer(socket, setup) {
-  const send = (value) => socket.send(Buffer.from(JSON.stringify(value)));
+  const send = (value) =>
+    socket.readyState === socket.OPEN && socket.send(Buffer.from(JSON.stringify(value)));
   const instructions = setup.systemInstruction.parts[0].text;
   let speechMs = 0;
   let silenceMs = 0;
   let answers = 0;
-  let isWaiting = true;
+  // A connection that replaces another one starts by listening.
+  let isWaiting = false;
   let skipped = null;
 
   function say(text) {
@@ -449,6 +453,10 @@ function liveExaminer(socket, setup) {
   }
 
   send({ setupComplete: {} });
+  if (instructions.includes(SHORT)) {
+    setTimeout(() => send({ goAway: { timeLeft: "20s" } }), 2000);
+    setTimeout(() => socket.close(1001, "stand-in"), 22_000);
+  }
   if (instructions.includes(UNSTABLE)) setTimeout(() => socket.close(1011, "stand-in"), 4000);
   socket.on("message", (raw) => {
     const message = JSON.parse(raw);

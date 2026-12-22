@@ -123,6 +123,22 @@ test("connects again by itself when the connection breaks", async ({ page }) => 
   await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
 });
 
+test("replaces a connection that ends soon, and the student does not notice", async ({ page }) => {
+  await prepare(page, `# חיבורמתחלף\n${rule}`);
+  let connections = 0;
+  page.on("request", (request) => {
+    if (request.url().endsWith("/connect")) connections++;
+  });
+  await page.getByRole("button", { name: "התחלה בקול" }).click();
+  await expect(student(page)).toHaveCount(5, { timeout: 60_000 });
+  expect(connections).toBeGreaterThan(2);
+  // Every question is asked once, and nobody says that there was a break.
+  await expect(log(page)).not.toContainText("ממשיכים.");
+  const said = await examiner(page).allTextContents();
+  expect(new Set(said).size).toBe(said.length);
+  await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
+});
+
 test("without a connection the student chooses how to go on, and nothing is lost", async ({
   page,
 }) => {
