@@ -1,9 +1,13 @@
+import { Bookmark } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
+import { routes } from "@/config/navigation";
 import { ChapterBrowser } from "@/features/learn/chapter-browser";
 import { formatPercent } from "@/lib/format";
 import { services } from "@/services";
@@ -15,11 +19,22 @@ export default async function LearnPage() {
     services.learning.getChapters(),
     services.learning.getSummary(),
   ]);
+  const hasMaterial = chapters.some((chapter) =>
+    chapter.lessons.some((lesson) => lesson.conceptCount > 0),
+  );
   return (
     <div className="space-y-6">
       <PageHeader
         title="מרכז הלמידה"
-        description="כל החומר לבגרות, מחולק לפרקים ולשיעורים קצרים."
+        description="נושאי הבגרות, עם שיעורים שנכתבים מהחומרים שלך."
+        actions={
+          <Button asChild variant="secondary">
+            <Link href={routes.savedPlaces}>
+              <Bookmark aria-hidden />
+              סימניות והדגשות
+            </Link>
+          </Button>
+        }
       />
       <Card className="p-5 sm:p-6">
         <div className="mb-3 flex items-baseline justify-between gap-4">
@@ -30,6 +45,15 @@ export default async function LearnPage() {
         </div>
         <Progress value={summary.overallProgress} label="התקדמות כללית בחומר" className="h-2.5" />
       </Card>
+      {!hasMaterial && (
+        <Card>
+          <EmptyState
+            title="השיעורים מחכים לחומר שלך"
+            text="אחרי שקובץ מנותח, הנושאים שבו מסתדרים כאן בפרקים, וכל שיעור נכתב כשפותחים אותו."
+            link={{ href: routes.materials, label: "העלאת קבצים" }}
+          />
+        </Card>
+      )}
       {chapters.length > 0 ? (
         <ChapterBrowser chapters={chapters} />
       ) : (

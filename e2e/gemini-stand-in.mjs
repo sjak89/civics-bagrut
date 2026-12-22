@@ -13,6 +13,15 @@ const PICTURE_TEXT = `# שלטון החוק
 const FAIL_ONCE = "כשלחדפעמי";
 const failed = new Set();
 
+/** Lessons with this word in their material fail once, as if the key was wrong. */
+const FAIL_LESSON_ONCE = "שיעורנכשל";
+
+/** The numbered statements of a lesson request. */
+const statementsIn = (text) =>
+  [...text.slice(text.indexOf("Statements:")).matchAll(/^(\d+)\. (.*)$/gm)].map(
+    ([, number, statement]) => ({ text: statement, sources: [Number(number)] }),
+  );
+
 /** The answer to give, by a field that only its schema has. */
 const answers = {
   pages: (text) => ({
@@ -66,6 +75,71 @@ const answers = {
       },
     ),
   }),
+  // Puts every concept in the lesson on the rule of law, except one with its own chapter.
+  placements: (text) => ({
+    placements: [...text.slice(text.indexOf("Concepts:")).matchAll(/^(\d+)\. (.*)$/gm)].map(
+      ([, concept, name]) => {
+        const lesson = Number(text.match(/Lesson (\d+): עקרון שלטון החוק/)[1]);
+        const own = name.startsWith("נושא חדש");
+        return {
+          concept: Number(concept),
+          lesson: own ? null : lesson,
+          new_lesson_title: own ? "שיעור חדש מהקובץ" : null,
+          chapter: null,
+          new_chapter_title: own ? "פרק חדש מהקובץ" : null,
+        };
+      },
+    ),
+  }),
+  intro: (text) => {
+    const statements = statementsIn(text);
+    return {
+      intro: "פתיחה של שרת הבדיקות.",
+      sections: [{ title: "הסבר של שרת הבדיקות", paragraphs: statements }],
+      definitions: [{ term: "מושג לדוגמה", ...statements[0] }],
+      visual: {
+        kind: "steps",
+        title: "תרשים של שרת הבדיקות",
+        items: ["ראשון", "שני", "שלישי"].map((label) => ({ label, detail: "שלב לדוגמה." })),
+        sources: [],
+      },
+    };
+  },
+  simple: (text) => {
+    const [first] = statementsIn(text);
+    return {
+      simple: [first],
+      examples: [{ title: "דוגמה", text: "דוגמה של שרת הבדיקות.", sources: [] }],
+      connections: [{ concept: "פלורליזם", text: "קשר של שרת הבדיקות.", sources: [] }],
+      mistakes: [{ mistake: "טעות לדוגמה", correction: "תיקון לדוגמה.", sources: [] }],
+      distinctions: [
+        {
+          first: "מושג א",
+          second: "מושג ב",
+          rows: [{ aspect: "היבט", first: "צד ראשון", second: "צד שני" }],
+          summary: "ההבדל לפי שרת הבדיקות.",
+          sources: [],
+        },
+      ],
+      exam_questions: [
+        { question: "הציגו את המושג.", criteria: ["הצגה"], answer: "תשובה.", sources: [1] },
+      ],
+      key_points: [first],
+      quiz: ["ראשונה", "שנייה"].map((name) => ({
+        question: `שאלה ${name}`,
+        options: ["נכון", "שגוי", "לא קשור", "חסר"],
+        correct_option: 1,
+        explanation: "הסבר לתשובה.",
+        sources: [1],
+      })),
+      gaps: ["פער בשיעור של שרת הבדיקות."],
+    };
+  },
+  in_material: (text) => ({
+    answer: text.includes("<question>") ? "תשובה לשאלה." : statementsIn(text)[0].text,
+    sources: [1],
+    in_material: !text.includes("<question>"),
+  }),
 };
 
 createServer(async (request, response) => {
@@ -83,6 +157,11 @@ createServer(async (request, response) => {
   const mark = text.match(new RegExp(`${FAIL_ONCE}\\S*`))?.[0];
   if (mark && kind === "items" && !failed.has(mark)) {
     failed.add(mark);
+    return send(401, { error: { code: "authentication", message: "stand-in failure" } });
+  }
+  const lessonMark = text.match(new RegExp(`${FAIL_LESSON_ONCE}\\S*`))?.[0];
+  if (lessonMark && kind === "simple" && !failed.has(lessonMark)) {
+    failed.add(lessonMark);
     return send(401, { error: { code: "authentication", message: "stand-in failure" } });
   }
   send(200, {

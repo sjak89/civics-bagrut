@@ -6,17 +6,17 @@ import { notFound } from "next/navigation";
 import { ProgressRing } from "@/components/charts/progress-ring";
 import { ChapterIcon } from "@/components/shared/chapter-icon";
 import { EmptyState } from "@/components/shared/empty-state";
-import { Notice } from "@/components/shared/notice";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { routes } from "@/config/navigation";
 import { LessonToggle } from "@/features/learn/lesson-toggle";
-import { formatDuration, formatPercent } from "@/lib/format";
+import { countLabel, formatDuration, formatPercent } from "@/lib/format";
 import { chapterProgress, nextLessonOf } from "@/lib/progress";
 import { cn } from "@/lib/utils";
 import { services } from "@/services";
+import type { Lesson } from "@/types/domain";
 
 export async function generateMetadata({
   params,
@@ -90,10 +90,6 @@ export default async function ChapterPage({ params }: PageProps<"/learn/[chapter
 
       <section className="space-y-4">
         <h2 className="text-xl font-semibold">השיעורים בפרק</h2>
-        <Notice variant="sample">
-          תוכן השיעורים עצמו עדיין לא נכתב. נושא שכבר למדת אפשר לסמן כאן בלחיצה על המספר, והסימון
-          נשמר.
-        </Notice>
         {total === 0 && (
           <EmptyState title="עוד אין שיעורים בפרק" text="הם יופיעו כאן ברגע שיתווספו." />
         )}
@@ -111,11 +107,15 @@ export default async function ChapterPage({ params }: PageProps<"/learn/[chapter
                 >
                   <LessonToggle lesson={lesson} number={index + 1} isNext={isNext} />
                   <div className="min-w-0 flex-1">
-                    <h3 className="leading-snug font-medium">{lesson.title}</h3>
-                    <p className="mt-0.5 flex items-center gap-1.5 text-sm text-muted-foreground">
-                      <Clock className="size-3.5" aria-hidden />
-                      {formatDuration(lesson.minutes)}
-                    </p>
+                    <h3 className="leading-snug font-medium">
+                      <Link
+                        href={routes.lesson(chapter.id, lesson.id)}
+                        className="flex min-h-10 items-center hover:underline"
+                      >
+                        {lesson.title}
+                      </Link>
+                    </h3>
+                    <LessonInfo lesson={lesson} />
                   </div>
                   {isNext && <Badge variant="primary">השיעור הבא</Badge>}
                 </li>
@@ -125,5 +125,32 @@ export default async function ChapterPage({ params }: PageProps<"/learn/[chapter
         </Card>
       </section>
     </div>
+  );
+}
+
+function LessonInfo({ lesson }: { lesson: Lesson }) {
+  const { state } = lesson;
+  const started = state === "ready" && !lesson.completed && lesson.position > 0;
+  return (
+    <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
+      {state === "no-material" ? (
+        "אין עדיין חומר על הנושא"
+      ) : (
+        <>
+          {state === "ready" && (
+            <span className="inline-flex items-center gap-1.5">
+              <Clock className="size-3.5" aria-hidden />
+              {formatDuration(lesson.minutes)}
+            </span>
+          )}
+          <span>{countLabel(lesson.conceptCount, "מושג אחד", "מושגים")} מהחומרים שלך</span>
+          {state === "unwritten" && <span>ייכתב בפתיחה</span>}
+          {state === "writing" && <span className="text-ai">בכתיבה</span>}
+          {state === "failed" && <span className="text-destructive">הכתיבה נכשלה</span>}
+          {started && <span>נקרא {formatPercent(lesson.position)}</span>}
+          {lesson.checkScore !== null && <span>בדיקת הבנה: {lesson.checkScore}</span>}
+        </>
+      )}
+    </p>
   );
 }

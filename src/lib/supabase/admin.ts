@@ -9,7 +9,7 @@ export type AdminClient = ReturnType<typeof createAdminClient>;
 
 /**
  * A client that skips Row Level Security. It exists for the background processing of
- * documents, which runs without a signed-in student. Never use it to read data for a page,
+ * documents and lessons, which runs without a signed-in student, and for saving what the AI wrote. Never use it to read data for a page,
  * and in a request handler only after checking that the row belongs to the student.
  */
 export function createAdminClient() {

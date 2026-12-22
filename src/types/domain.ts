@@ -384,6 +384,8 @@ export interface LessonDetails {
   next: { chapterId: string; lesson: Lesson } | null;
   /** Null until the lesson was written once. */
   content: LessonContent | null;
+  /** When `content` was written. */
+  writtenAt: string | null;
   /** New material arrived after the text was written, or some of it was deleted. */
   isOutdated: boolean;
   /** A text is waiting to be written or being written, also when an older one is shown. */

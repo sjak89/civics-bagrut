@@ -9,7 +9,11 @@ export function chapterProgress(chapter: Chapter) {
   return { completed, total, percent, status };
 }
 
-/** The first unfinished lesson of a chapter, or the first lesson when all are done. */
+/**
+ * The first unfinished lesson of a chapter, preferring one that the student has material for.
+ * When all are done, the first lesson.
+ */
 export function nextLessonOf(chapter: Chapter) {
-  return chapter.lessons.find((lesson) => !lesson.completed) ?? chapter.lessons[0];
+  const open = chapter.lessons.filter((lesson) => !lesson.completed);
+  return open.find((lesson) => lesson.state !== "no-material") ?? open[0] ?? chapter.lessons[0];
 }

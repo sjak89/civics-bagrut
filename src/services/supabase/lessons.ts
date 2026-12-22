@@ -67,7 +67,7 @@ const getLesson = cache<LessonsService["getLesson"]>(async (chapterId, lessonId)
       .then(unwrap),
     supabase
       .from("lesson_contents")
-      .select("status, content, source_key, last_error")
+      .select("status, content, source_key, last_error, written_at")
       .eq("lesson_id", lessonId)
       .maybeSingle()
       .then(unwrap),
@@ -108,6 +108,7 @@ const getLesson = cache<LessonsService["getLesson"]>(async (chapterId, lessonId)
     chapter: { id: chapter.id, title: chapter.title },
     next: later.find((item) => item.lesson.state !== "no-material") ?? later[0] ?? null,
     content,
+    writtenAt: stored?.written_at ?? null,
     isOutdated: content !== null && (state?.source_key ?? null) !== stored!.source_key,
     isWriting: stored?.status === "waiting" || stored?.status === "writing",
     error: stored?.status === "failed" ? stored.last_error : null,
