@@ -497,6 +497,7 @@ function liveExaminer(socket, setup) {
   let silenceMs = 0;
   let answers = 0;
   let isWaiting = true;
+  let skipped = null;
 
   function say(text) {
     for (const word of text.split(/(?<=\s)/)) {
@@ -522,7 +523,12 @@ function liveExaminer(socket, setup) {
     const coverage = answers % 3 === 2 ? "partial" : "full";
     send({
       toolCall: {
-        functionCalls: [{ id: `call-${answers}`, name: "note_answer", args: { coverage } }],
+        // Like the real model, it sometimes reports one answer twice.
+        functionCalls: Array.from({ length: answers === 3 ? 2 : 1 }, (_, i) => ({
+          id: `call-${answers}-${i}`,
+          name: "note_answer",
+          args: { coverage },
+        })),
       },
     });
   }
@@ -534,18 +540,25 @@ function liveExaminer(socket, setup) {
     const cue = message.clientContent?.turns[0].parts[0].text;
     if (cue === "[start]") {
       say(`שלום. ${instructions.match(/opening question, word for word: "(.*)"/)[1]}`);
+    } else if (cue === "[go on]" && skipped) {
+      say(skipped);
+      skipped = null;
     } else if (cue === "[resume]") {
       say(`ממשיכים. ${instructions.match(/belongs to the current question: "([\s\S]*?)"\n/)[1]}`);
     }
     const result = message.toolResponse?.functionResponses[0].response;
     if (result) {
-      say(
+      const words =
         result.action === "ask"
           ? `תודה. ${result.question}`
           : result.action === "finish"
             ? "תודה, הבחינה הסתיימה."
-            : "תוכלו להרחיב?",
-      );
+            : "תוכלו להרחיב?";
+      // The real model sometimes ends its turn without a word, until it is asked to go on.
+      if (answers === 4) {
+        skipped = words;
+        send({ serverContent: { turnComplete: true } });
+      } else say(words);
     }
     const audio = message.realtimeInput?.audio;
     if (audio && !isWaiting) {

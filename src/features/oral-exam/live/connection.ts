@@ -129,9 +129,10 @@ export class LiveConnection {
     });
   }
 
-  answerTool(call: ToolCall, response: Record<string, unknown>) {
+  /** Gives several calls the same answer. */
+  answerTools(calls: ToolCall[], response: Record<string, unknown>) {
     this.send({
-      toolResponse: { functionResponses: [{ id: call.id, name: call.name, response }] },
+      toolResponse: { functionResponses: calls.map(({ id, name }) => ({ id, name, response })) },
     });
   }
 
