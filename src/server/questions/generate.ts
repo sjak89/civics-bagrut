@@ -249,11 +249,12 @@ function checkQuestions(
   const taken = new Set<number>();
   const results: GeneratedQuestion[] = [];
 
-  /** The statements a text really rests on, or null when it may not be used. */
-  const support = (cited: number[], text: string) => {
+  /** The statements that one of the texts really rests on, or null when none may be used. */
+  const support = (cited: number[], ...texts: string[]) => {
     const items = [...new Set(cited)].flatMap((place) => numbered[place - 1] ?? []);
     if (items.length === 0) return null;
-    return sharesWords(text, wordingOf(items.map((item) => item.statement))) ? items : null;
+    const wording = wordingOf(items.map((item) => item.statement));
+    return texts.some((text) => sharesWords(text, wording)) ? items : null;
   };
   const place = (index: number, items: NumberedStatement[], covers = 1) => {
     const spec = specs[index];
@@ -353,7 +354,8 @@ function checkQuestions(
     const text = passageOf(index, item.passage);
     const modelAnswer = completeAnswer(item.model_answer, item.criteria);
     const criteria = toCriteria(specs[index], item.criteria);
-    const items = support(item.sources, modelAnswer ?? "");
+    // Most of a long answer is about the case, so the part that presents the concept is enough.
+    const items = support(item.sources, modelAnswer ?? "", ...presentations(item.criteria));
     const known = `${everything} ${text ?? ""} ${prompt}`;
     const words = `${modelAnswer} ${criteria?.map((criterion) => criterion.text).join(" ")}`;
     if (!criteria || !items || !modelAnswer || lacksPassage(index, text, prompt, item.passage))
@@ -432,6 +434,12 @@ function completeAnswer(written: string, criteria: { in_model_answer: string }[]
   }
   return answer;
 }
+
+/** The parts of a model answer that state knowledge. One that only names a concept proves little. */
+const presentations = (criteria: { kind: string; in_model_answer: string }[]) =>
+  criteria
+    .filter((item) => item.kind === "knowledge" && toWords(item.in_model_answer).length >= 5)
+    .map((item) => item.in_model_answer);
 
 /** Null when the rubric is unusable. The points always add up to what the spec asks for. */
 function toCriteria(
