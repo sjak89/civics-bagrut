@@ -3,11 +3,11 @@ import type {
   Chapter,
   DocumentDetails,
   DocumentPage,
+  ExamChapter,
   KnowledgeChapter,
   KnowledgeConcept,
   LearningSummary,
   LessonDetails,
-  MockExam,
   NextLesson,
   OralExamDetails,
   OralExamListItem,
@@ -21,10 +21,13 @@ import type {
   TutorConversation,
   TutorMessage,
   WeakTopic,
+  WrittenExam,
+  WrittenExamReport,
+  WrittenExamSummary,
 } from "@/types/domain";
 
 /**
- * Data the pages read. `src/services/supabase` implements most of it; `src/services/sample` fills in the rest until their backend exists.
+ * Data the pages read. `src/services/supabase` implements it.
  */
 export interface LearningService {
   getChapters(): Promise<Chapter[]>;
@@ -56,8 +59,15 @@ export interface ProfileService {
   getProfile(): Promise<Profile>;
 }
 
-export interface ExamService {
-  getMockExam(): Promise<MockExam>;
+export interface WrittenExamsService {
+  /** Newest first. Exams whose time is over are handed in before the reading. */
+  getExams(): Promise<WrittenExamSummary[]>;
+  /** The exam with its questions and answers, without the correct answers. Null when unknown. */
+  getExam(id: string): Promise<WrittenExam | null>;
+  /** Null until the exam was graded. */
+  getReport(id: string): Promise<WrittenExamReport | null>;
+  /** The chapters that an exam can be about. */
+  getChapters(): Promise<ExamChapter[]>;
 }
 
 export interface MaterialsService {
@@ -93,7 +103,7 @@ export interface Services {
   lessons: LessonsService;
   practice: PracticeService;
   profile: ProfileService;
-  exams: ExamService;
   materials: MaterialsService;
   tutor: TutorService;
+  writtenExams: WrittenExamsService;
 }

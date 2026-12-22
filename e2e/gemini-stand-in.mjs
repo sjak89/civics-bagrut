@@ -18,14 +18,98 @@ const failed = new Set();
 /** Lessons with this word in their material fail once, as if the key was wrong. */
 const FAIL_LESSON_ONCE = "שיעורנכשל";
 
+/** Exams with this word in their material, and gradings with it in an answer, fail once. */
+const FAIL_EXAM_ONCE = "בחינהנכשלת";
+
 /** The numbered statements of a lesson request. */
 const statementsIn = (text) =>
   [...text.slice(text.indexOf("Statements:")).matchAll(/^(\d+)\. (.*)$/gm)].map(
     ([, number, statement]) => ({ text: statement, sources: [Number(number)] }),
   );
 
+/** One question for every order, about the statement that the order names. */
+function questions(text) {
+  const [material, orders] = text.split("\nOrders:\n");
+  const statements = [];
+  let concept = "";
+  for (const line of material.split("\n")) {
+    if (line.startsWith("## ")) concept = line.slice(3);
+    const [, number, body] = line.match(/^(\d+)\. (.*)$/) ?? [];
+    if (number) statements.push({ number: Number(number), concept, body });
+  }
+  const lists = { open: [], multiple_choice: [] };
+  for (const [, number, type, rest] of orders.matchAll(/^(\d+)\. (\w+), (.*)$/gm)) {
+    const about = rest.match(/about: ([^,]*)/)?.[1];
+    const source =
+      statements.find((item) => item.concept === about) ??
+      statements[Number(number) % statements.length];
+    const id = Math.random().toString(36).slice(2, 8);
+    const base = {
+      number: Number(number),
+      question: `שאלה ${id} על ${source.concept}: הציגו והסבירו.`,
+      sources: [source.number],
+      passage: rest.includes("shares passage")
+        ? "קטע משותף לכל השאלות בפרק."
+        : rest.includes("with a passage")
+          ? `קטע ${id} על אירוע בעיר דמיונית.`
+          : null,
+    };
+    if (type === "open") {
+      const roles = rest.match(/fixed criteria: (.*?)(?:, note:|$)/)?.[1].split("; ") ?? ["a", "b"];
+      lists.open.push({
+        ...base,
+        criteria: roles.map((_, index) => ({
+          text: `רכיב ${index + 1} של התשובה`,
+          kind: "knowledge",
+          points: 50,
+        })),
+        model_answer: source.body,
+      });
+    } else {
+      lists.multiple_choice.push({
+        ...base,
+        options: [source.body, "מסיח ראשון", "מסיח שני", "מסיח שלישי"],
+        correct_option: 1,
+        explanation: `הסבר: ${source.body}`,
+      });
+    }
+  }
+  return lists;
+}
+
+/** Full points for an answer with the word "מלאה", half for "חלקית", and none for others. */
+const grades = (text) => ({
+  answers: [...text.matchAll(/<item number="(\d+)"[^>]*>([\s\S]*?)<\/item>/g)].map(
+    ([, number, body]) => {
+      const answer = body.match(/<student_answer>\n([\s\S]*?)\n<\/student_answer>/)[1];
+      const criteria = body.match(/<criteria>\n([\s\S]*?)\n<\/criteria>/)[1].split("\n");
+      const met = answer.includes("מלאה") ? "full" : answer.includes("חלקית") ? "partial" : "none";
+      return {
+        answer: Number(number),
+        criteria: criteria.map((_, index) => ({
+          criterion: index + 1,
+          evidence: met === "none" ? "" : answer,
+          met,
+          note: met === "full" ? "הופיע בתשובה." : "חסר פירוט.",
+        })),
+        mistakes: [],
+        irrelevant: [],
+        accuracy: 4,
+        understanding: 4,
+        terminology: 4,
+        relevance: 4,
+        improvements: ["להוסיף דוגמה."],
+        feedback: "משוב של שרת הבדיקות.",
+      };
+    },
+  ),
+});
+
 /** The answer to give, by a field that only its schema has. */
 const answers = {
+  open: questions,
+  multiple_choice: questions,
+  answers: grades,
   pages: (text) => ({
     pages: [...text.matchAll(/^Page (\d+): .*(?:\n<stored>\n([\s\S]*?)\n<\/stored>)?/gm)].map(
       ([, page, stored]) => ({
@@ -391,6 +475,12 @@ async function handle(request, response) {
   const lessonMark = text.match(new RegExp(`${FAIL_LESSON_ONCE}\\S*`))?.[0];
   if (lessonMark && kind === "simple" && !failed.has(lessonMark)) {
     failed.add(lessonMark);
+    return send(401, { error: { code: "authentication", message: "stand-in failure" } });
+  }
+  const examMark = text.match(new RegExp(`${FAIL_EXAM_ONCE}\\S*`))?.[0];
+  const isExam = kind === "open" || kind === "multiple_choice" || kind === "answers";
+  if (examMark && isExam && !failed.has(`${kind} ${examMark}`)) {
+    failed.add(`${kind} ${examMark}`);
     return send(401, { error: { code: "authentication", message: "stand-in failure" } });
   }
   send(200, {

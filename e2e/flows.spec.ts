@@ -81,18 +81,6 @@ test("mixed practice runs to the summary and is saved", async ({ page, student }
   await expect(page.getByText("עוד אין ציונים")).toBeHidden();
 });
 
-test("simulator keeps answers between parts and submits", async ({ page }) => {
-  await page.goto("/simulator");
-  await page.getByRole("button", { name: "התחלת הסימולציה" }).click();
-  await page.getByRole("textbox").first().fill("תשובה ראשונה");
-  await page.getByRole("button", { name: "לפרק הבא" }).click();
-  await page.getByRole("button", { name: "לפרק הקודם" }).click();
-  await expect(page.getByRole("textbox").first()).toHaveValue("תשובה ראשונה");
-  await page.getByRole("button", { name: "הגשה" }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "הגשה" }).click();
-  await expect(page.getByText("1 מתוך 9")).toBeVisible();
-});
-
 test("settings persist and feed the header and countdown", async ({ page }) => {
   await page.setViewportSize(desktop);
   await page.goto("/settings");
