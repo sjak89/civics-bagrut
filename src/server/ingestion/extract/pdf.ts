@@ -92,44 +92,55 @@ interface Line {
   text: string;
   y: number;
   height: number;
+  left: number;
+  right: number;
+}
+
+/** Joins two pieces of one visual line, with a space only where a gap is visible. */
+function joinPieces(first: Line, next: Line, rtl: boolean): Line {
+  const gap = rtl ? first.left - next.right : next.left - first.right;
+  return {
+    text: first.text + (gap > next.height * 0.12 ? " " : "") + next.text,
+    y: first.y,
+    height: Math.max(first.height, next.height),
+    left: Math.min(first.left, next.left),
+    right: Math.max(first.right, next.right),
+  };
 }
 
 function linesToText(items: TextItem[], pageNumber: number) {
-  const lines: Line[] = [];
-  let current: {
-    parts: string[];
-    y: number;
-    height: number;
-    edge: number | null;
-    rtl: boolean;
-  } | null = null;
-  const flush = () => {
-    if (!current) return;
-    const text = cleanText(current.parts.join(""));
-    if (text) lines.push({ text, y: current.y, height: current.height });
-    current = null;
-  };
+  const pieces = items
+    .filter((item) => item.str.trim() || item.str === " ")
+    .map((item) => {
+      const left = item.transform[4] as number;
+      return {
+        text: item.str,
+        y: item.transform[5] as number,
+        height: item.height || Math.abs(item.transform[3] as number),
+        left,
+        right: left + item.width,
+      };
+    });
 
-  for (const item of items) {
-    if (item.str) {
-      const x = item.transform[4] as number;
-      const y = item.transform[5] as number;
-      const height = item.height || Math.abs(item.transform[3] as number);
-      if (current && Math.abs(current.y - y) > Math.max(current.height, height) * 0.5) flush();
-      current ??= { parts: [], y, height, edge: null, rtl: item.dir === "rtl" };
-      if (item.dir === "rtl") current.rtl = true;
-      // Add a space where there is a visible gap between two runs.
-      if (current.edge !== null) {
-        const gap = current.rtl ? current.edge - (x + item.width) : x - current.edge;
-        if (gap > height * 0.12) current.parts.push(" ");
-      }
-      current.parts.push(item.str);
-      current.edge = current.rtl ? x : x + item.width;
-      current.height = Math.max(current.height, height);
+  // A new line starts when the baseline moves, or when the text jumps to another
+  // column. The file's own end-of-line marks are not used: they also appear in
+  // the middle of a word wherever its formatting changes.
+  const lines: Line[] = [];
+  let rtl = false;
+  for (const piece of pieces) {
+    const last = lines.at(-1);
+    const sameBaseline =
+      last && Math.abs(last.y - piece.y) <= Math.max(last.height, piece.height) * 0.4;
+    if (/\p{Script=Hebrew}|\p{Script=Arabic}/u.test(piece.text)) rtl = true;
+    const gap = last ? (rtl ? last.left - piece.right : piece.left - last.right) : 0;
+    if (last && sameBaseline && gap > -piece.height && gap < piece.height * 4) {
+      lines[lines.length - 1] = joinPieces(last, piece, rtl);
+    } else {
+      lines.push(piece);
+      rtl = /\p{Script=Hebrew}|\p{Script=Arabic}/u.test(piece.text);
     }
-    if (item.hasEOL) flush();
   }
-  flush();
+  for (const line of lines) line.text = cleanText(line.text);
   if (lines.length === 0) return "";
 
   const heights = lines
@@ -139,9 +150,12 @@ function linesToText(items: TextItem[], pageNumber: number) {
   const output: string[] = [];
   let previous: Line | null = null;
   for (const line of lines) {
-    if (line.text === String(pageNumber)) continue; // The printed page number.
+    if (!line.text || line.text === String(pageNumber)) continue; // Skips the printed page number.
     const isHeading =
-      line.height >= bodyHeight * 1.15 && line.text.length <= 90 && /\p{L}{2}/u.test(line.text);
+      line.height >= bodyHeight * 1.15 &&
+      line.text.length <= 90 &&
+      /\p{L}{2}/u.test(line.text) &&
+      !/[.,;]$/.test(line.text);
     if (previous && Math.abs(previous.y - line.y) > line.height * 2.2) output.push("");
     output.push(isHeading ? `# ${line.text}` : line.text);
     previous = line;
