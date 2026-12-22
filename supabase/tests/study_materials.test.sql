@@ -4,6 +4,9 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select no_plan();
 
+-- Leftovers of the browser tests would be counted. The rollback at the end brings them back.
+delete from auth.users;
+
 insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-00000000000a', 'noa@test.local'),
   ('00000000-0000-4000-8000-00000000000b', 'dan@test.local');
