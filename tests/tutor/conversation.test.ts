@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { toBlocks } from "@/features/tutor/rich-text";
 import { buildPrompt, openQuestion } from "@/server/tutor/prompt";
-import { whatToSearch, type StoredMessage } from "@/server/tutor/reply";
+import { asksForExercise, whatToSearch, type StoredMessage } from "@/server/tutor/reply";
 import { searchWords } from "@/server/tutor/search";
 import { closestLines } from "@/server/tutor/sources";
 import type { TutorPartKind } from "@/types/domain";
@@ -56,10 +56,26 @@ describe("what is searched", () => {
   });
 });
 
+describe("asksForExercise", () => {
+  it("recognises a request to be tested, and not a question about tests", () => {
+    for (const message of ["תבחן אותי על שלטון החוק", "אפשר לתרגל?", "תני לי שאלה"]) {
+      expect(asksForExercise(message, null)).toBe(true);
+    }
+    for (const message of ["מה חשוב לבגרות?", "מהי בחינת חוקתיות?", "מה זה בחירות?"]) {
+      expect(asksForExercise(message, null)).toBe(false);
+    }
+  });
+});
+
 describe("hints", () => {
   const asked = [student("תבחן אותי."), tutor(["question", "איזה עיקרון?"])];
   const hinted = [...asked, student("לא יודע"), tutor(["hint", "רמז"], ["question", "ועכשיו?"])];
-  const base = { material: { concepts: [], passages: [] }, action: null, isFirst: false };
+  const base = {
+    material: { concepts: [], passages: [] },
+    action: null,
+    isFirst: false,
+    isExercise: true,
+  };
 
   it("counts hints for the open question, and forgets it after the answer", () => {
     expect(openQuestion(asked)).toEqual({ question: "איזה עיקרון?", hints: 0 });
@@ -69,7 +85,7 @@ describe("hints", () => {
 
   it("asks for a hint first, and for the answer after two hints", () => {
     const first = buildPrompt({ ...base, history: asked, message: "לא יודע" });
-    expect(first).toContain("give a hint");
+    expect(first).toContain("must not appear");
     const twice = [...hinted, student("עדיין לא"), tutor(["hint", "עוד רמז"])];
     expect(buildPrompt({ ...base, history: twice, message: "לא" })).toContain("full answer");
   });

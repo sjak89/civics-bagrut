@@ -60,9 +60,11 @@ export async function* answerMessage({
   );
 
   const past = [...history.map((item) => item.text), message].join("\n");
-  const reader = new AnswerReader(items, past);
+  const isExercise =
+    asksForExercise(message, action) || (!action && openQuestion(history) !== null);
+  const reader = new AnswerReader(items, past, isExercise);
   const isFirst = history.length === 0;
-  const text = buildPrompt({ material, history, message, action, isFirst });
+  const text = buildPrompt({ material, history, message, action, isFirst, isExercise });
 
   let stopped = false;
   try {
@@ -142,6 +144,14 @@ function sentencesCiting(parts: TutorPart[], number: number) {
     .flatMap((part) => part.text.split("\n"))
     .filter((line) => line.includes(`[${number}]`))
     .join(" ");
+}
+
+const EXERCISE_WORDS =
+  /(?<!\p{L})(?:ת?בחן|ת?בחני|ת?בחנו|ת?תרגל|ת?תרגלי|ת?תרגלו|לתרגל|תרגול|להיבחן|מבחן|שאל אותי|שאלי אותי|שאלו אותי|תשאל אותי|תשאלי אותי|שאלת תרגול|שאלה לתרגול|שאלות לתרגול|תן לי שאלה|תני לי שאלה)(?!\p{L})/u;
+
+/** Whether the student wants to be tested, with the button or in their own words. */
+export function asksForExercise(message: string, action: TutorAction | null) {
+  return action === "quiz" || (!action && EXERCISE_WORDS.test(message));
 }
 
 /** With fewer words of its own, a message such as "ולמה?" is about what came before it. */

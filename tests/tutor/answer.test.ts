@@ -13,8 +13,8 @@ const items: MaterialItem[] = [
 ];
 
 /** Sends the text in small pieces, the way a model does. */
-function read(text: string, conversation = "", size = 7) {
-  const reader = new AnswerReader(items, conversation);
+function read(text: string, conversation = "", size = 7, isExercise = true) {
+  const reader = new AnswerReader(items, conversation, isExercise);
   const events = [];
   for (let i = 0; i < text.length; i += size) events.push(...reader.read(text.slice(i, i + size)));
   events.push(...reader.end());
@@ -81,6 +81,35 @@ describe("AnswerReader", () => {
   it("shows nothing after a question, so the answer is not given away", () => {
     const { parts } = read("@שאלה\nאיזה עיקרון מתואר כאן?\n@תוספת\nהתשובה היא שלטון החוק.");
     expect(parts).toEqual([{ kind: "question", text: "איזה עיקרון מתואר כאן?" }]);
+  });
+
+  it("takes a title that came without its mark, and keeps a real remark", () => {
+    const { reader, parts } = read("@שיחה\nשלטון החוק בדמוקרטיה\n@תוספת\nזה הסבר.");
+    expect(reader.title).toBe("שלטון החוק בדמוקרטיה");
+    expect(parts).toEqual([{ kind: "extra", text: "זה הסבר." }]);
+    expect(read("@שיחה\nאפשר לשאול על כל נושא.").parts).toHaveLength(1);
+  });
+
+  it("may say that a page the student asked for was not found", () => {
+    const { parts } = read("@חסר\nלא מצאתי את עמוד 200.", "מה כתוב בעמוד 200?");
+    expect(parts[0].text).toContain("200");
+  });
+
+  it("keeps the source of a question without showing it", () => {
+    const { reader, parts } = read("@שאלה\nכמה חברים נבחרים לכנסת בבחירות [2]?");
+    expect(parts[0].text).toBe("כמה חברים נבחרים לכנסת בבחירות?");
+    expect(reader.cited).toHaveLength(1);
+  });
+
+  it("leaves out a question that nobody asked for, except after a hint", () => {
+    const answer = "@חומר\nהכנסת מונה 120 חברים [2].\n@שאלה\nמה עוד?\n@תוספת\nוגם זה.";
+    expect(read(answer, "", 7, false).parts.map((part) => part.kind)).toEqual(["source"]);
+    expect(read("@רמז\nחשבו על החוק.\n@שאלה\nומה עכשיו?", "", 7, false).parts).toHaveLength(2);
+  });
+
+  it("drops Hebrew words with foreign letters even when the material has such a letter", () => {
+    const { parts } = read("@שיחה\nזה נוגע לל\u0628בת העניין. קדימה!", "מילה \u0628 זרה");
+    expect(parts[0].text).toBe("קדימה!");
   });
 
   it("accepts numbers that the student wrote, and drops words with foreign letters", () => {

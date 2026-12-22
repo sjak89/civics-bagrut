@@ -38,8 +38,12 @@ const PASSAGES = 4;
 /** What a quiz without a topic is about. */
 const SURPRISE_CONCEPTS = 2;
 
-/** Below both, a chunk is only the best of a bad lot, and would mislead the model. */
-const MIN_SIMILARITY = 0.5;
+/**
+ * Below this, a chunk is only the best of a bad lot, and would mislead the model. Measured on a
+ * civics booklet: questions about pizza or physics reach 0.60, and real matches start at 0.63.
+ */
+const MIN_SIMILARITY = 0.62;
+/** The same for a chunk or a question without an embedding. */
 const MIN_WORD_SCORE = 0.6;
 
 const PREFIXES = /^(?:[ושהבלכמ]{1,2})(?=\p{L}{3})/u;
@@ -143,8 +147,11 @@ export async function search(supabase: StudentClient, question: string, signal?:
       p_passages: PASSAGES,
     }),
   );
-  return rows.filter(
-    (row) => (row.similarity ?? 0) >= MIN_SIMILARITY || row.word_score >= MIN_WORD_SCORE,
+  return rows.filter((row) =>
+    // The generated types do not know that it can be null.
+    (row.similarity as number | null) === null
+      ? row.word_score >= MIN_WORD_SCORE
+      : row.similarity >= MIN_SIMILARITY,
   );
 }
 

@@ -356,7 +356,7 @@ function Message({ message }: { message: TutorMessage }) {
     <div>
       <span className="sr-only">המורה: </span>
       <TutorAnswer parts={message.parts} sources={message.sources} />
-      <SourceList sources={message.sources} className="mt-2" />
+      <SourceList sources={shownSources(message)} className="mt-2" />
       {message.stopped && <Badge className="mt-2">התשובה נעצרה באמצע</Badge>}
     </div>
   );
@@ -400,4 +400,9 @@ function LoadingMessages() {
       </div>
     </div>
   );
+}
+
+/** What a question or a hint rests on is not listed: it would give the answer away. */
+function shownSources({ parts, sources }: TutorMessage) {
+  return sources.filter(({ number }) => parts.some((part) => part.text.includes(`[${number}]`)));
 }

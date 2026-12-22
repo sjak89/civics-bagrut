@@ -29,6 +29,7 @@ const PAGE_MENTION = /(?:^|[\s(])[בלמ]?(?:עמוד(?:ים)?|עמ['׳]|שקף)
 const QUOTATION = /["“״]([^"“”״\n]{12,}?)["”״](?![א-ת])/g;
 const MIN_QUOTE_COVERAGE = 0.8;
 const MAX_TALK_LETTERS = 180;
+const MAX_TITLE_LETTERS = 45;
 
 export type AnswerEvent =
   | { type: "part"; kind: TutorPartKind }
@@ -55,21 +56,26 @@ export class AnswerReader {
   private lineStart = true;
   /** Whether the current part already has text. */
   private opened = false;
+  /** Whether the question that ends an answer was reached. */
+  private isOver = false;
   private readonly known: Set<string>;
   private readonly wording: string;
-  private readonly foreignAllowed: boolean;
 
   constructor(
     private readonly items: MaterialItem[],
     /** What was already said in the conversation. Numbers and words from there are fine too. */
     conversation: string,
+    /**
+     * Whether the student is being tested. Otherwise only a hint may end with a question: one
+     * that nobody asked for would turn the next message into an answer to it.
+     */
+    private readonly isExercise = false,
   ) {
     this.wording = [
       ...items.flatMap((item) => [item.text, ...item.quotes]),
       conversation.replace(CITATION, ""),
     ].join("\n");
     this.known = new Set(numbersIn(this.wording));
-    this.foreignAllowed = FOREIGN_LETTER.test(this.wording);
   }
 
   read(words: string): AnswerEvent[] {
@@ -148,7 +154,11 @@ export class AnswerReader {
     }
     // After a question comes the student's turn: whatever follows would give the answer away.
     const kind = this.kind ?? "talk";
-    if (kind !== "question" && this.parts.some((part) => part.kind === "question")) return events;
+    if (kind !== "question" && this.isOver) return events;
+    if (kind === "question") {
+      this.isOver ||= this.parts.length > 0 || this.isExercise;
+      if (!this.isExercise && !this.parts.some((part) => part.kind === "hint")) return events;
+    }
 
     if (!text.trim()) {
       const last = this.parts.at(-1);
@@ -157,6 +167,16 @@ export class AnswerReader {
         events.push({ type: "text", text: "\n" });
       }
       return events;
+    }
+
+    if (kind === "talk" && this.title === null && this.parts.length === 0 && endsLine) {
+      // The lighter models sometimes write the title without its mark, as the first remark.
+      const line = cleanText(text).replace(/[*[\]"]/g, "");
+      if (!/[.!?:,]/.test(line) && countLetters(line) <= MAX_TITLE_LETTERS) {
+        this.title = line;
+        this.kind = null;
+        return events;
+      }
     }
 
     const checked = this.check(text, kind, events);
@@ -182,8 +202,9 @@ export class AnswerReader {
   }
 
   private check(raw: string, kind: TutorPartKind, events: AnswerEvent[]): string | null {
-    if (!this.foreignAllowed && FOREIGN_LETTER.test(raw)) return null;
-    if (PAGE_MENTION.test(raw)) return null;
+    if (!this.isReadable(raw)) return null;
+    // "I did not find page 200" is fine: the student asked for it.
+    if (kind !== "missing" && PAGE_MENTION.test(raw)) return null;
     const words = raw.replace(CITATION, "").replace(LIST_MARK, "");
     // Counting words such as "3 תנאים" are part of explaining. Bigger numbers are facts.
     const free = kind === "source" ? 4 : 10;
@@ -206,10 +227,21 @@ export class AnswerReader {
         if (countLetters(words) >= 25 && !sharesWords(words, source)) continue;
         shown.add(this.numberOf(item, events));
       }
+      // Opening the source of a question or a hint would show the answer. It is still kept with
+      // the message, so that the next one is about the same material.
+      if (kind === "question" || kind === "hint") return "";
       return [...shown].map((number) => ` [${number}]`).join("");
     });
     // Nothing but a citation, for example on a line of its own.
     return text.replace(/\[\d+\]/g, "").trim() ? text : null;
+  }
+
+  /** The lighter models sometimes write Arabic letters inside Hebrew words. */
+  private isReadable(text: string) {
+    return text
+      .split(/[^\p{L}\p{M}]+/u)
+      .filter((word) => FOREIGN_LETTER.test(word))
+      .every((word) => !/\p{Script=Hebrew}/u.test(word) && this.wording.includes(word));
   }
 
   private numberOf(item: MaterialItem, events: AnswerEvent[]) {
