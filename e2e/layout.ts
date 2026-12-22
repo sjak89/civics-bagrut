@@ -33,9 +33,10 @@ export async function expectFits(page: Page) {
       ]
         .filter((element) => {
           const box = element.getBoundingClientRect();
+          // A target of 40px measures 39.99 when it starts at a fraction of a pixel.
           return (
             box.width > 1 &&
-            (box.height < 40 || box.width < 24) &&
+            (box.height < 39.5 || box.width < 24) &&
             element.getAttribute("role") !== "switch"
           );
         })

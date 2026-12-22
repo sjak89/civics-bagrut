@@ -238,8 +238,8 @@ function practiceQuestions(text) {
         passage,
         question: `הציגו את המושג ${name}, והביאו דוגמה. ${unique()}`,
         criteria: [
-          { text: "הצגת המושג", kind: "knowledge", points: 60 },
-          { text: "קישור לדוגמה", kind: "application", points: 40 },
+          { text: "הצגת המושג", kind: "knowledge", points: 60, in_model_answer: statement },
+          { text: "קישור לדוגמה", kind: "application", points: 40, in_model_answer: statement },
         ],
         model_answer: statement,
         sources,

@@ -49,6 +49,9 @@ const LISTS = {
             text: z.string(),
             kind: z.enum(["knowledge", "application"]),
             points: z.number().int(),
+            in_model_answer: z
+              .string()
+              .describe("The sentence of the model answer that earns all of these points."),
           }),
         ),
         model_answer: z.string(),
@@ -107,7 +110,7 @@ What an order may ask for:
 
 multiple_choice: 4 different options and exactly one correct option. The wrong options are close concepts or common mistakes, similar in length and style to the correct one, and clearly wrong for someone who knows the material. Never "כל התשובות נכונות" or "אף תשובה אינה נכונה", and never refer to an option by its letter or place, because the options are shuffled. explanation: why the correct option is right, and what makes the closest wrong one wrong.
 
-open: exam language with instructions such as "ציינו", "הציגו", "הסבירו", "השוו". criteria: 2 to 5 separate things that a full answer contains, each worth points. Say in each one what exactly has to appear, so that two teachers would give the same points. kind is application for connecting the concept to the case, and knowledge otherwise. A usual split for a case: naming the concept 30, presenting it 30, a fitting detail from the case 20, explaining the connection 20. Presenting a concept means saying what it is without using its own name. When an order lists fixed parts, write one criterion for each part, in the same order. model_answer: a full answer that meets every criterion: first presents the concept, then connects it to the case.
+open: exam language with instructions such as "ציינו", "הציגו", "הסבירו", "השוו". criteria: 2 to 5 separate things that a full answer contains, each worth points. Say in each one what exactly has to appear, so that two teachers would give the same points. kind is application for connecting the concept to the case, and knowledge otherwise. A usual split for a case: naming the concept 30, presenting it 30, a fitting detail from the case 20, explaining the connection 20. Presenting a concept means saying what it is without using its own name. When an order lists fixed parts, write one criterion for each part, in the same order. model_answer: a full answer that would get all of the points: first presents the concept, then connects it to the case. in_model_answer: copy the sentence of model_answer that meets the criterion completely, with every detail that the criterion asks for. A criterion never asks for something that the model answer does not say.
 
 fill_blank: one true sentence in which the key term is replaced by ${BLANK}, exactly once. answer: the missing 1 to 4 words, exactly as they appear in the statements. The rest of the sentence leads to only one correct answer and does not contain it. other_answers: other correct ways to write the same term, or an empty list.
 
@@ -348,9 +351,9 @@ function checkQuestions(
     const index = accept("open", item.number, prompt);
     if (index === null) continue;
     const text = passageOf(index, item.passage);
-    const modelAnswer = cleanText(item.model_answer);
+    const modelAnswer = completeAnswer(item.model_answer, item.criteria);
     const criteria = toCriteria(specs[index], item.criteria);
-    const items = support(item.sources, modelAnswer);
+    const items = support(item.sources, modelAnswer ?? "");
     const known = `${everything} ${text ?? ""} ${prompt}`;
     const words = `${modelAnswer} ${criteria?.map((criterion) => criterion.text).join(" ")}`;
     if (!criteria || !items || !modelAnswer || lacksPassage(index, text, prompt, item.passage))
@@ -413,6 +416,21 @@ function checkQuestions(
     );
   }
   return results.sort((a, b) => a.spec - b.spec);
+}
+
+/**
+ * The model answer with whatever it needs for every criterion, or null when a criterion has no
+ * answer. A student who learns it by heart must be able to get all of the points.
+ */
+function completeAnswer(written: string, criteria: { in_model_answer: string }[]) {
+  let answer = cleanText(written);
+  for (const criterion of criteria) {
+    const part = cleanText(criterion.in_model_answer);
+    if (countLetters(part) < 2) return null;
+    if (quoteCoverage(part, answer) >= 0.75) continue;
+    answer += `${/[.!?]$/.test(answer) ? "" : "."} ${part}`;
+  }
+  return answer;
 }
 
 /** Null when the rubric is unusable. The points always add up to what the spec asks for. */
