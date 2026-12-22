@@ -84,6 +84,12 @@ describe("generateQuestions", () => {
     }
   });
 
+  it("leaves out a question whose case may not be shown", async () => {
+    const raw = { multiple_choice: [{ ...choice, passage: "דנה ויוסי התווכחו על הבחירות." }] };
+    expect((await generate([{ ...MC, withPassage: false }], raw)).questions).toEqual([]);
+    expect((await generate([MC], raw)).questions[0].passage).toContain("דנה ויוסי");
+  });
+
   it("does not send the student to material that is not on the screen", async () => {
     const question = "ציינו מהו פלורליזם על פי חומר העזר.";
     const { questions } = await generate([MC], { multiple_choice: [{ ...choice, question }] });
