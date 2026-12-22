@@ -91,7 +91,8 @@ export async function planLessons(
     const chapterList = [...course];
     const lessonList = chapterList.flatMap((chapter) => chapter.lessons);
     const { placements } = await ask({
-      task: "lesson",
+      // The lighter models do this well, and the others have only 20 requests a day.
+      task: "merge",
       name: "lesson_plan",
       instructions: RULES,
       text: `Course:\n${describeCourse(chapterList, lessonList)}\n\nConcepts:\n${batch

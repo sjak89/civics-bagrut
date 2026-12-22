@@ -105,7 +105,9 @@ describe("assembling a lesson", () => {
   it("lets an invented example have numbers, and marks it as written by AI", () => {
     const lesson = assembleLesson(source, statements, [explanation], {
       ...aids,
-      examples: [{ title: "קנס", text: "נהג קיבל קנס של 250 שקלים.", sources: [] }],
+      examples: [
+        { title: "קנס", text: "נהג קיבל קנס של 250 שקלים.", invented: true, sources: [1] },
+      ],
       mistakes: [{ mistake: "טעות", correction: "החוק נחקק בשנת 1999.", sources: [] }],
     });
     expect(lesson.examples).toMatchObject([{ factIds: [] }]);
@@ -157,12 +159,83 @@ describe("assembling a lesson", () => {
   });
 });
 
+const answers = {
+  lesson_explanation: explanation,
+  lesson_study_aids: aids,
+  lesson_review: { corrections: [] as { wrong: string; right: string }[] },
+};
+
 describe("writing a lesson", () => {
+  const options = {
+    source,
+    sourceKey: "a",
+    draft: null,
+    save: async () => {},
+    canStart: () => true,
+  };
+
+  it("asks once more for statements that the explanation skipped", async () => {
+    const extra = ["א", "ב", "ג"].map((name) => ({
+      text: `${name} הוא מושג שהתשובה הראשונה דילגה עליו.`,
+      quotes: [],
+      factIds: [name],
+    }));
+    const requests: string[] = [];
+    const ask = (async (request) => {
+      if (request.name === "lesson_explanation") requests.push(request.text);
+      return answers[request.name as keyof typeof answers];
+    }) as AskAi;
+    const [concept] = source.concepts;
+    await writeLesson({
+      ...options,
+      source: {
+        ...source,
+        concepts: [{ ...concept, statements: [...statements, ...extra] }],
+      },
+      ask,
+    });
+    expect(requests).toHaveLength(2);
+    expect(requests[1].match(/^\d+\. /gm)).toEqual(["2. ", "3. ", "4. ", "5. "]);
+  });
+
+  it("does not accept Arabic letters inside Hebrew words", async () => {
+    let accepts: boolean | null = null;
+    const ask = (async (request) => {
+      if (request.name === "lesson_explanation") {
+        const wrong = { ...explanation, intro: "גם ללא ידيעתו של השר." };
+        accepts = request.schema.safeParse(wrong).success;
+        expect(request.schema.safeParse(explanation).success).toBe(true);
+      }
+      return answers[request.name as keyof typeof answers];
+    }) as AskAi;
+    await writeLesson({ ...options, ask });
+    expect(accepts).toBe(false);
+  });
+
+  it("applies corrections, and checks the corrected text against the sources", async () => {
+    const ask = (async (request) => {
+      if (request.name === "lesson_review") {
+        return {
+          corrections: [
+            { wrong: "החוק מחייב את כולם", right: "החוק מחייב את כל האזרחים" },
+            { wrong: "העיקרון שלפיו", right: "העיקרון משנת 1999 שלפיו" },
+          ],
+        };
+      }
+      return answers[request.name as keyof typeof answers];
+    }) as AskAi;
+    const lesson = await writeLesson({ ...options, ask });
+    expect(lesson!.intro!.text).toBe("השיעור מסביר מדוע החוק מחייב את כל האזרחים.");
+    // The wrong year was dropped with its paragraph, and the original statement took its place.
+    expect(blocksOf(lesson!).map((block) => block.text)).toContain(definition);
+    expect(JSON.stringify(lesson)).not.toContain("1999");
+  });
+
   it("continues from the saved part, and starts over when the material changed", async () => {
     const asked: string[] = [];
     const ask = (async (request) => {
       asked.push(request.name);
-      return request.name === "lesson_explanation" ? explanation : aids;
+      return answers[request.name as keyof typeof answers];
     }) as AskAi;
     let saved: LessonDraft | null = null;
     const save = async (draft: LessonDraft) => {
@@ -174,11 +247,11 @@ describe("writing a lesson", () => {
     expect(stopped).toBeNull();
     const lesson = await writeLesson({ ...options, draft: saved, canStart: () => true });
     expect(lesson).not.toBeNull();
-    expect(asked).toEqual(["lesson_explanation", "lesson_study_aids"]);
+    expect(asked).toEqual(["lesson_explanation", "lesson_study_aids", "lesson_review"]);
 
     asked.length = 0;
     await writeLesson({ ...options, sourceKey: "b", draft: saved, canStart: () => true });
-    expect(asked).toEqual(["lesson_explanation", "lesson_study_aids"]);
+    expect(asked).toEqual(["lesson_explanation", "lesson_study_aids", "lesson_review"]);
   });
 
   it("splits a long lesson and sends every statement once", async () => {
@@ -196,9 +269,14 @@ describe("writing a lesson", () => {
       })),
     };
     const sent: string[] = [];
+    const everything = Array.from({ length: 180 }, (_, index) => index + 1);
     const ask = (async (request) => {
-      if (request.name === "lesson_explanation") sent.push(request.text);
-      return request.name === "lesson_explanation" ? explanation : aids;
+      if (request.name === "lesson_explanation") {
+        sent.push(request.text);
+        const paragraphs = [{ text: definition, sources: everything }];
+        return { ...explanation, sections: [{ title: "א", paragraphs }] };
+      }
+      return answers[request.name as keyof typeof answers];
     }) as AskAi;
     await writeLesson({
       source: long,
@@ -285,7 +363,10 @@ describe("answering a question", () => {
   it("does not show an answer with a number that is not in the material", async () => {
     const answer = { answer: "החוק נחקק בשנת 1984.", sources: [1], in_material: true };
     await expect(answerQuestion(input, ask(answer))).rejects.toThrow("מספר");
-    await expect(answerQuestion({ ...input, kind: "example" }, ask(answer))).resolves.toBeTruthy();
+    // An example may be invented, so it has no source.
+    await expect(answerQuestion({ ...input, kind: "example" }, ask(answer))).resolves.toMatchObject(
+      { factIds: [] },
+    );
   });
 });
 

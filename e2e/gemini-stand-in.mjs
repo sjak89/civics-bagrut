@@ -109,7 +109,7 @@ const answers = {
     const [first] = statementsIn(text);
     return {
       simple: [first],
-      examples: [{ title: "דוגמה", text: "דוגמה של שרת הבדיקות.", sources: [] }],
+      examples: [{ title: "דוגמה", text: "דוגמה של שרת הבדיקות.", invented: true, sources: [] }],
       connections: [{ concept: "פלורליזם", text: "קשר של שרת הבדיקות.", sources: [] }],
       mistakes: [{ mistake: "טעות לדוגמה", correction: "תיקון לדוגמה.", sources: [] }],
       distinctions: [
@@ -135,6 +135,7 @@ const answers = {
       gaps: ["פער בשיעור של שרת הבדיקות."],
     };
   },
+  corrections: () => ({ corrections: [] }),
   in_material: (text) => ({
     answer: text.includes("<question>") ? "תשובה לשאלה." : statementsIn(text)[0].text,
     sources: [1],
