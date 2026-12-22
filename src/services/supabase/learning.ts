@@ -5,7 +5,7 @@ import { cache } from "react";
 import { routes } from "@/config/navigation";
 import { requireSession } from "@/lib/auth/session";
 import { countLabel, formatDuration } from "@/lib/format";
-import { chapterProgress, nextLessonOf } from "@/lib/progress";
+import { chapterProgress } from "@/lib/progress";
 import {
   activityGrid,
   addDays,
@@ -17,7 +17,14 @@ import {
   type DayRecord,
 } from "@/lib/study-days";
 import { unwrap } from "@/lib/supabase/result";
-import type { AppNotification, Chapter, ChapterIcon, WeakTopic } from "@/types/domain";
+import type {
+  AppNotification,
+  Chapter,
+  ChapterIcon,
+  Lesson,
+  LessonState,
+  WeakTopic,
+} from "@/types/domain";
 
 import type { LearningService } from "../contracts";
 
@@ -25,22 +32,23 @@ const GRADE_WEEKS = 8;
 const WEAK_BELOW = 85;
 
 /** The curriculum with this student's progress in it. Loaded once per request. */
-const loadCourse = cache(async () => {
+export const loadCourse = cache(async () => {
   const { supabase, userId } = await requireSession();
-  const [chapterRows, progressRows, masteryRows] = await Promise.all([
+  const [chapterRows, progressRows, masteryRows, sourceRows, contentRows] = await Promise.all([
     supabase
       .from("curriculum_chapters")
       .select(
-        "id, icon, title, description, lessons (id, title, estimated_minutes, position, is_published)",
+        "id, owner_id, icon, title, description, lessons (id, owner_id, title, estimated_minutes, position, is_published)",
       )
       .eq("is_published", true)
       .order("owner_id", { nullsFirst: true })
       .order("position")
+      .order("owner_id", { referencedTable: "lessons", nullsFirst: true })
       .order("position", { referencedTable: "lessons" })
       .then(unwrap),
     supabase
       .from("learning_progress")
-      .select("lesson_id, status")
+      .select("lesson_id, status, last_position, check_score")
       .eq("user_id", userId)
       .order("updated_at", { ascending: false })
       .then(unwrap),
@@ -49,30 +57,66 @@ const loadCourse = cache(async () => {
       .select("chapter_id, mastery")
       .eq("user_id", userId)
       .then(unwrap),
+    supabase
+      .from("lesson_sources")
+      .select("lesson_id, concept_count")
+      .eq("user_id", userId)
+      .then(unwrap),
+    supabase
+      .from("lesson_contents")
+      .select("lesson_id, status, minutes:content->minutes")
+      .eq("user_id", userId)
+      .then(unwrap),
   ]);
 
-  const completed = new Set(
-    progressRows.filter((row) => row.status === "completed").map((row) => row.lesson_id),
-  );
+  const progress = new Map(progressRows.map((row) => [row.lesson_id, row]));
+  const concepts = new Map(sourceRows.map((row) => [row.lesson_id, row.concept_count ?? 0]));
+  const contents = new Map(contentRows.map((row) => [row.lesson_id, row]));
   const mastery = new Map(masteryRows.map((row) => [row.chapter_id, row.mastery]));
-  const chapters: Chapter[] = chapterRows.map((row, index) => ({
-    id: row.id,
-    order: index + 1,
-    icon: row.icon as ChapterIcon,
-    title: row.title,
-    description: row.description,
-    mastery: mastery.get(row.id) ?? null,
-    lessons: row.lessons
-      .filter((lesson) => lesson.is_published)
-      .map((lesson) => ({
-        id: lesson.id,
-        title: lesson.title,
-        minutes: lesson.estimated_minutes,
-        completed: completed.has(lesson.id),
-      })),
-  }));
+
+  const toLesson = (row: (typeof chapterRows)[number]["lessons"][number]): Lesson => {
+    const done = progress.get(row.id);
+    const content = contents.get(row.id);
+    const conceptCount = concepts.get(row.id) ?? 0;
+    // Written by the app itself, once the lesson has a text.
+    const minutes = content?.minutes as number | null | undefined;
+    return {
+      id: row.id,
+      title: row.title,
+      minutes: minutes ?? row.estimated_minutes,
+      completed: done?.status === "completed",
+      state: lessonState(conceptCount, content?.status, minutes != null),
+      conceptCount,
+      position: done?.last_position ?? 0,
+      checkScore: done?.check_score ?? null,
+    };
+  };
+  const chapters = chapterRows
+    .map((row) => ({
+      id: row.id,
+      icon: row.icon as ChapterIcon,
+      title: row.title,
+      description: row.description,
+      isOwn: row.owner_id !== null,
+      mastery: mastery.get(row.id) ?? null,
+      lessons: row.lessons
+        .filter((lesson) => lesson.is_published)
+        // A private lesson exists only because of the student's files. When they are deleted,
+        // nothing is left to teach in it.
+        .filter((lesson) => lesson.owner_id === null || concepts.has(lesson.id))
+        .map(toLesson),
+    }))
+    .filter((chapter) => !chapter.isOwn || chapter.lessons.length > 0)
+    .map((chapter, index): Chapter => ({ ...chapter, order: index + 1 }));
   return { chapters, lastLessonId: progressRows[0]?.lesson_id ?? null };
 });
+
+function lessonState(concepts: number, status: string | undefined, hasText: boolean): LessonState {
+  if (hasText) return "ready";
+  if (concepts === 0) return "no-material";
+  if (status === "waiting" || status === "writing") return "writing";
+  return status === "failed" ? "failed" : "unwritten";
+}
 
 const loadDays = cache(async () => {
   const { supabase, userId } = await requireSession();
@@ -91,16 +135,23 @@ const loadDays = cache(async () => {
   return { days, today };
 });
 
-/** Continues the chapter the student touched last, then the first unfinished one. */
+/**
+ * Continues the lesson the student touched last, then its chapter, then the first unfinished
+ * chapter. Lessons that the student has material for come first.
+ */
 async function nextLesson() {
   const { chapters, lastLessonId } = await loadCourse();
-  const open = chapters.filter((chapter) => chapter.lessons.some((lesson) => !lesson.completed));
-  const chapter =
-    open.find((item) => item.lessons.some((lesson) => lesson.id === lastLessonId)) ??
-    open[0] ??
-    chapters.find((item) => item.lessons.length > 0);
-  if (!chapter) return null;
-  return { chapterId: chapter.id, chapterTitle: chapter.title, lesson: nextLessonOf(chapter) };
+  const all = chapters.flatMap((chapter) => chapter.lessons.map((lesson) => ({ chapter, lesson })));
+  const open = all.filter(({ lesson }) => !lesson.completed);
+  const taught = open.filter(({ lesson }) => lesson.state !== "no-material");
+  const candidates = taught.length > 0 ? taught : open.length > 0 ? open : all;
+  const last = all.find(({ lesson }) => lesson.id === lastLessonId);
+  const next =
+    candidates.find((item) => item.lesson.id === lastLessonId) ??
+    candidates.find((item) => item.chapter === last?.chapter) ??
+    candidates[0];
+  if (!next) return null;
+  return { chapterId: next.chapter.id, chapterTitle: next.chapter.title, lesson: next.lesson };
 }
 
 async function weakTopics(): Promise<WeakTopic[]> {
@@ -151,7 +202,7 @@ export const learningService: LearningService = {
         kind: "lesson",
         title: next.lesson.title,
         minutes: next.lesson.minutes,
-        href: routes.chapter(next.chapterId),
+        href: routes.lesson(next.chapterId, next.lesson.id),
       },
       {
         id: "practice",
@@ -204,7 +255,7 @@ export const learningService: LearningService = {
         id: "next-lesson",
         title: "השיעור הבא מחכה",
         body: `״${next.lesson.title}״, ${formatDuration(next.lesson.minutes)}`,
-        href: routes.chapter(next.chapterId),
+        href: routes.lesson(next.chapterId, next.lesson.id),
       });
     }
     if (weakest) {

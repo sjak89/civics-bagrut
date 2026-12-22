@@ -28,6 +28,9 @@ export const routes = {
   dashboard: "/",
   learn: "/learn",
   chapter: (id: string) => `/learn/${id}`,
+  lesson: (chapterId: string, lessonId: string, blockId?: string) =>
+    `/learn/${chapterId}/${lessonId}${blockId ? `#${blockId}` : ""}`,
+  savedPlaces: "/learn/saved",
   practice: "/practice",
   practiceMode: (mode: string) => `/practice/${mode}`,
   tutor: "/tutor",

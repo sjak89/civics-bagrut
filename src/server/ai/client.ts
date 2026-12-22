@@ -8,7 +8,7 @@ import type { z } from "zod";
 import { IngestionError } from "@/server/ingestion/types";
 
 /** What a request is for. Each task can run on its own model, set by environment variables. */
-export type AiTask = "vision" | "analysis" | "merge";
+export type AiTask = "vision" | "analysis" | "merge" | "lesson" | "tutor";
 
 const DEFAULT_MODEL = "gpt-6-luna";
 
@@ -17,6 +17,8 @@ function modelFor(task: AiTask) {
     vision: process.env.OPENAI_VISION_MODEL,
     analysis: process.env.OPENAI_ANALYSIS_MODEL,
     merge: process.env.OPENAI_MERGE_MODEL,
+    lesson: undefined,
+    tutor: undefined,
   };
   return models[task] || DEFAULT_MODEL;
 }
@@ -25,6 +27,8 @@ const EFFORT: Record<AiTask, ReasoningEffort> = {
   vision: "low",
   analysis: "low",
   merge: "medium",
+  lesson: "medium",
+  tutor: "low",
 };
 
 export interface AiRequest<T> {

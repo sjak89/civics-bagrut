@@ -797,8 +797,10 @@ export type Database = {
       };
       learning_progress: {
         Row: {
+          check_score: number | null;
           completed_at: string | null;
           created_at: string;
+          last_block: string | null;
           last_position: number;
           lesson_id: string;
           status: string;
@@ -807,8 +809,10 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          check_score?: number | null;
           completed_at?: string | null;
           created_at?: string;
+          last_block?: string | null;
           last_position?: number;
           lesson_id: string;
           status?: string;
@@ -816,8 +820,10 @@ export type Database = {
           user_id: string;
         };
         Update: {
+          check_score?: number | null;
           completed_at?: string | null;
           created_at?: string;
+          last_block?: string | null;
           last_position?: number;
           lesson_id?: string;
           status?: string;
@@ -834,6 +840,208 @@ export type Database = {
           },
           {
             foreignKeyName: "learning_progress_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      lesson_concepts: {
+        Row: {
+          concept_id: string;
+          lesson_id: string;
+          position: number;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          concept_id: string;
+          lesson_id: string;
+          position?: number;
+          user_id: string;
+        };
+        Update: {
+          concept_id?: string;
+          lesson_id?: string;
+          position?: number;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "lesson_concepts_concept_id_user_id_fkey";
+            columns: ["concept_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "knowledge_concepts";
+            referencedColumns: ["id", "user_id"];
+          },
+          {
+            foreignKeyName: "lesson_concepts_lesson_id_fkey";
+            columns: ["lesson_id"];
+            isOneToOne: false;
+            referencedRelation: "lessons";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      lesson_contents: {
+        Row: {
+          attempts: number;
+          content: Json | null;
+          created_at: string;
+          draft: Json | null;
+          last_error: string | null;
+          lease_id: string | null;
+          lease_until: string | null;
+          lesson_id: string;
+          next_attempt_at: string;
+          source_key: string | null;
+          status: string;
+          updated_at: string;
+          user_id: string;
+          written_at: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          attempts?: number;
+          content?: Json | null;
+          created_at?: string;
+          draft?: Json | null;
+          last_error?: string | null;
+          lease_id?: string | null;
+          lease_until?: string | null;
+          lesson_id: string;
+          next_attempt_at?: string;
+          source_key?: string | null;
+          status?: string;
+          updated_at?: string;
+          user_id: string;
+          written_at?: string | null;
+        };
+        Update: {
+          attempts?: number;
+          content?: Json | null;
+          created_at?: string;
+          draft?: Json | null;
+          last_error?: string | null;
+          lease_id?: string | null;
+          lease_until?: string | null;
+          lesson_id?: string;
+          next_attempt_at?: string;
+          source_key?: string | null;
+          status?: string;
+          updated_at?: string;
+          user_id?: string;
+          written_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "lesson_contents_lesson_id_fkey";
+            columns: ["lesson_id"];
+            isOneToOne: false;
+            referencedRelation: "lessons";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "lesson_contents_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      lesson_marks: {
+        Row: {
+          block_id: string;
+          created_at: string;
+          id: string;
+          kind: string;
+          lesson_id: string;
+          text: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          block_id: string;
+          created_at?: string;
+          id?: string;
+          kind: string;
+          lesson_id: string;
+          text: string;
+          user_id: string;
+        };
+        Update: {
+          block_id?: string;
+          created_at?: string;
+          id?: string;
+          kind?: string;
+          lesson_id?: string;
+          text?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "lesson_marks_lesson_id_fkey";
+            columns: ["lesson_id"];
+            isOneToOne: false;
+            referencedRelation: "lessons";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "lesson_marks_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      lesson_questions: {
+        Row: {
+          answer: string;
+          block_id: string;
+          created_at: string;
+          fact_ids: string[];
+          id: string;
+          kind: string;
+          lesson_id: string;
+          question: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          answer: string;
+          block_id: string;
+          created_at?: string;
+          fact_ids?: string[];
+          id?: string;
+          kind: string;
+          lesson_id: string;
+          question: string;
+          user_id: string;
+        };
+        Update: {
+          answer?: string;
+          block_id?: string;
+          created_at?: string;
+          fact_ids?: string[];
+          id?: string;
+          kind?: string;
+          lesson_id?: string;
+          question?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "lesson_questions_lesson_id_fkey";
+            columns: ["lesson_id"];
+            isOneToOne: false;
+            referencedRelation: "lessons";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "lesson_questions_user_id_fkey";
             columns: ["user_id"];
             isOneToOne: false;
             referencedRelation: "users";
@@ -1346,6 +1554,26 @@ export type Database = {
           },
         ];
       };
+      lesson_sources: {
+        Row: {
+          concept_count: number;
+          document_count: number;
+          is_changing: boolean | null;
+          lesson_id: string;
+          source_key: string | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: "lesson_concepts_lesson_id_fkey";
+            columns: ["lesson_id"];
+            isOneToOne: false;
+            referencedRelation: "lessons";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       weekly_grades: {
         Row: {
           answers: number;
@@ -1397,10 +1625,41 @@ export type Database = {
           isSetofReturn: true;
         };
       };
+      claim_lesson: {
+        Args: { p_lease_seconds: number };
+        Returns: {
+          attempts: number;
+          content: Json | null;
+          created_at: string;
+          draft: Json | null;
+          last_error: string | null;
+          lease_id: string | null;
+          lease_until: string | null;
+          lesson_id: string;
+          next_attempt_at: string;
+          source_key: string | null;
+          status: string;
+          updated_at: string;
+          user_id: string;
+          written_at: string | null;
+        }[];
+        SetofOptions: {
+          from: "*";
+          to: "lesson_contents";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
+      queue_outdated_lessons: { Args: { p_user_id: string }; Returns: number };
+      record_lesson_check: { Args: { p_answers: number[]; p_lesson_id: string }; Returns: number };
       record_study_time: { Args: { p_seconds: number }; Returns: undefined };
       save_concept_merge: {
         Args: { p_concept_id: string; p_conflicts: Json; p_fact_ids: string[]; p_statements: Json };
         Returns: boolean;
+      };
+      save_lesson_plan: {
+        Args: { p_chapters: Json; p_concepts: Json; p_lessons: Json; p_user_id: string };
+        Returns: undefined;
       };
       save_section_analysis: { Args: { p_facts: Json; p_sections: Json }; Returns: undefined };
     };

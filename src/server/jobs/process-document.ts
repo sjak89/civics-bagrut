@@ -23,13 +23,14 @@ import { splitIntoSections } from "@/server/ingestion/sections";
 import { countLetters } from "@/server/ingestion/text";
 import { IngestionError, type SourcePage, type SourceSection } from "@/server/ingestion/types";
 
+import { placeNewConcepts } from "./place-concepts";
 import { runPool } from "./pool";
 
 type Tables = Database["public"]["Tables"];
 export type Job = Tables["document_processing_jobs"]["Row"];
 type PageRow = Tables["document_pages"]["Row"];
 
-export type JobStep = "extract" | "read" | "analyze" | "describe" | "merge";
+export type JobStep = "extract" | "read" | "analyze" | "describe" | "merge" | "plan";
 
 export const DOCUMENTS_BUCKET = "study-materials";
 
@@ -40,6 +41,7 @@ const STEP_START: Record<JobStep, number> = {
   analyze: 40,
   describe: 78,
   merge: 82,
+  plan: 96,
 };
 
 export interface JobContext {
@@ -63,6 +65,7 @@ export async function processDocument(context: JobContext): Promise<boolean> {
     analyze: () => analyzeStep(context),
     describe: () => describeStep(context),
     merge: () => mergeStep(context),
+    plan: () => planStep(context),
   };
   let step = context.job.step as JobStep;
   for (;;) {
@@ -91,9 +94,9 @@ async function updateJob(
 }
 
 /** Reports progress inside a step, given how much of the step is done. */
-function progressReporter(context: JobContext, step: JobStep, next: JobStep | 100) {
+function progressReporter(context: JobContext, step: JobStep, next: JobStep) {
   const from = STEP_START[step];
-  const to = next === 100 ? 100 : STEP_START[next];
+  const to = STEP_START[next];
   return (done: number, total: number) =>
     updateJob(context, { progress: Math.floor(from + ((to - from) * done) / Math.max(1, total)) });
 }
@@ -387,7 +390,7 @@ async function describeStep(context: JobContext): Promise<JobStep> {
 
 /* ---------- 5. One knowledge base from all documents ---------- */
 
-async function mergeStep(context: JobContext): Promise<"done" | "paused"> {
+async function mergeStep(context: JobContext): Promise<JobStep | "paused"> {
   const { db, ask, job, signal } = context;
   const open = await fetchAll((from, to) =>
     db
@@ -420,7 +423,7 @@ async function mergeStep(context: JobContext): Promise<"done" | "paused"> {
     if (error) throw new Error(error.message);
   }
 
-  const report = progressReporter(context, "merge", 100);
+  const report = progressReporter(context, "merge", "plan");
   const finished = await mergeWaitingConcepts({
     db,
     ask,
@@ -429,7 +432,14 @@ async function mergeStep(context: JobContext): Promise<"done" | "paused"> {
     hasTime: context.hasTime,
     onProgress: report,
   });
-  return finished ? "done" : "paused";
+  return finished ? "plan" : "paused";
+}
+
+/* ---------- 6. A place in the course for every new concept ---------- */
+
+async function planStep({ db, ask, job, signal }: JobContext): Promise<"done"> {
+  await placeNewConcepts({ db, ask, userId: job.user_id, signal });
+  return "done";
 }
 
 /** Rebuilds the concepts whose facts changed. Also used after a document is deleted. */

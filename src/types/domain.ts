@@ -19,11 +19,24 @@ export type ChapterIcon =
 
 export type CompletionStatus = "not-started" | "in-progress" | "completed";
 
+/**
+ * - no-material: the topic is in the syllabus, and nothing in the student's files covers it
+ * - unwritten: there is material, and the lesson is written when it is first opened
+ */
+export type LessonState = "no-material" | "unwritten" | "writing" | "ready" | "failed";
+
 export interface Lesson {
   id: string;
   title: string;
   minutes: number;
   completed: boolean;
+  state: LessonState;
+  /** How many concepts from the student's files the lesson teaches. */
+  conceptCount: number;
+  /** How far the student read, 0 to 100. */
+  position: number;
+  /** Best result of the check at the end, or null before any try. */
+  checkScore: number | null;
 }
 
 export interface Chapter {
@@ -32,6 +45,8 @@ export interface Chapter {
   title: string;
   description: string;
   icon: ChapterIcon;
+  /** True for a chapter that was added because of the student's files, outside the syllabus. */
+  isOwn: boolean;
   lessons: Lesson[];
   /** Average practice grade in this chapter, or null before any practice. */
   mastery: number | null;
@@ -190,7 +205,7 @@ export interface OralExam {
 
 export type DocumentStatus = "pending" | "processing" | "completed" | "needs_review" | "failed";
 
-export type ProcessingStep = "extract" | "read" | "analyze" | "describe" | "merge";
+export type ProcessingStep = "extract" | "read" | "analyze" | "describe" | "merge" | "plan";
 
 /** What a page number counts. Word and text files have no fixed pages. */
 export type PageLabel = "page" | "slide" | "part";
@@ -279,4 +294,113 @@ export interface KnowledgeChapter {
   title: string;
   conceptCount: number;
   conflictCount: number;
+}
+
+/* ---------- Lessons ---------- */
+
+/**
+ * One piece of a lesson that can be bookmarked, highlighted and asked about.
+ * `factIds` are the facts in the student's documents that it rests on. When the list is
+ * empty the AI wrote it from its own knowledge, and the screen says so.
+ */
+export interface LessonBlock {
+  id: string;
+  text: string;
+  factIds: string[];
+}
+
+export interface LessonVisual extends LessonBlock {
+  /** steps: things that happen in order. parts: what one idea is made of. */
+  kind: "steps" | "parts";
+  items: { label: string; detail: string }[];
+}
+
+export interface LessonDistinction extends LessonBlock {
+  first: string;
+  second: string;
+  rows: { aspect: string; first: string; second: string }[];
+}
+
+export interface LessonExamQuestion extends LessonBlock {
+  /** What a full answer has to contain. */
+  criteria: string[];
+  answer: string;
+}
+
+export interface LessonQuizQuestion {
+  question: string;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
+  factIds: string[];
+}
+
+/** The text of a lesson, as it is stored in `lesson_contents.content`. */
+export interface LessonContent {
+  version: 1;
+  minutes: number;
+  intro: LessonBlock | null;
+  sections: { title: string; blocks: LessonBlock[] }[];
+  visuals: LessonVisual[];
+  simple: LessonBlock[];
+  definitions: (LessonBlock & { term: string })[];
+  examples: (LessonBlock & { title: string })[];
+  /** `lessonId` is set when the other concept is taught in one of the student's lessons. */
+  connections: (LessonBlock & { concept: string; lessonId: string | null })[];
+  mistakes: (LessonBlock & { mistake: string })[];
+  distinctions: LessonDistinction[];
+  examQuestions: LessonExamQuestion[];
+  keyPoints: LessonBlock[];
+  quiz: LessonQuizQuestion[];
+  conflicts: LessonBlock[];
+  /** What the student's documents leave out about the topic. */
+  gaps: string[];
+}
+
+export type LessonMarkKind = "bookmark" | "highlight";
+
+export interface LessonMark {
+  id: string;
+  kind: LessonMarkKind;
+  blockId: string;
+  text: string;
+}
+
+export type LessonQuestionKind = "question" | "simpler" | "example";
+
+export interface LessonAnswer {
+  id: string;
+  blockId: string;
+  kind: LessonQuestionKind;
+  question: string;
+  answer: string;
+  /** Empty when the answer rests only on the AI's own knowledge. */
+  sources: KnowledgeSource[];
+}
+
+export interface LessonDetails {
+  lesson: Lesson;
+  chapter: { id: string; title: string };
+  next: { chapterId: string; lesson: Lesson } | null;
+  /** Null until the lesson was written once. */
+  content: LessonContent | null;
+  /** New material arrived after the text was written, or some of it was deleted. */
+  isOutdated: boolean;
+  /** A text is waiting to be written or being written, also when an older one is shown. */
+  isWriting: boolean;
+  error: string | null;
+  documentCount: number;
+  /** The facts that the content refers to. Facts of deleted documents are missing. */
+  sources: Record<string, KnowledgeSource>;
+  marks: LessonMark[];
+  answers: LessonAnswer[];
+  lastBlockId: string | null;
+}
+
+/** Bookmarks and highlights of one lesson, for the page that lists all of them. */
+export interface SavedLesson {
+  chapterId: string;
+  lessonId: string;
+  title: string;
+  marks: LessonMark[];
 }
