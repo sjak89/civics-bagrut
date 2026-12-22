@@ -9,7 +9,8 @@ import { Field } from "@/features/auth/field";
 import { ResendButton } from "@/features/auth/resend-button";
 import { PASSWORD_MIN } from "@/lib/auth/validation";
 
-export function RegisterForm() {
+/** `canRecover` is false when a forgotten password cannot be reset by email. */
+export function RegisterForm({ canRecover }: { canRecover: boolean }) {
   const [sentTo, setSentTo] = useState<string | null>(null);
 
   if (sentTo) {
@@ -57,7 +58,11 @@ export function RegisterForm() {
           type="password"
           autoComplete="new-password"
           minLength={PASSWORD_MIN}
-          hint={`${PASSWORD_MIN} תווים לפחות`}
+          hint={
+            canRecover
+              ? `${PASSWORD_MIN} תווים לפחות`
+              : `${PASSWORD_MIN} תווים לפחות. כדאי לשמור אותה, כי אי אפשר לשחזר סיסמה כרגע.`
+          }
         />
       </AuthForm>
     </AuthCard>

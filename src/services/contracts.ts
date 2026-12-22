@@ -91,7 +91,7 @@ export interface Services {
  * matching flags in `src/config/capabilities.ts` are off.
  */
 
-/** OpenAI: streams a tutor answer. Must run on the server, never with a key in the browser. */
+/** AI: streams a tutor answer. Must run on the server, never with a key in the browser. */
 export interface TutorGateway {
   streamAnswer(history: ChatMessage[], signal: AbortSignal): AsyncIterable<string>;
 }

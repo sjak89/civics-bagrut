@@ -28,7 +28,6 @@
     "lucide-react": "^1.95.0",
     "mammoth": "^1.13.1",
     "next": "16.5.3",
-    "openai": "^7.80.0",
     "pdfjs-dist": "^6.5.438",
     "radix-ui": "^1.9.1",
     "react": "19.3.1",

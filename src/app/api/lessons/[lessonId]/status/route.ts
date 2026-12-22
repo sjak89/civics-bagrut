@@ -21,6 +21,7 @@ export const POST = privateRoute<z.ZodObject, { lessonId: string }>(
     ) {
       after(() => runLessonJobs());
     }
+    // The error of an attempt that will be repeated says why the student is still waiting.
     return { isWriting: isOpen, error: stored?.last_error ?? null };
   },
 );

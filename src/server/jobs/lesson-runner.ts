@@ -114,14 +114,16 @@ async function fail(db: AdminClient, row: LessonRow, error: unknown) {
       .eq("lesson_id", row.lesson_id)
       .single(),
   );
-  const next = attempts + 1;
+  // Waiting for a quota is not a failed attempt.
+  const next = known.reason === "quota" ? attempts : attempts + 1;
   const again = known.retry === "auto" && next < MAX_ATTEMPTS;
+  // 10 seconds, then 30, 90 and 270.
+  const delay = known.retryAfterMs ?? 10_000 * 3 ** (next - 1);
   await release(db, row, {
     status: again ? "waiting" : "failed",
     attempts: next,
     last_error: known.message,
-    // 10 seconds, then 30, 90 and 270.
-    next_attempt_at: new Date(Date.now() + (again ? 10_000 * 3 ** (next - 1) : 0)).toISOString(),
+    next_attempt_at: new Date(Date.now() + (again ? delay : 0)).toISOString(),
   }).catch((lost) => console.error("The failure of a lesson was not saved", lost));
 }
 

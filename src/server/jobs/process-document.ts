@@ -10,12 +10,13 @@ import {
   analyzeSections,
   chunkSections,
   describeDocument,
+  type ChunkAnalysis,
   type CurriculumChapter,
   type FactKind,
 } from "@/server/ai/analyze";
 import type { AskAi } from "@/server/ai/client";
 import { batchConcepts, conceptKey, matchConcepts, mergeConcepts } from "@/server/ai/merge";
-import { pagesToSample, readPage } from "@/server/ai/read-page";
+import { pagesToSample, readPages, type PageReading } from "@/server/ai/read-page";
 import { extractPages, openPageImages, type PageImages } from "@/server/ingestion/extract";
 import { detectFileKind } from "@/server/ingestion/file-kind";
 import { detectLanguage } from "@/server/ingestion/language";
@@ -214,8 +215,8 @@ async function readStep(context: JobContext): Promise<JobStep | "paused"> {
     const images = await openPageImages(kind, data);
     const report = progressReporter(context, "read", "analyze");
     const readRows = (targets: PageRow[]) =>
-      runPool(targets, 4, context.hasTime, async (row) => {
-        await readRow(context, images, row);
+      runPool(inGroups(targets, PAGES_PER_REQUEST), 2, context.hasTime, async (group) => {
+        await readGroup(context, images, group);
         await report(rows.length - waiting().length, rows.length);
       });
     try {
@@ -272,19 +273,50 @@ async function readStep(context: JobContext): Promise<JobStep | "paused"> {
   return "analyze";
 }
 
-async function readRow({ db, ask, signal }: JobContext, images: PageImages, row: PageRow) {
-  const pictures = (await images.get(row.number)).map(
-    (picture) => `data:image/jpeg;base64,${picture.toString("base64")}`,
+const PAGES_PER_REQUEST = 4;
+
+function inGroups<T>(items: T[], size: number) {
+  return Array.from({ length: Math.ceil(items.length / size) }, (_, index) =>
+    items.slice(index * size, (index + 1) * size),
   );
-  const { page, issue } = await readPage(toSourcePage(row), pictures, ask, signal);
-  Object.assign(row, { text: page.text, method: page.method, issue, vision_done: true });
-  unwrap(
-    await db
-      .from("document_pages")
-      .update({ text: row.text, method: row.method, issue: row.issue, vision_done: true })
-      .eq("document_id", row.document_id)
-      .eq("number", row.number),
+}
+
+const wasBlocked = (error: unknown) =>
+  error instanceof IngestionError && error.reason === "blocked";
+
+async function readGroup(context: JobContext, images: PageImages, rows: PageRow[]) {
+  const { db, ask, signal } = context;
+  const inputs = await Promise.all(
+    rows.map(async (row) => ({
+      page: toSourcePage(row),
+      images: (await images.get(row.number)).map(
+        (picture) => `data:image/jpeg;base64,${picture.toString("base64")}`,
+      ),
+    })),
   );
+  let readings: PageReading[];
+  try {
+    readings = await readPages(inputs, ask, signal);
+  } catch (error) {
+    if (!wasBlocked(error)) throw error;
+    // Finds the page that was refused, so that one page does not stop the document.
+    if (rows.length > 1) {
+      for (const row of rows) await readGroup(context, images, [row]);
+      return;
+    }
+    readings = [{ page: inputs[0].page, issue: "שירות ה־AI סירב לקרוא את התמונה של העמוד הזה." }];
+  }
+  for (const [index, row] of rows.entries()) {
+    const { page, issue } = readings[index];
+    unwrap(
+      await db
+        .from("document_pages")
+        .update({ text: page.text, method: page.method, issue, vision_done: true })
+        .eq("document_id", row.document_id)
+        .eq("number", row.number),
+    );
+    Object.assign(row, { text: page.text, method: page.method, issue, vision_done: true });
+  }
 }
 
 /* ---------- 3. Facts, each tied to its source ---------- */
@@ -302,18 +334,32 @@ async function analyzeStep(context: JobContext): Promise<JobStep | "paused"> {
   const report = progressReporter(context, "analyze", "describe");
   let done = rows.length - open.length;
 
+  /** A section that the AI service refuses is reported to the student, and the rest goes on. */
+  const analyzeOrSkip = async (sections: SourceSection[]): Promise<ChunkAnalysis> => {
+    try {
+      return await analyzeSections(sections, sourcePages, chapters, ask, signal);
+    } catch (error) {
+      if (!wasBlocked(error)) throw error;
+      if (sections.length === 1) {
+        const [{ position, pageStart }] = sections;
+        const note = "שירות ה־AI סירב לנתח את הקטע הזה. הטקסט שלו נשמר.";
+        return { facts: [], unclear: [{ sectionPosition: position, page: pageStart, note }] };
+      }
+      const parts: ChunkAnalysis[] = [];
+      for (const section of sections) parts.push(await analyzeOrSkip([section]));
+      return {
+        facts: parts.flatMap((part) => part.facts),
+        unclear: parts.flatMap((part) => part.unclear),
+      };
+    }
+  };
+
   const finished = await runPool(
     chunkSections(open.map(toSourceSection)),
-    3,
+    2,
     context.hasTime,
     async (sections) => {
-      const { facts, unclear } = await analyzeSections(
-        sections,
-        sourcePages,
-        chapters,
-        ask,
-        signal,
-      );
+      const { facts, unclear } = await analyzeOrSkip(sections);
       const { error } = await db.rpc("save_section_analysis", {
         p_sections: sections.map((section) => ({
           id: idOf.get(section.position)!,
@@ -478,7 +524,7 @@ export async function mergeWaitingConcepts({
     }));
 
   let done = 0;
-  return runPool(batchConcepts(inputs), 3, hasTime, async (batch) => {
+  return runPool(batchConcepts(inputs), 2, hasTime, async (batch) => {
     for (const merged of await mergeConcepts(batch, ask, signal)) {
       const input = batch.find((item) => item.conceptId === merged.conceptId)!;
       const { error } = await db.rpc("save_concept_merge", {

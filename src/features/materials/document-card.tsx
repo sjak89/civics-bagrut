@@ -56,11 +56,11 @@ export function DocumentCard({ document }: { document: StudyDocument }) {
           <p className="text-sm text-muted-foreground">
             {status === "pending" && !document.error
               ? "הקובץ בתור."
-              : `${stepLabels[document.step]}…`}
+              : status === "pending"
+                ? "הניתוח ימשיך מאותו מקום."
+                : `${stepLabels[document.step]}…`}
           </p>
-          {document.error && (
-            <p className="text-sm text-warning">{document.error} ננסה שוב אוטומטית.</p>
-          )}
+          {document.error && <p className="text-sm text-warning">{document.error}</p>}
         </div>
       )}
       {status === "failed" && (

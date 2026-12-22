@@ -59,7 +59,16 @@ export const POST = privateRoute<typeof askSchema, { lessonId: string }>(
     ).catch((failure) => {
       if (failure instanceof IngestionError) {
         console.error("A lesson question failed:", failure.message, failure.cause ?? "");
-        throw new ApiError(503, "ai_failed", failure.message);
+        throw new ApiError(
+          503,
+          "ai_failed",
+          failure.reason === "quota"
+            ? "המכסה החינמית של ה־AI מלאה כרגע. אפשר לנסות שוב מאוחר יותר."
+            : failure.message,
+        );
+      }
+      if (failure instanceof DOMException && failure.name === "TimeoutError") {
+        throw new ApiError(503, "ai_slow", "התשובה מתעכבת. אפשר לנסות שוב.");
       }
       throw failure;
     });

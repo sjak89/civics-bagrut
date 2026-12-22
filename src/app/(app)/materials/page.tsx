@@ -31,7 +31,7 @@ export default async function MaterialsPage() {
       {!isAiConfigured() && (
         <Notice variant="disconnected">
           ניתוח ה־AI עדיין לא הופעל בשרת. אפשר להעלות קבצים והם יישמרו, אבל הניתוח שלהם ייעצר עד
-          שיוגדר מפתח OpenAI.
+          שיוגדר מפתח Gemini.
         </Notice>
       )}
       <MaterialsLibrary documents={documents} />
