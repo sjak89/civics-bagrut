@@ -61,6 +61,7 @@ function examQuestions(text) {
         criteria: roles.map((_, index) => ({
           text: `רכיב ${index + 1} של התשובה`,
           kind: "knowledge",
+          in_model_answer: source.body,
           points: 50,
         })),
         model_answer: source.body,
@@ -273,8 +274,8 @@ const oralQuestions = (text) => ({
         passage: /with a passage/.test(order) ? "העירייה סגרה את הכיכר בפני מפגינים." : null,
         question: `הסבירו את ${about} בשאלת בדיקה ${number}, ${order.match(/difficulty \d, (\w+)/)[1]}.`,
         criteria: [
-          { text: "הצגת המושג", kind: "knowledge", points: 60 },
-          { text: "הסבר של המושג", kind: "application", points: 40 },
+          { text: "הצגת המושג", kind: "knowledge", points: 60, in_model_answer: statement },
+          { text: "הסבר של המושג", kind: "application", points: 40, in_model_answer: statement },
         ],
         model_answer: statement,
         sources: [Number(source)],
