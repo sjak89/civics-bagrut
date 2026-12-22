@@ -260,6 +260,7 @@ export async function refreshKnowledge(userId: string) {
       hasTime: () => Date.now() < stopAt,
     });
     await refreshLessons(db, userId);
+    unwrap(await db.rpc("refresh_practice_material", { p_user_id: userId }));
     const startedAt = stopAt - RUN_MS;
     await Promise.all([
       prepareSearch(db, userId, startedAt + INDEX_RUN_MS - Date.now()),
