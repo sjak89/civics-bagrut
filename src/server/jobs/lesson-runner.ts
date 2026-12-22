@@ -114,8 +114,8 @@ async function fail(db: AdminClient, row: LessonRow, error: unknown) {
       .eq("lesson_id", row.lesson_id)
       .single(),
   );
-  // Waiting for a quota is not a failed attempt.
-  const next = known.reason === "quota" ? attempts : attempts + 1;
+  // Waiting for a quota or an overloaded model is not a failed attempt.
+  const next = known.reason === "quota" || known.reason === "busy" ? attempts : attempts + 1;
   const again = known.retry === "auto" && next < MAX_ATTEMPTS;
   // 10 seconds, then 30, 90 and 270.
   const delay = known.retryAfterMs ?? 10_000 * 3 ** (next - 1);
