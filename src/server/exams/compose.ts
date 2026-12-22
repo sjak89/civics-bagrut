@@ -159,6 +159,13 @@ export function planBatches(
   });
 }
 
+const ARGUMENT_TASK =
+  "כתבו טענה ברורה, נימוק אחד לעמדתכם ונימוק אחד לעמדה המנוגדת. בססו כל נימוק על מושג מאזרחות.";
+
+/** The rubric gives points for both sides, so the question must ask for both. */
+export const withArgumentTask = (prompt: string) =>
+  /מנוגדת|נגדית|הפוכה/.test(prompt) ? prompt : `${prompt}\n${ARGUMENT_TASK}`;
+
 /** The first request for all places of a part, and two more for what is still missing. */
 const MAX_ROUNDS = 3;
 
@@ -250,8 +257,12 @@ export async function composeExam({
       for (const question of answers) {
         if (question.type !== "multiple-choice" && question.type !== "open") continue;
         const slot = missing[question.spec];
-        const text = `${question.passage ?? ""}\n${question.prompt}`;
-        if (slot !== undefined && !isCopied(text)) questions[slot] = question;
+        if (slot === undefined || isCopied(`${question.passage ?? ""}\n${question.prompt}`))
+          continue;
+        questions[slot] =
+          draft.slots[slot].kind === "argument"
+            ? { ...question, prompt: withArgumentTask(question.prompt) }
+            : question;
       }
       const rounds = batches.map((_, other) => (draft.rounds?.[other] ?? 0) + +(other === index));
       draft = { ...draft, questions, rounds };

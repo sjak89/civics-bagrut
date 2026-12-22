@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { AskAi } from "@/server/ai/client";
 import type { ExamSettings } from "@/features/simulator/schemas";
 import { planExam } from "@/server/exams/blueprint";
-import { composeExam, planBatches, type ExamDraft } from "@/server/exams/compose";
+import { composeExam, planBatches, withArgumentTask, type ExamDraft } from "@/server/exams/compose";
 import { gradeExam, type ExamPaperQuestion } from "@/server/exams/grade";
 import { countedQuestions, finalGrade, reviewTopics, toPoints } from "@/server/exams/score";
 import { createCopyCheck, looksLikeExam, styleNotes } from "@/server/exams/style";
@@ -163,6 +163,17 @@ describe("writing an exam", () => {
       expect(question.type).toBe("open");
       expect(question.passage !== null).toBe(slot.kind === "event" || slot.kind === "text");
     }
+  });
+
+  it("always asks for both sides of a dispute", async () => {
+    const places = await compose({});
+    const prompts = places!.filter(({ slot }) => slot.kind === "argument");
+    expect(prompts.length).toBeGreaterThan(0);
+    for (const { question } of prompts) {
+      expect("prompt" in question && question.prompt).toContain("לעמדה המנוגדת");
+    }
+    const complete = "הציגו את עמדתכם ונימוק לעמדה ההפוכה.";
+    expect(withArgumentTask(complete)).toBe(complete);
   });
 
   it("asks again only for places that the exam cannot do without", async () => {
