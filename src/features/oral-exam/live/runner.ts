@@ -57,6 +57,7 @@ const SILENCE_CUE_MS = 30_000;
 /** The examiner normally answers within 3 seconds after the end of an answer. */
 const NO_REPLY_MS = 14_000;
 const DEAD_MS = 30_000;
+const NUDGE_PAUSE_MS = 5000;
 /** About ten seconds of sound, kept while a connection is replaced. */
 const MAX_WAITING_FRAMES = 100;
 const MAX_TURN_LENGTH = 7900;
@@ -91,6 +92,9 @@ export class ExamRunner {
   /** The question that the microphone was opened for. */
   private answerPosition: number;
   private isTurnComplete = true;
+  /** Whether anything was heard from the examiner since it was last its turn. */
+  private hasSpoken = false;
+  private isDeciding = false;
   private closesSoon = false;
   private isTalking = false;
   private endedByHand = false;
@@ -100,6 +104,7 @@ export class ExamRunner {
   private lastSound = 0;
   private lastExaminer = 0;
   private wasNudged = false;
+  private lastNudge = 0;
   private timer: number | null = null;
   private wakeLock: { release(): Promise<void> } | null = null;
 
@@ -300,6 +305,8 @@ export class ExamRunner {
     this.live = null;
     this.closesSoon = false;
     this.endedByHand = false;
+    this.isDeciding = false;
+    this.hasSpoken = false;
     if (phase !== "quiet") {
       this.audio?.stopPlaying();
       this.examinerTurn = null;
@@ -375,6 +382,7 @@ export class ExamRunner {
     return {
       onAudio: current((pcm: Int16Array) => {
         this.lastExaminer = Date.now();
+        this.hasSpoken = true;
         this.beginExaminer();
         this.audio?.play(pcm);
       }),
@@ -393,7 +401,8 @@ export class ExamRunner {
       onToolCall: current((call: ToolCall) => void this.onToolCall(call)),
       onTurnComplete: current(() => {
         this.isTurnComplete = true;
-        if (!this.audio?.isPlaying) this.onQuiet();
+        if (this.phase === "thinking" && !this.hasSpoken) this.onEmptyTurn();
+        else if (!this.audio?.isPlaying) this.onQuiet();
       }),
       onGoAway: current(() => {
         this.closesSoon = true;
@@ -418,6 +427,7 @@ export class ExamRunner {
   private async onToolCall(call: ToolCall) {
     const { live, generation } = this;
     if (!live) return;
+    this.isDeciding = true;
     this.update({ phase: "thinking" });
     // The last words of the transcript may arrive just after the examiner's decision.
     await sleep(this.studentTurn ? 150 : 700);
@@ -436,6 +446,7 @@ export class ExamRunner {
       result = await callApi<Note>(this.path("note"), { body });
     }
     if (generation !== this.generation) return;
+    this.isDeciding = false;
     if (!result.ok) {
       this.stop({ kind: "connection", message: result.message });
       return;
@@ -443,6 +454,7 @@ export class ExamRunner {
     unsaved.forEach((turn, index) => (turn.saved = texts[index]));
     this.examinerTurn = null;
     this.lastExaminer = Date.now();
+    this.hasSpoken = false;
     this.update({ state: result.data.state });
     live.answerTool(call, result.data.result);
   }
@@ -453,6 +465,16 @@ export class ExamRunner {
     this.isTurnComplete = false;
     if (this.phase === "listening" || this.phase === "thinking") {
       this.update({ phase: "examiner", interim: "" });
+    }
+  }
+
+  /** The model sometimes ends its turn without a word. Without help both sides would wait. */
+  private onEmptyTurn() {
+    if (this.isDeciding) return;
+    if (this.state.isFinished) void this.finish();
+    else if (Date.now() - this.lastNudge > NUDGE_PAUSE_MS) {
+      this.lastNudge = Date.now();
+      this.live?.sendCue("[go on]");
     }
   }
 
@@ -471,6 +493,7 @@ export class ExamRunner {
     this.isTalking = false;
     this.endedByHand = false;
     this.wasNudged = false;
+    this.hasSpoken = false;
     this.lastSound = Date.now();
     this.update({ phase: "listening" });
     this.replaceWhenPossible();
@@ -636,9 +659,16 @@ export class ExamRunner {
   }
 }
 
-/** Transcripts arrive in pieces that bring their own spaces. */
+/**
+ * Transcripts arrive in pieces that bring their own spaces, and sometimes with a remark of the
+ * service in the place of words, such as "<no speech detected>".
+ */
 function append(turn: Turn, text: string) {
-  turn.text = (turn.text + text).replace(/\s+/g, " ").trimStart().slice(0, MAX_TURN_LENGTH);
+  turn.text = (turn.text + text)
+    .replace(/<[a-z][a-z _-]*>/gi, " ")
+    .replace(/\s+/g, " ")
+    .trimStart()
+    .slice(0, MAX_TURN_LENGTH);
 }
 
 const toPayload = ({ key, position, role, via, text, atSeconds }: Turn) => ({
