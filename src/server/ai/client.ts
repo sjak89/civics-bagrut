@@ -50,7 +50,7 @@ let client: OpenAI | undefined;
 
 export const askAi: AskAi = async (request) => {
   if (!isAiConfigured()) {
-    throw new IngestionError("ניתוח ה־AI עדיין לא הופעל: חסר מפתח OpenAI בשרת.", true);
+    throw new IngestionError("ניתוח ה־AI עדיין לא הופעל: חסר מפתח OpenAI בשרת.", "manual");
   }
   client ??= new OpenAI({ maxRetries: 2, timeout: 180_000 });
 
@@ -80,7 +80,7 @@ export const askAi: AskAi = async (request) => {
       { signal: request.signal },
     );
     if (response.output_parsed == null) {
-      throw new IngestionError("התקבלה מה־AI תשובה חלקית. אפשר לנסות שוב.", true);
+      throw new IngestionError("התקבלה מה־AI תשובה חלקית. אפשר לנסות שוב.", "auto");
     }
     return response.output_parsed;
   } catch (error) {
@@ -93,18 +93,18 @@ function toIngestionError(error: unknown) {
   const options = { cause: error };
   if (error instanceof OpenAI.APIError) {
     if (error.status === 401 || error.status === 403) {
-      return new IngestionError("מפתח ה־OpenAI בשרת לא תקין או חסר הרשאה.", true, options);
+      return new IngestionError("מפתח ה־OpenAI בשרת לא תקין או חסר הרשאה.", "manual", options);
     }
     if (error.code === "insufficient_quota") {
-      return new IngestionError("נגמרה יתרת השימוש בחשבון ה־OpenAI.", true, options);
+      return new IngestionError("נגמרה יתרת השימוש בחשבון ה־OpenAI.", "manual", options);
     }
     if (error.status === 429) {
-      return new IngestionError("יש כרגע עומס בשירות ה־AI. ננסה שוב בעוד רגע.", true, options);
+      return new IngestionError("יש כרגע עומס בשירות ה־AI. ננסה שוב בעוד רגע.", "auto", options);
     }
     if (error.status === 400 || error.status === 404) {
-      return new IngestionError("שירות ה־AI דחה את הבקשה.", false, options);
+      return new IngestionError("שירות ה־AI דחה את הבקשה.", "manual", options);
     }
   }
   // Network failures, server errors, and answers cut off in the middle of the JSON.
-  return new IngestionError("לא התקבלה תשובה תקינה משירות ה־AI. אפשר לנסות שוב.", true, options);
+  return new IngestionError("לא התקבלה תשובה תקינה משירות ה־AI. אפשר לנסות שוב.", "auto", options);
 }

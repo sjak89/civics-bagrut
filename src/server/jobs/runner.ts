@@ -1,0 +1,210 @@
+import "server-only";
+
+import { env } from "@/lib/env";
+import { createAdminClient, type AdminClient } from "@/lib/supabase/admin";
+import { unwrap } from "@/lib/supabase/result";
+import { askAi, isAiConfigured } from "@/server/ai/client";
+import { IngestionError } from "@/server/ingestion/types";
+
+import { mergeWaitingConcepts, processDocument, type Job } from "./process-document";
+
+const LEASE_SECONDS = 120;
+const HEARTBEAT_MS = 30_000;
+const MAX_ATTEMPTS = 5;
+/** New work stops this early, so that requests to the AI can finish within the time limit. */
+const RUN_MS = 200_000;
+/** How many documents one server process works on at the same time. */
+const MAX_PARALLEL = 2;
+
+let running = 0;
+
+/**
+ * Processes waiting documents until none is left or the time is up. Safe to call at any
+ * time and from several servers: the database gives each job to one runner only.
+ */
+export async function runDocumentJobs() {
+  if (running >= MAX_PARALLEL) return;
+  running++;
+  try {
+    const db = createAdminClient();
+    const stopAt = Date.now() + RUN_MS;
+    const hasTime = () => Date.now() < stopAt;
+    while (hasTime()) {
+      const jobs = unwrap(await db.rpc("claim_document_job", { p_lease_seconds: LEASE_SECONDS }));
+      if (jobs.length > 0) {
+        await runJob(db, jobs[0], hasTime);
+        continue;
+      }
+      const wait = await timeUntilRetry(db);
+      if (wait === null || Date.now() + wait > stopAt) break;
+      await new Promise((resolve) => setTimeout(resolve, wait));
+    }
+    if (!hasTime()) await continueInNewRequest(db);
+  } catch (error) {
+    console.error("Document processing stopped", error);
+  } finally {
+    running--;
+  }
+}
+
+async function runJob(db: AdminClient, job: Job, hasTime: () => boolean) {
+  const lost = new AbortController();
+  // Keeps the job ours while we work, and stops when the student deleted the document.
+  const heartbeat = setInterval(async () => {
+    const { data, error } = await db
+      .from("document_processing_jobs")
+      .update({ lease_until: new Date(Date.now() + LEASE_SECONDS * 1000).toISOString() })
+      .eq("id", job.id)
+      .eq("lease_id", job.lease_id!)
+      .select("id");
+    if (!error && data.length === 0) lost.abort();
+  }, HEARTBEAT_MS);
+
+  try {
+    if (job.attempts >= MAX_ATTEMPTS) {
+      throw new IngestionError("העיבוד נעצר כמה פעמים באמצע. אפשר לנסות שוב.", "manual");
+    }
+    const done = await processDocument({ db, ask: askAi, job, hasTime, signal: lost.signal });
+    if (done) await completeJob(db, job);
+    // Progress was made, so earlier failures no longer count.
+    else await releaseJob(db, job, { attempts: 0 });
+  } catch (error) {
+    if (!lost.signal.aborted) await failJob(db, job, error);
+  } finally {
+    clearInterval(heartbeat);
+  }
+}
+
+async function releaseJob(
+  db: AdminClient,
+  job: Job,
+  values: Partial<Omit<Job, "id" | "document_id" | "user_id">>,
+) {
+  const rows = unwrap(
+    await db
+      .from("document_processing_jobs")
+      .update({ ...values, lease_id: null, lease_until: null })
+      .eq("id", job.id)
+      .eq("lease_id", job.lease_id!)
+      .select("id"),
+  );
+  return rows.length > 0;
+}
+
+async function completeJob(db: AdminClient, job: Job) {
+  const status = (await needsReview(db, job.document_id)) ? "needs_review" : "completed";
+  const finished_at = new Date().toISOString();
+  if (await releaseJob(db, job, { status, progress: 100, last_error: null, finished_at })) {
+    unwrap(await db.from("uploaded_documents").update({ status }).eq("id", job.document_id));
+  }
+}
+
+/** Something was read with doubt, or could not be confirmed in the source. */
+async function needsReview(db: AdminClient, documentId: string) {
+  const counts = await Promise.all([
+    db
+      .from("document_pages")
+      .select("*", { count: "exact", head: true })
+      .eq("document_id", documentId)
+      .not("issue", "is", null),
+    db
+      .from("document_facts")
+      .select("*", { count: "exact", head: true })
+      .eq("document_id", documentId)
+      .eq("verified", false),
+    db
+      .from("document_sections")
+      .select("*", { count: "exact", head: true })
+      .eq("document_id", documentId)
+      .neq("unclear", "[]"),
+  ]);
+  return counts.some(({ count, error }) => {
+    if (error) throw new Error(error.message);
+    return (count ?? 0) > 0;
+  });
+}
+
+async function failJob(db: AdminClient, job: Job, error: unknown) {
+  const known =
+    error instanceof IngestionError
+      ? error
+      : new IngestionError("משהו השתבש בעיבוד הקובץ. אפשר לנסות שוב.", "auto", { cause: error });
+  console.error(`Document ${job.document_id} failed:`, known.message, known.cause ?? "");
+
+  const attempts = job.attempts + 1;
+  if (known.retry === "auto" && attempts < MAX_ATTEMPTS) {
+    // 10 seconds, then 30, 90 and 270.
+    const delay = 10_000 * 3 ** (attempts - 1);
+    await releaseJob(db, job, {
+      attempts,
+      status: "pending",
+      last_error: known.message,
+      next_attempt_at: new Date(Date.now() + delay).toISOString(),
+    });
+    return;
+  }
+  const failed = await releaseJob(db, job, {
+    attempts,
+    status: "failed",
+    last_error: known.message,
+    can_retry: known.retry !== "never",
+    finished_at: new Date().toISOString(),
+  });
+  if (failed) {
+    unwrap(
+      await db.from("uploaded_documents").update({ status: "failed" }).eq("id", job.document_id),
+    );
+  }
+}
+
+/** Milliseconds until a failed job may run again, or null when none is waiting. */
+async function timeUntilRetry(db: AdminClient) {
+  const jobs = unwrap(
+    await db
+      .from("document_processing_jobs")
+      .select("next_attempt_at")
+      .eq("status", "pending")
+      .gt("next_attempt_at", new Date().toISOString())
+      .order("next_attempt_at")
+      .limit(1),
+  );
+  if (jobs.length === 0) return null;
+  return Math.max(0, Date.parse(jobs[0].next_attempt_at) - Date.now()) + 250;
+}
+
+/** Hosts limit how long one request may run, so long work goes on in a new one. */
+async function continueInNewRequest(db: AdminClient) {
+  const secret = process.env.JOBS_SECRET;
+  if (!secret) return;
+  const open = unwrap(
+    await db
+      .from("document_processing_jobs")
+      .select("id")
+      .in("status", ["pending", "processing"])
+      .limit(1),
+  );
+  if (open.length === 0) return;
+  await fetch(`${env.siteUrl}/api/jobs/run`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${secret}` },
+    signal: AbortSignal.timeout(10_000),
+  });
+}
+
+/** After a document was deleted: rewrites the concepts that it took part in. */
+export async function refreshKnowledge(userId: string) {
+  if (!isAiConfigured()) return;
+  try {
+    const stopAt = Date.now() + RUN_MS;
+    await mergeWaitingConcepts({
+      db: createAdminClient(),
+      ask: askAi,
+      userId,
+      signal: AbortSignal.timeout(RUN_MS + 60_000),
+      hasTime: () => Date.now() < stopAt,
+    });
+  } catch (error) {
+    // The concepts stay marked, and the next document that is processed merges them.
+    console.error("Refreshing the knowledge base stopped", error);
+  }
+}

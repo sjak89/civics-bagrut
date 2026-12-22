@@ -4,11 +4,13 @@ import { CloudUpload } from "lucide-react";
 import { useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { ACCEPTED_EXTENSIONS } from "@/features/materials/file-rules";
+import { ACCEPTED_FILES } from "@/features/materials/file-rules";
+import { useHydrated } from "@/hooks/use-hydrated";
 import { cn } from "@/lib/utils";
 
 export function UploadZone({ onFiles }: { onFiles: (files: File[]) => void }) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const hydrated = useHydrated();
   const [dragging, setDragging] = useState(false);
 
   return (
@@ -45,13 +47,13 @@ export function UploadZone({ onFiles }: { onFiles: (files: File[]) => void }) {
         <span className="sm:hidden">הוספת קבצים</span>
       </p>
       <p className="mt-1 text-sm text-muted-foreground">
-        PDF, Word, PowerPoint או תמונה, עד 20 מ״ב לקובץ
+        PDF, Word, PowerPoint, קובץ טקסט או צילום, עד 50 מ״ב לקובץ
       </p>
       <input
         ref={inputRef}
         type="file"
         multiple
-        accept={ACCEPTED_EXTENSIONS.join(",")}
+        accept={ACCEPTED_FILES}
         className="hidden"
         aria-label="בחירת קבצים"
         onChange={(event) => {
@@ -59,7 +61,7 @@ export function UploadZone({ onFiles }: { onFiles: (files: File[]) => void }) {
           event.target.value = "";
         }}
       />
-      <Button className="mt-5" onClick={() => inputRef.current?.click()}>
+      <Button className="mt-5" disabled={!hydrated} onClick={() => inputRef.current?.click()}>
         בחירת קבצים
       </Button>
     </div>

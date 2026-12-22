@@ -42,19 +42,24 @@ export interface PageReading {
 /** Reads a scanned page, or checks the text of a page against how it looks. */
 export async function readPage(
   page: SourcePage,
-  image: string,
+  images: string[],
   ask: AskAi,
   signal?: AbortSignal,
 ): Promise<PageReading> {
   const checking = page.vision === "check";
+  if (images.length === 0) {
+    return { page: { ...page, vision: "none" }, issue: null };
+  }
   const answer = await ask({
     task: "vision",
     name: "page_transcription",
     instructions: checking ? INSTRUCTIONS + WITH_LAYER : INSTRUCTIONS,
     text: checking
       ? `Text stored in the file:\n<stored>\n${page.text}\n</stored>`
-      : "Transcribe this page.",
-    images: [image],
+      : images.length > 1
+        ? "Transcribe these pictures one after the other. They are from the same page."
+        : "Transcribe this page.",
+    images,
     schema: transcription,
     signal,
   });
@@ -73,17 +78,20 @@ export async function readPage(
       : { page: { ...done, text, method: "repaired" }, issue: null };
   }
 
+  // A slide can have its own text next to the picture. Keep it, and add what the picture says.
+  const native = page.text;
+  const method = native ? ("native" as const) : ("ocr" as const);
   if (
     answer.legibility === "no_text" ||
     (countLetters(text) === 0 && answer.legibility === "clear")
   ) {
-    return { page: { ...done, method: "ocr" }, issue: null };
+    return { page: { ...done, method }, issue: null };
   }
   if (answer.legibility === "unreadable") {
-    return { page: { ...done, method: "ocr" }, issue: "לא הצלחנו לקרוא את הטקסט בעמוד הזה." };
+    return { page: { ...done, method }, issue: "לא הצלחנו לקרוא את הטקסט בתמונה שבעמוד הזה." };
   }
   return {
-    page: { ...done, text, method: "ocr" },
+    page: { ...done, text: native ? `${native}\n\n${text}` : text, method: "ocr" },
     issue:
       answer.legibility === "partly" || text.includes("[לא קריא]")
         ? "חלק מהמילים בעמוד הזה לא קריאות, והן מסומנות ב־[לא קריא]."

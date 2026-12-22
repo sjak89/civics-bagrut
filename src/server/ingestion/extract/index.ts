@@ -47,8 +47,10 @@ export async function openPageImages(kind: FileKind, data: Uint8Array): Promise<
       };
     case "docx": {
       const images = await listWordImages(data);
+      const firstImage = (await extractDocx(data)).length - images.length;
       return {
-        get: async (number) => prepareEntries(images.slice(number - 1, number)),
+        get: async (number) =>
+          prepareEntries(images.slice(number - 1 - firstImage, number - firstImage)),
         close: async () => {},
       };
     }
@@ -57,8 +59,20 @@ export async function openPageImages(kind: FileKind, data: Uint8Array): Promise<
   }
 }
 
+/** Logos and icons are smaller than this and hold no study material. */
+const MIN_PICTURE_SIDE = 200;
+
 async function prepareEntries(entries: { async(type: "uint8array"): Promise<Uint8Array> }[]) {
-  return Promise.all(entries.map(async (entry) => prepareImage(await entry.async("uint8array"))));
+  const pictures = await Promise.all(
+    entries.map(async (entry) => {
+      const data = await entry.async("uint8array");
+      const { width = 0, height = 0 } = await sharp(data)
+        .metadata()
+        .catch(() => ({ width: 0, height: 0 }));
+      return Math.min(width, height) < MIN_PICTURE_SIDE ? null : prepareImage(data);
+    }),
+  );
+  return pictures.filter((picture) => picture !== null);
 }
 
 /** Turns phone photos upright and limits their size. */
@@ -71,6 +85,6 @@ async function prepareImage(data: Uint8Array) {
       .jpeg({ quality: 88 })
       .toBuffer();
   } catch (cause) {
-    throw new IngestionError("התמונה פגומה ואי אפשר לקרוא אותה.", false, { cause });
+    throw new IngestionError("התמונה פגומה ואי אפשר לקרוא אותה.", "never", { cause });
   }
 }

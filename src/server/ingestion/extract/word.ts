@@ -3,7 +3,7 @@ import mammoth from "mammoth";
 import WordExtractor from "word-extractor";
 
 import { openZip } from "../file-kind";
-import { cleanText, countLetters } from "../text";
+import { cleanText } from "../text";
 import { IngestionError, type SourcePage } from "../types";
 
 const TARGET_PART_LENGTH = 6000;
@@ -18,21 +18,21 @@ export async function extractDocx(data: Uint8Array): Promise<SourcePage[]> {
     );
     html = result.value;
   } catch (cause) {
-    throw new IngestionError("קובץ ה־Word פגום ואי אפשר לקרוא אותו.", false, { cause });
+    throw new IngestionError("קובץ ה־Word פגום ואי אפשר לקרוא אותו.", "never", { cause });
   }
   const parts = toParts(htmlToText(html));
+  // Each picture becomes a part of its own, after the text.
   const images = await listWordImages(data);
-  if (images.length > 0 && countLetters(parts.map((part) => part.text).join("")) < 200) {
-    // A Word file that only wraps photos: each photo is read as its own part.
-    return images.map((_, index) => ({
-      number: index + 1,
+  return [
+    ...parts,
+    ...images.map((_, index): SourcePage => ({
+      number: parts.length + index + 1,
       label: "part",
       text: "",
       method: "native",
       vision: "ocr",
-    }));
-  }
-  return parts;
+    })),
+  ];
 }
 
 export async function listWordImages(data: Uint8Array) {
@@ -59,7 +59,7 @@ export async function extractDoc(data: Uint8Array): Promise<SourcePage[]> {
   } catch (cause) {
     throw new IngestionError(
       "אי אפשר לקרוא את קובץ ה־DOC. כדאי לשמור אותו כ־DOCX או כ־PDF ולהעלות שוב.",
-      false,
+      "never",
       {
         cause,
       },
@@ -78,7 +78,7 @@ export function extractTxt(data: Uint8Array): SourcePage[] {
       // Not this encoding; try the next one.
     }
   }
-  throw new IngestionError("אי אפשר לזהות את קידוד קובץ הטקסט. כדאי לשמור אותו כ־UTF-8.", false);
+  throw new IngestionError("אי אפשר לזהות את קידוד קובץ הטקסט. כדאי לשמור אותו כ־UTF-8.", "never");
 }
 
 export function parseRelations(xml: string) {

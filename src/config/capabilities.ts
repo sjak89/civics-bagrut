@@ -10,7 +10,7 @@ export const capabilities = {
   /** Tutor answers and open-question grading (OpenAI). */
   ai: false,
   /** Uploading and analysing study materials. */
-  documentProcessing: false,
+  documentProcessing: true,
   /** Microphone capture, transcription and spoken questions. */
   voice: false,
 } as const;

@@ -31,6 +31,7 @@ export interface ExtractedFact {
 }
 
 export interface UnclearPassage {
+  sectionPosition: number;
   page: number;
   note: string;
 }
@@ -164,7 +165,9 @@ export async function analyzeSections(
   const unclear = answers.flatMap((answer) =>
     answer.unclear.flatMap(({ section, note }) => {
       const source = byPosition.get(section);
-      return source && note.trim() ? [{ page: source.pageStart, note: cleanText(note) }] : [];
+      return source && note.trim()
+        ? [{ sectionPosition: section, page: source.pageStart, note: cleanText(note) }]
+        : [];
     }),
   );
   return { facts, unclear };

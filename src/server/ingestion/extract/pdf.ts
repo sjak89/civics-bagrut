@@ -23,7 +23,7 @@ export async function openPdf(data: Uint8Array): Promise<PDFDocumentProxy> {
       name === "PasswordException"
         ? "הקובץ מוגן בסיסמה. צריך לשמור אותו בלי סיסמה."
         : "קובץ ה־PDF פגום ואי אפשר לפתוח אותו.",
-      false,
+      "never",
       { cause },
     );
   }
@@ -35,7 +35,7 @@ export async function extractPdf(data: Uint8Array): Promise<SourcePage[]> {
     if (pdf.numPages > MAX_PDF_PAGES) {
       throw new IngestionError(
         `בקובץ ${pdf.numPages} עמודים. אפשר להעלות עד ${MAX_PDF_PAGES} עמודים בקובץ.`,
-        false,
+        "never",
       );
     }
     const pages: SourcePage[] = [];
@@ -54,7 +54,7 @@ export async function extractPdf(data: Uint8Array): Promise<SourcePage[]> {
         text,
         method: "native",
         // Some files show one digit and store another, so pages with numbers get
-        // checked against the page image. See check-text-layer.ts.
+        // checked against the page image. See src/server/ai/read-page.ts.
         vision: scanned
           ? hasContent
             ? "ocr"

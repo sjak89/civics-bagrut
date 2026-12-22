@@ -3,7 +3,7 @@ import path from "node:path";
 import { XMLParser } from "fast-xml-parser";
 
 import { openZip } from "../file-kind";
-import { cleanText, countLetters } from "../text";
+import { cleanText } from "../text";
 import type { SourcePage } from "../types";
 import { parseRelations } from "./word";
 
@@ -37,13 +37,13 @@ export async function extractPptx(data: Uint8Array): Promise<SourcePage[]> {
         label: "slide",
         text,
         method: "native",
-        vision: hasPicture && countLetters(text) < 40 ? "ocr" : "none",
+        vision: hasPicture ? "ocr" : "none",
       };
     }),
   );
 }
 
-/** The pictures on one slide, used when the slide has almost no text of its own. */
+/** The pictures on one slide. They often hold text, such as diagrams and photos of a page. */
 export async function listSlideImages(data: Uint8Array, slideNumber: number) {
   const zip = await openZip(data);
   const slidePath = (await listSlides(data))[slideNumber - 1];

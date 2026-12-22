@@ -36,7 +36,7 @@ describe("reading a page", () => {
 
   it("takes the digits from the image when the letters match", async () => {
     const { ask } = answering({ text: layer.replace("911", "120"), legibility: "clear" });
-    const result = await readPage(page(1, layer, { vision: "check" }), "data:", ask);
+    const result = await readPage(page(1, layer, { vision: "check" }), ["data:"], ask);
     expect(result.page).toMatchObject({ method: "repaired", vision: "none" });
     expect(result.page.text).toContain("120 חברים");
     expect(result.issue).toBeNull();
@@ -44,14 +44,14 @@ describe("reading a page", () => {
 
   it("keeps the file's text and flags the page when the answer is about something else", async () => {
     const { ask } = answering({ text: "טקסט אחר לגמרי שלא מופיע בעמוד", legibility: "clear" });
-    const result = await readPage(page(1, layer, { vision: "check" }), "data:", ask);
+    const result = await readPage(page(1, layer, { vision: "check" }), ["data:"], ask);
     expect(result.page.text).toBe(layer);
     expect(result.issue).toContain("לאמת");
   });
 
   it("flags unreadable scans", async () => {
     const { ask } = answering({ text: "הזכות [לא קריא] לחיים", legibility: "partly" });
-    const result = await readPage(page(1, "", { vision: "ocr" }), "data:", ask);
+    const result = await readPage(page(1, "", { vision: "ocr" }), ["data:"], ask);
     expect(result.page.method).toBe("ocr");
     expect(result.issue).toContain("לא קריא");
   });

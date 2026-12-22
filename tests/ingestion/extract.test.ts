@@ -99,7 +99,7 @@ describe("bad files", () => {
     const run = async () => extractPages(await detectFileKind(data, name), data);
     await expect(run()).rejects.toMatchObject({
       name: "IngestionError",
-      retryable: false,
+      retry: "never",
       message: expect.stringMatching(/[א-ת]/),
     });
   });

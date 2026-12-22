@@ -34,12 +34,18 @@ export interface SourceSection {
   pageEnd: number;
 }
 
+/**
+ * - auto: likely to pass by itself, for example when a service is busy
+ * - manual: something has to be fixed first, and then the student can try again
+ * - never: trying again cannot help, for example with a password-protected file
+ */
+export type RetryPolicy = "auto" | "manual" | "never";
+
 /** A problem the student can act on. The message is shown as is, in Hebrew. */
 export class IngestionError extends Error {
   constructor(
     message: string,
-    /** False when trying again cannot help, for example a password-protected file. */
-    readonly retryable: boolean,
+    readonly retry: RetryPolicy,
     options?: ErrorOptions,
   ) {
     super(message, options);

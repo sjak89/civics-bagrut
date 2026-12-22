@@ -124,41 +124,185 @@ export type Database = {
           },
         ];
       };
+      document_facts: {
+        Row: {
+          chapter_id: string | null;
+          concept_id: string | null;
+          concept_name: string;
+          created_at: string;
+          document_id: string;
+          id: string;
+          important: boolean;
+          kind: string;
+          page: number;
+          quote: string;
+          section_id: string;
+          statement: string;
+          user_id: string;
+          verified: boolean;
+        };
+        ComputedFields: never;
+        Insert: {
+          chapter_id?: string | null;
+          concept_id?: string | null;
+          concept_name: string;
+          created_at?: string;
+          document_id: string;
+          id?: string;
+          important?: boolean;
+          kind: string;
+          page: number;
+          quote: string;
+          section_id: string;
+          statement: string;
+          user_id: string;
+          verified: boolean;
+        };
+        Update: {
+          chapter_id?: string | null;
+          concept_id?: string | null;
+          concept_name?: string;
+          created_at?: string;
+          document_id?: string;
+          id?: string;
+          important?: boolean;
+          kind?: string;
+          page?: number;
+          quote?: string;
+          section_id?: string;
+          statement?: string;
+          user_id?: string;
+          verified?: boolean;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "document_facts_chapter_id_fkey";
+            columns: ["chapter_id"];
+            isOneToOne: false;
+            referencedRelation: "curriculum_chapters";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "document_facts_concept_id_user_id_fkey";
+            columns: ["concept_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "knowledge_concepts";
+            referencedColumns: ["id", "user_id"];
+          },
+          {
+            foreignKeyName: "document_facts_document_id_user_id_fkey";
+            columns: ["document_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "uploaded_documents";
+            referencedColumns: ["id", "user_id"];
+          },
+          {
+            foreignKeyName: "document_facts_section_id_user_id_fkey";
+            columns: ["section_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "document_sections";
+            referencedColumns: ["id", "user_id"];
+          },
+        ];
+      };
+      document_pages: {
+        Row: {
+          document_id: string;
+          issue: string | null;
+          label: string;
+          method: string;
+          number: number;
+          text: string;
+          user_id: string;
+          vision: string;
+          vision_done: boolean;
+        };
+        ComputedFields: never;
+        Insert: {
+          document_id: string;
+          issue?: string | null;
+          label: string;
+          method: string;
+          number: number;
+          text: string;
+          user_id: string;
+          vision: string;
+          vision_done?: boolean;
+        };
+        Update: {
+          document_id?: string;
+          issue?: string | null;
+          label?: string;
+          method?: string;
+          number?: number;
+          text?: string;
+          user_id?: string;
+          vision?: string;
+          vision_done?: boolean;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "document_pages_document_id_user_id_fkey";
+            columns: ["document_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "uploaded_documents";
+            referencedColumns: ["id", "user_id"];
+          },
+        ];
+      };
       document_processing_jobs: {
         Row: {
           attempts: number;
+          can_retry: boolean;
           created_at: string;
           document_id: string;
           finished_at: string | null;
           id: string;
           last_error: string | null;
+          lease_id: string | null;
+          lease_until: string | null;
+          next_attempt_at: string;
+          progress: number;
           started_at: string | null;
           status: string;
+          step: string;
           updated_at: string;
           user_id: string;
         };
         ComputedFields: never;
         Insert: {
           attempts?: number;
+          can_retry?: boolean;
           created_at?: string;
           document_id: string;
           finished_at?: string | null;
           id?: string;
           last_error?: string | null;
+          lease_id?: string | null;
+          lease_until?: string | null;
+          next_attempt_at?: string;
+          progress?: number;
           started_at?: string | null;
           status?: string;
+          step?: string;
           updated_at?: string;
           user_id: string;
         };
         Update: {
           attempts?: number;
+          can_retry?: boolean;
           created_at?: string;
           document_id?: string;
           finished_at?: string | null;
           id?: string;
           last_error?: string | null;
+          lease_id?: string | null;
+          lease_until?: string | null;
+          next_attempt_at?: string;
+          progress?: number;
           started_at?: string | null;
           status?: string;
+          step?: string;
           updated_at?: string;
           user_id?: string;
         };
@@ -176,6 +320,54 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "users";
             referencedColumns: ["id"];
+          },
+        ];
+      };
+      document_sections: {
+        Row: {
+          analyzed_at: string | null;
+          document_id: string;
+          id: string;
+          page_end: number;
+          page_start: number;
+          position: number;
+          text: string;
+          title: string | null;
+          unclear: NonNullable<Json>;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          analyzed_at?: string | null;
+          document_id: string;
+          id?: string;
+          page_end: number;
+          page_start: number;
+          position: number;
+          text: string;
+          title?: string | null;
+          unclear?: NonNullable<Json>;
+          user_id: string;
+        };
+        Update: {
+          analyzed_at?: string | null;
+          document_id?: string;
+          id?: string;
+          page_end?: number;
+          page_start?: number;
+          position?: number;
+          text?: string;
+          title?: string | null;
+          unclear?: NonNullable<Json>;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "document_sections_document_id_user_id_fkey";
+            columns: ["document_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "uploaded_documents";
+            referencedColumns: ["id", "user_id"];
           },
         ];
       };
@@ -414,6 +606,192 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "users";
             referencedColumns: ["id"];
+          },
+        ];
+      };
+      knowledge_concepts: {
+        Row: {
+          chapter_id: string | null;
+          created_at: string;
+          id: string;
+          name: string;
+          name_key: string;
+          needs_merge: boolean;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          chapter_id?: string | null;
+          created_at?: string;
+          id?: string;
+          name: string;
+          name_key: string;
+          needs_merge?: boolean;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          chapter_id?: string | null;
+          created_at?: string;
+          id?: string;
+          name?: string;
+          name_key?: string;
+          needs_merge?: boolean;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "knowledge_concepts_chapter_id_fkey";
+            columns: ["chapter_id"];
+            isOneToOne: false;
+            referencedRelation: "curriculum_chapters";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "knowledge_concepts_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      knowledge_conflict_facts: {
+        Row: {
+          conflict_id: string;
+          fact_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          conflict_id: string;
+          fact_id: string;
+          user_id: string;
+        };
+        Update: {
+          conflict_id?: string;
+          fact_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "knowledge_conflict_facts_conflict_id_user_id_fkey";
+            columns: ["conflict_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "knowledge_conflicts";
+            referencedColumns: ["id", "user_id"];
+          },
+          {
+            foreignKeyName: "knowledge_conflict_facts_fact_id_user_id_fkey";
+            columns: ["fact_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "document_facts";
+            referencedColumns: ["id", "user_id"];
+          },
+        ];
+      };
+      knowledge_conflicts: {
+        Row: {
+          concept_id: string;
+          description: string;
+          id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          concept_id: string;
+          description: string;
+          id?: string;
+          user_id: string;
+        };
+        Update: {
+          concept_id?: string;
+          description?: string;
+          id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "knowledge_conflicts_concept_id_user_id_fkey";
+            columns: ["concept_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "knowledge_concepts";
+            referencedColumns: ["id", "user_id"];
+          },
+        ];
+      };
+      knowledge_statement_facts: {
+        Row: {
+          fact_id: string;
+          statement_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          fact_id: string;
+          statement_id: string;
+          user_id: string;
+        };
+        Update: {
+          fact_id?: string;
+          statement_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "knowledge_statement_facts_fact_id_user_id_fkey";
+            columns: ["fact_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "document_facts";
+            referencedColumns: ["id", "user_id"];
+          },
+          {
+            foreignKeyName: "knowledge_statement_facts_statement_id_user_id_fkey";
+            columns: ["statement_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "knowledge_statements";
+            referencedColumns: ["id", "user_id"];
+          },
+        ];
+      };
+      knowledge_statements: {
+        Row: {
+          concept_id: string;
+          id: string;
+          kind: string | null;
+          origin: string;
+          position: number;
+          text: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          concept_id: string;
+          id?: string;
+          kind?: string | null;
+          origin: string;
+          position: number;
+          text: string;
+          user_id: string;
+        };
+        Update: {
+          concept_id?: string;
+          id?: string;
+          kind?: string | null;
+          origin?: string;
+          position?: number;
+          text?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "knowledge_statements_concept_id_user_id_fkey";
+            columns: ["concept_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "knowledge_concepts";
+            referencedColumns: ["id", "user_id"];
           },
         ];
       };
@@ -855,37 +1233,58 @@ export type Database = {
       };
       uploaded_documents: {
         Row: {
+          content_hash: string | null;
           created_at: string;
           file_name: string;
           id: string;
+          language: string | null;
           mime_type: string;
+          outline: NonNullable<Json>;
+          page_count: number | null;
           size_bytes: number;
           status: string;
           storage_path: string;
+          summary: string | null;
+          title: string | null;
           updated_at: string;
+          uploaded_at: string | null;
           user_id: string;
         };
         ComputedFields: never;
         Insert: {
+          content_hash?: string | null;
           created_at?: string;
           file_name: string;
           id?: string;
+          language?: string | null;
           mime_type: string;
+          outline?: NonNullable<Json>;
+          page_count?: number | null;
           size_bytes: number;
           status?: string;
           storage_path: string;
+          summary?: string | null;
+          title?: string | null;
           updated_at?: string;
+          uploaded_at?: string | null;
           user_id: string;
         };
         Update: {
+          content_hash?: string | null;
           created_at?: string;
           file_name?: string;
           id?: string;
+          language?: string | null;
           mime_type?: string;
+          outline?: NonNullable<Json>;
+          page_count?: number | null;
           size_bytes?: number;
           status?: string;
           storage_path?: string;
+          summary?: string | null;
+          title?: string | null;
           updated_at?: string;
+          uploaded_at?: string | null;
           user_id?: string;
         };
         Relationships: [
@@ -967,7 +1366,43 @@ export type Database = {
       };
     };
     Functions: {
+      assign_document_concepts: {
+        Args: { p_document_id: string; p_matches: Json };
+        Returns: undefined;
+      };
+      claim_document_job: {
+        Args: { p_lease_seconds: number };
+        Returns: {
+          attempts: number;
+          can_retry: boolean;
+          created_at: string;
+          document_id: string;
+          finished_at: string | null;
+          id: string;
+          last_error: string | null;
+          lease_id: string | null;
+          lease_until: string | null;
+          next_attempt_at: string;
+          progress: number;
+          started_at: string | null;
+          status: string;
+          step: string;
+          updated_at: string;
+          user_id: string;
+        }[];
+        SetofOptions: {
+          from: "*";
+          to: "document_processing_jobs";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
       record_study_time: { Args: { p_seconds: number }; Returns: undefined };
+      save_concept_merge: {
+        Args: { p_concept_id: string; p_conflicts: Json; p_fact_ids: string[]; p_statements: Json };
+        Returns: boolean;
+      };
+      save_section_analysis: { Args: { p_facts: Json; p_sections: Json }; Returns: undefined };
     };
     Enums: {
       [_ in never]: never;

@@ -16,6 +16,7 @@ const publicPaths = [
   "/api/auth/recover",
   "/api/auth/register",
   "/api/auth/resend",
+  "/api/jobs/run", // Called by the server itself; checks JOBS_SECRET.
 ];
 
 /**
