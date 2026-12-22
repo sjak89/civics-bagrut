@@ -228,7 +228,22 @@ describe("the Gemini API", () => {
     expect(failureIn(429, { error: { code: "rate_limit_exceeded" } })).toMatchObject({
       reason: "quota",
     });
-    for (const day of [gateway("RequestsPerDay"), { error: { code: "quota_exceeded" } }]) {
+    // The wording that Google used on 2026-12-22 for the daily limit.
+    const real = (limit: string, wait: string) => ({
+      error: {
+        code: "too_many_requests",
+        message: `Rate limit exceeded for model gemini-3.8-flash (limit: ${limit} on Free Tier). Please retry in ${wait} or upgrade your tier.`,
+      },
+    });
+    expect(failureIn(429, real("5 requests per minute", "12s"))).toMatchObject({
+      reason: "quota",
+      retryAfterMs: 12_000,
+    });
+    for (const day of [
+      gateway("RequestsPerDay"),
+      { error: { code: "quota_exceeded" } },
+      real("20 requests per day", "23h47m13s"),
+    ]) {
       expect(failureIn(429, day)).not.toHaveProperty("retryAfterMs");
     }
   });

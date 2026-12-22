@@ -8,6 +8,8 @@ import { IngestionError } from "@/server/ingestion/types";
 /**
  * What a request is for. Free quotas are counted for each model separately, and free
  * models are often overloaded. A task moves on to its next model in both cases.
+ * The larger models allow 20 requests a day (seen on 2026-12-22), and a long document
+ * needs dozens, so only lessons start with them.
  */
 const TASKS = {
   /** Reading scans, photos and handwriting. */
@@ -22,7 +24,7 @@ const TASKS = {
   },
   /** Combining what several documents say. */
   merge: {
-    models: ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite"],
+    models: ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash"],
     thinking: "medium",
   },
   /** Writing long texts. */
@@ -301,10 +303,13 @@ export function failureIn(httpStatus: number, body: unknown): Error | null {
   const code = String(error.code ?? "");
 
   if (httpStatus === 429) {
-    if (code === "quota_exceeded" || /PerDay/i.test(details)) {
+    const message = error.message ?? "";
+    if (code === "quota_exceeded" || /PerDay/i.test(details) || /per day/i.test(message)) {
       return new DailyLimitError(cause.message);
     }
-    const seconds = Number(details.match(/"retryDelay":"([\d.]+)s"/)?.[1]);
+    const seconds = Number(
+      details.match(/"retryDelay":"([\d.]+)s"/)?.[1] ?? message.match(/retry in ([\d.]+)s/)?.[1],
+    );
     return new IngestionError("יש כרגע עומס בשירות ה־AI החינמי.", "auto", {
       cause,
       reason: "quota",
