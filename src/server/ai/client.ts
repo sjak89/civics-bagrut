@@ -2,32 +2,57 @@ import "server-only";
 
 import { z } from "zod";
 
+import { env } from "@/lib/env";
 import { IngestionError } from "@/server/ingestion/types";
 
 /**
- * What a request is for. Free quotas are counted for each model separately, so a task
- * moves on to its next model when the first one has no requests left for today.
+ * What a request is for. Free quotas are counted for each model separately, and free
+ * models are often overloaded. A task moves on to its next model in both cases.
+ * The larger models allow 20 requests a day (seen on 2026-12-22), and a long document
+ * needs dozens, so only lessons start with them.
  */
 const TASKS = {
   /** Reading scans, photos and handwriting. */
-  vision: { models: ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"], thinking: "low" },
+  vision: {
+    models: ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash"],
+    thinking: "low",
+  },
   /** Finding facts in a document. */
-  analysis: { models: ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"], thinking: "low" },
+  analysis: {
+    models: ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash"],
+    thinking: "low",
+  },
   /** Combining what several documents say. */
-  merge: { models: ["gemini-3.8-flash", "gemini-3.5-flash-lite"], thinking: "medium" },
+  merge: {
+    models: ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash"],
+    thinking: "medium",
+  },
   /** Writing long texts. */
-  lesson: { models: ["gemini-3.8-flash", "gemini-3.6-flash"], thinking: "medium" },
+  lesson: {
+    models: ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite"],
+    thinking: "medium",
+  },
   /** Short answers to a student who is waiting. */
-  tutor: { models: ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"], thinking: "low" },
+  tutor: {
+    models: ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash"],
+    thinking: "low",
+  },
 } as const satisfies Record<string, { models: readonly string[]; thinking: string }>;
 
 export type AiTask = keyof typeof TASKS;
 
 const DEFAULT_URL = "https://generativelanguage.googleapis.com/v1beta";
-const REQUEST_TIMEOUT_MS = 180_000;
+/** The Edge Function has 150 seconds for one request. */
+const REQUEST_TIMEOUT_MS = 140_000;
+/** An overloaded model may not answer at all, so it gets less time while there is another. */
+const FIRST_MODELS_TIMEOUT_MS = 75_000;
 /** How long one call may wait for the per-minute limit before it gives up for now. */
 const MAX_WAIT_MS = 90_000;
 const MAX_TRIES = 4;
+/** An overloaded model gets two tries, and then the next model takes over for a while. */
+const BUSY_TRIES = 2;
+const BUSY_REST_MS = 120_000;
+const BUSY_RETRY_MS = 60_000;
 
 export interface AiRequest<T> {
   task: AiTask;
@@ -44,13 +69,32 @@ export interface AiRequest<T> {
 /** Sends one request and returns an answer that matches the schema. */
 export type AskAi = <T>(request: AiRequest<T>) => Promise<T>;
 
+/**
+ * Where requests go. With GEMINI_API_KEY they go straight to Gemini. Without it they go
+ * through the `gemini` Edge Function, which adds the key that is saved in Supabase.
+ */
+function connection(): { url: string; headers: Record<string, string> } | null {
+  const { GEMINI_API_KEY, GEMINI_BASE_URL, GEMINI_GATEWAY_URL, GEMINI_GATEWAY_KEY } = process.env;
+  if (GEMINI_API_KEY) {
+    return { url: GEMINI_BASE_URL || DEFAULT_URL, headers: { "x-goog-api-key": GEMINI_API_KEY } };
+  }
+  if (GEMINI_GATEWAY_URL) {
+    return {
+      url: GEMINI_GATEWAY_URL,
+      headers: { apikey: GEMINI_GATEWAY_KEY || env.supabaseSecretKey },
+    };
+  }
+  return null;
+}
+
 export function isAiConfigured() {
-  return Boolean(process.env.GEMINI_API_KEY);
+  return connection() !== null;
 }
 
 /** Models that are resting, until this time. Shared by all requests of this server. */
 const minuteLimit = new Map<string, number>();
 const dayLimit = new Map<string, number>();
+const busyUntil = new Map<string, number>();
 
 export const askAi: AskAi = async (request) => {
   if (!isAiConfigured()) {
@@ -58,15 +102,26 @@ export const askAi: AskAi = async (request) => {
   }
   const giveUpAt = Date.now() + MAX_WAIT_MS;
   const { models } = TASKS[request.task];
-  for (const model of models) {
-    if ((dayLimit.get(model) ?? 0) > Date.now()) continue;
+  const open = models.filter((model) => (dayLimit.get(model) ?? 0) <= Date.now());
+  // Overloaded models are asked last.
+  open.sort((a, b) => Number(isBusy(a)) - Number(isBusy(b)));
+  let busy: BusyError | null = null;
+  for (const model of open) {
+    const timeoutMs = model === open.at(-1) ? REQUEST_TIMEOUT_MS : FIRST_MODELS_TIMEOUT_MS;
     try {
-      return await askModel(model, request, giveUpAt);
+      return await askModel(model, request, giveUpAt, timeoutMs);
     } catch (error) {
-      if (!(error instanceof DailyLimitError)) throw error;
-      dayLimit.set(model, nextQuotaReset());
+      if (error instanceof DailyLimitError) {
+        dayLimit.set(model, nextQuotaReset());
+      } else if (error instanceof BusyError) {
+        busyUntil.set(model, Date.now() + BUSY_REST_MS);
+        busy = error;
+      } else {
+        throw error;
+      }
     }
   }
+  if (busy) throw busy;
   throw new IngestionError(
     "נגמרה המכסה היומית החינמית של ה־AI. הניתוח ימשיך כשהיא תתחדש.",
     "auto",
@@ -78,26 +133,44 @@ export const askAi: AskAi = async (request) => {
 };
 
 class DailyLimitError extends Error {}
+class BusyError extends IngestionError {
+  constructor(cause: unknown) {
+    super("שירות ה־AI לא זמין כרגע.", "auto", {
+      cause,
+      reason: "busy",
+      retryAfterMs: BUSY_RETRY_MS,
+    });
+  }
+}
 
-async function askModel<T>(model: string, request: AiRequest<T>, giveUpAt: number): Promise<T> {
+const isBusy = (model: string) => (busyUntil.get(model) ?? 0) > Date.now();
+
+async function askModel<T>(
+  model: string,
+  request: AiRequest<T>,
+  giveUpAt: number,
+  timeoutMs: number,
+): Promise<T> {
   for (let attempt = 1; ; attempt++) {
     await waitForMinuteLimit(model, giveUpAt, request.signal);
     let failure: IngestionError;
     try {
-      return await send(model, request);
+      return await send(model, request, timeoutMs);
     } catch (error) {
       request.signal?.throwIfAborted();
       if (error instanceof DailyLimitError) throw error;
+      if (error instanceof Error && error.name === "TimeoutError") throw new BusyError(error);
       failure =
         error instanceof IngestionError
           ? error
-          : // Network failures, timeouts, and answers that do not match the schema.
+          : // Network failures, and answers that do not match the schema.
             new IngestionError("לא התקבלה תשובה תקינה משירות ה־AI. אפשר לנסות שוב.", "auto", {
               cause: error,
             });
     }
-    if (failure.retry !== "auto" || attempt >= MAX_TRIES) throw failure;
-    const pause = failure.retryAfterMs ?? 1000 * 2 ** attempt;
+    const tries = failure instanceof BusyError ? BUSY_TRIES : MAX_TRIES;
+    if (failure.retry !== "auto" || attempt >= tries) throw failure;
+    const pause = (failure.reason === "quota" && failure.retryAfterMs) || 1000 * 2 ** attempt;
     // The limit is shared, so the other requests to this model wait too.
     if (failure.reason === "quota") minuteLimit.set(model, Date.now() + pause);
     else await sleep(pause, request.signal);
@@ -148,19 +221,17 @@ const answerShape = z.object({
     .default([]),
 });
 
-async function send<T>(model: string, request: AiRequest<T>): Promise<T> {
-  const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
-  const response = await fetch(`${process.env.GEMINI_BASE_URL || DEFAULT_URL}/interactions`, {
+async function send<T>(model: string, request: AiRequest<T>, timeoutMs: number): Promise<T> {
+  const timeout = AbortSignal.timeout(timeoutMs);
+  const { url, headers } = connection()!;
+  const response = await fetch(`${url}/interactions`, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "x-goog-api-key": process.env.GEMINI_API_KEY!,
-    },
+    headers: { "Content-Type": "application/json", ...headers },
     body: JSON.stringify({
       model,
-      system_instruction: request.instructions,
+      system_instruction: `${request.instructions}\n\nIn Hebrew abbreviations write ״ and never ", as in ע״י.`,
       input: [
-        { type: "text", text: request.text },
+        { type: "text", text: withHebrewQuotes(request.text) },
         ...(request.images ?? []).map((image) => {
           const [, mime_type, data] = image.match(/^data:([^;]*);base64,(.*)$/) ?? [];
           return { type: "image", mime_type, data, resolution: "high" };
@@ -177,12 +248,14 @@ async function send<T>(model: string, request: AiRequest<T>): Promise<T> {
     }),
     signal: request.signal ? AbortSignal.any([request.signal, timeout]) : timeout,
   });
-  const body: unknown = await response.json();
+  const text = await response.text();
+  // A gateway on the way may answer an error with a page instead of JSON.
+  const body: unknown = response.ok ? JSON.parse(text) : parseOrNull(text);
   const failed = failureIn(response.status, body);
   if (failed) throw failed;
 
   const { status, steps } = answerShape.parse(body);
-  const text = steps
+  const output = steps
     .filter((step) => step.type === "model_output")
     .flatMap((step) => step.content ?? [])
     .map((part) => part.text ?? "")
@@ -190,7 +263,23 @@ async function send<T>(model: string, request: AiRequest<T>): Promise<T> {
   if (status !== "completed") {
     throw new IngestionError("התקבלה מה־AI תשובה חלקית. אפשר לנסות שוב.", "auto");
   }
-  return request.schema.parse(JSON.parse(text));
+  return request.schema.parse(JSON.parse(output));
+}
+
+/**
+ * Inside a Hebrew word, " ends the JSON text that the model is writing: it copied
+ * "חוקים הנקבעים ע" from ע"י. The Hebrew mark ״ has no such meaning.
+ */
+function withHebrewQuotes(text: string) {
+  return text.replace(/(?<=[א-ת])["”“](?=[א-ת])/g, "״");
+}
+
+function parseOrNull(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
 }
 
 const errorShape = z.object({
@@ -214,10 +303,13 @@ export function failureIn(httpStatus: number, body: unknown): Error | null {
   const code = String(error.code ?? "");
 
   if (httpStatus === 429) {
-    if (code === "quota_exceeded" || /PerDay/i.test(details)) {
+    const message = error.message ?? "";
+    if (code === "quota_exceeded" || /PerDay/i.test(details) || /per day/i.test(message)) {
       return new DailyLimitError(cause.message);
     }
-    const seconds = Number(details.match(/"retryDelay":"([\d.]+)s"/)?.[1]);
+    const seconds = Number(
+      details.match(/"retryDelay":"([\d.]+)s"/)?.[1] ?? message.match(/retry in ([\d.]+)s/)?.[1],
+    );
     return new IngestionError("יש כרגע עומס בשירות ה־AI החינמי.", "auto", {
       cause,
       reason: "quota",
@@ -236,7 +328,7 @@ export function failureIn(httpStatus: number, body: unknown): Error | null {
   if (httpStatus >= 400 && httpStatus < 500) {
     return new IngestionError("שירות ה־AI דחה את הבקשה.", "manual", { cause });
   }
-  return new IngestionError("שירות ה־AI לא זמין כרגע.", "auto", { cause });
+  return new BusyError(cause);
 }
 
 /** Free daily quotas start again at midnight in California. */

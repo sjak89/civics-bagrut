@@ -41,16 +41,21 @@ export interface SourceSection {
  */
 export type RetryPolicy = "auto" | "manual" | "never";
 
+/**
+ * About the AI service. quota: a limit was reached. busy: it is overloaded.
+ * blocked: it refused this content.
+ */
+export type FailureReason = "quota" | "busy" | "blocked";
+
 interface IngestionErrorDetails extends ErrorOptions {
-  /** quota: a limit of the AI service. blocked: the AI service refused this content. */
-  reason?: "quota" | "blocked";
+  reason?: FailureReason;
   /** With "auto": how long to wait before the next try. */
   retryAfterMs?: number;
 }
 
 /** A problem the student can act on. The message is shown as is, in Hebrew. */
 export class IngestionError extends Error {
-  readonly reason?: "quota" | "blocked";
+  readonly reason?: FailureReason;
   readonly retryAfterMs?: number;
 
   constructor(

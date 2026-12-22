@@ -140,11 +140,12 @@ async function failJob(db: AdminClient, job: Job, error: unknown) {
       : new IngestionError("משהו השתבש בעיבוד הקובץ. אפשר לנסות שוב.", "auto", { cause: error });
   console.error(`Document ${job.document_id} failed:`, known.message, known.cause ?? "");
 
-  // Waiting for a quota is not a failed attempt.
-  const attempts = known.reason === "quota" ? job.attempts : job.attempts + 1;
+  // Waiting for the AI service is not a failed attempt.
+  const isWaiting = known.reason === "quota" || known.reason === "busy";
+  const attempts = isWaiting ? job.attempts : job.attempts + 1;
   if (known.retry === "auto" && attempts < MAX_ATTEMPTS) {
     // 10 seconds, then 30, 90 and 270.
-    const delay = known.retryAfterMs ?? 10_000 * 3 ** (attempts - 1);
+    const delay = known.retryAfterMs ?? 10_000 * 3 ** Math.max(0, attempts - 1);
     const waiting = await releaseJob(db, job, {
       attempts,
       status: "pending",

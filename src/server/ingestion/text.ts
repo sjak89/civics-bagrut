@@ -36,8 +36,15 @@ export function numbersIn(text: string) {
 /**
  * How much of `quote` appears, in order, inside one stretch of `source`.
  * 1 means the words appear exactly; small OCR differences lower the score.
+ * A quote that skips words with "..." is as good as the worst of its parts.
  */
-export function quoteCoverage(quote: string, source: string) {
+export function quoteCoverage(quote: string, source: string): number {
+  // `cleanText` also turns "…" into three dots.
+  const parts = cleanText(quote)
+    .split(/\.{3,}/)
+    .filter((part) => toWords(part).length > 0);
+  if (parts.length > 1) return Math.min(...parts.map((part) => quoteCoverage(part, source)));
+
   const needle = toWords(quote);
   const haystack = toWords(source);
   if (needle.length === 0 || haystack.length === 0) return 0;

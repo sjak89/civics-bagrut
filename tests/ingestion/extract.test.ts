@@ -7,6 +7,7 @@ import { extractPages, openPageImages } from "@/server/ingestion/extract";
 import { detectFileKind } from "@/server/ingestion/file-kind";
 import { detectLanguage } from "@/server/ingestion/language";
 import { splitIntoSections } from "@/server/ingestion/sections";
+import { quoteCoverage } from "@/server/ingestion/text";
 
 const load = (name: string) =>
   new Uint8Array(readFileSync(path.join(__dirname, "../fixtures", name)));
@@ -129,5 +130,17 @@ describe("sections", () => {
       ["שני", 1, 2],
       ["שלישי", 2, 2],
     ]);
+  });
+});
+
+describe("quoteCoverage", () => {
+  const source = "ישנם חמישה תנאים לבחירות דמוקרטיות: 1. כלליות לכל אזרח 2. חשאיות מאחורי פרגוד";
+
+  it("accepts a quote that skips words, when every part is in the source", () => {
+    expect(quoteCoverage("חמישה תנאים... 1. כלליות… 2. חשאיות", source)).toBe(1);
+  });
+
+  it("rejects it when one part is invented", () => {
+    expect(quoteCoverage("חמישה תנאים... עצמאות הרשות השופטת", source)).toBe(0);
   });
 });
