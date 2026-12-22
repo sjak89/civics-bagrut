@@ -485,6 +485,8 @@ async function mergeStep(context: JobContext): Promise<JobStep | "paused"> {
 
 async function planStep({ db, ask, job, signal }: JobContext): Promise<"done"> {
   await placeNewConcepts({ db, ask, userId: job.user_id, signal });
+  // Flashcards follow the definitions in the documents.
+  unwrap(await db.rpc("refresh_practice_material", { p_user_id: job.user_id }));
   return "done";
 }
 
