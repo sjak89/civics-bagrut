@@ -1,0 +1,161 @@
+"use client";
+
+import {
+  ArrowLeft,
+  Dumbbell,
+  Layers,
+  LoaderCircle,
+  RotateCcw,
+  type LucideIcon,
+} from "lucide-react";
+
+import { Notice } from "@/components/shared/notice";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import type { RoundInput } from "@/features/practice/schemas";
+import { useStartRound } from "@/features/practice/use-start-round";
+import { countLabel, formatDate } from "@/lib/format";
+import type { PracticeOverview, RecurringMistake } from "@/types/domain";
+
+interface FocusRound {
+  name: string;
+  title: string;
+  text: string;
+  count: number;
+  icon: LucideIcon;
+  input: RoundInput;
+}
+
+const NEW_CARDS = 10;
+
+/** Rounds that the app suggests from what the student did so far. */
+export function FocusRounds({
+  cards,
+  mistakes,
+  weakTopics,
+}: Pick<PracticeOverview, "cards" | "mistakes" | "weakTopics">) {
+  const { start, starting, isBusy, error } = useStartRound();
+  const base = { difficulty: null, count: 10 };
+  const ready = cards.due + Math.min(cards.fresh, NEW_CARDS);
+  const rounds: FocusRound[] = [
+    {
+      name: "cards",
+      title: "כרטיסיות להיום",
+      text:
+        cards.total === 0
+          ? "ייווצרו מההגדרות בחומרים שלך"
+          : ready > 0
+            ? `${cards.due} לחזרה, ${cards.fresh} חדשות`
+            : `החזרה הבאה: ${formatDate(cards.nextDueAt!)}`,
+      count: ready,
+      icon: Layers,
+      input: { ...base, mode: "flashcards", focus: "all", count: Math.min(20, Math.max(1, ready)) },
+    },
+    {
+      name: "mistakes",
+      title: "תיקון טעויות",
+      text:
+        mistakes > 0
+          ? `${countLabel(mistakes, "שאלה אחת", "שאלות")} שעוד לא נענו נכון`
+          : "אין טעויות שמחכות לתיקון",
+      count: mistakes,
+      icon: RotateCcw,
+      input: { ...base, mode: "mixed", focus: "mistakes" },
+    },
+    {
+      name: "weak",
+      title: "חיזוק נושאים חלשים",
+      text:
+        weakTopics > 0
+          ? `${countLabel(weakTopics, "נושא אחד", "נושאים")} עם ציון נמוך מ־70`
+          : "יופיעו אחרי כמה תשובות",
+      count: weakTopics,
+      icon: Dumbbell,
+      input: { ...base, mode: "mixed", focus: "weak" },
+    },
+  ];
+  return (
+    <div className="space-y-3">
+      <ul className="grid gap-3 md:grid-cols-3 lg:gap-5">
+        {rounds.map(({ name, title, text, count, icon: Icon, input }) => (
+          <li key={name}>
+            <button
+              type="button"
+              disabled={isBusy || count === 0}
+              onClick={() => start(name, input)}
+              className="group flex h-full w-full items-center gap-4 rounded-xl border bg-card p-4 text-start shadow-card transition-[box-shadow,transform] duration-300 ease-out-soft enabled:hover:-translate-y-0.5 enabled:hover:shadow-lift disabled:text-muted-foreground sm:p-5"
+            >
+              <span className="grid size-11 shrink-0 place-items-center rounded-md bg-primary-soft text-primary group-disabled:bg-secondary group-disabled:text-muted-foreground">
+                {starting === name ? (
+                  <LoaderCircle className="size-5 animate-spin" aria-hidden />
+                ) : (
+                  <Icon className="size-5" aria-hidden />
+                )}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block leading-snug font-semibold">{title}</span>
+                <span className="mt-0.5 block text-sm text-muted-foreground">{text}</span>
+              </span>
+              {count > 0 && <ArrowLeft className="size-5 shrink-0 text-primary" aria-hidden />}
+            </button>
+          </li>
+        ))}
+      </ul>
+      {error && (
+        <Notice variant="error" role="alert">
+          {error}
+        </Notice>
+      )}
+    </div>
+  );
+}
+
+/** Topics that went wrong more than once, each with a round of its own. */
+export function RecurringMistakes({ items }: { items: RecurringMistake[] }) {
+  const { start, starting, isBusy, error } = useStartRound();
+  return (
+    <Card className="divide-y">
+      {items.map((item) => {
+        const name = `${item.chapterId} ${item.topic}`;
+        return (
+          <div key={name} className="flex flex-wrap items-center gap-x-4 gap-y-2 p-4 sm:px-6">
+            <div className="min-w-0 flex-1 basis-48">
+              <p className="font-semibold">{item.topic}</p>
+              <p className="mt-0.5 text-sm text-muted-foreground">
+                {item.chapterTitle}. {item.wrongAnswers} טעויות ב־{item.answers} תשובות
+              </p>
+            </div>
+            <Badge variant={item.recentScore < 50 ? "destructive" : "warning"}>
+              ציון אחרון {item.recentScore}
+            </Badge>
+            <Button
+              size="sm"
+              variant="soft"
+              disabled={isBusy}
+              aria-label={`תרגול ${item.topic}`}
+              onClick={() =>
+                start(name, {
+                  mode: "mixed",
+                  focus: "weak",
+                  chapterId: item.chapterId,
+                  topic: item.topic,
+                  difficulty: null,
+                  count: 5,
+                })
+              }
+            >
+              {starting === name && <LoaderCircle className="animate-spin" aria-hidden />}
+              תרגול
+            </Button>
+          </div>
+        );
+      })}
+      {error && (
+        <Notice variant="error" role="alert" className="rounded-none">
+          {error}
+        </Notice>
+      )}
+    </Card>
+  );
+}

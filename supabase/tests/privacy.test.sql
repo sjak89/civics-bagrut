@@ -79,17 +79,32 @@ insert into storage.objects (bucket_id, name, owner_id) values ('study-materials
 
 -- Noa works.
 select pg_temp.sign_in('00000000-0000-4000-8000-00000000000a');
-select lives_ok($$ insert into public.practice_sessions (id, user_id, mode, total_items)
-  values ('40000000-0000-4000-8000-000000000001', auth.uid(), 'mixed', 3) $$, 'start a session');
-select lives_ok($$ insert into public.student_answers (user_id, session_id, position, question_id, selected_index)
-  values (auth.uid(), '40000000-0000-4000-8000-000000000001', 0, 'mc-1', 0) $$, 'answer wrong');
-select lives_ok($$ insert into public.student_answers (user_id, session_id, position, question_id, answer_text, met_criteria)
-  values (auth.uid(), '40000000-0000-4000-8000-000000000001', 1, 'op-1', 'תשובה', '{0,0,2,99}') $$, 'answer open');
-select lives_ok($$ insert into public.student_answers (user_id, session_id, position, flashcard_id, known)
-  values (auth.uid(), '40000000-0000-4000-8000-000000000001', 2, 'fc-1', true) $$, 'answer flashcard');
-select results_eq(
-  $$ select position::int, is_correct, score::int from public.student_answers order by position $$,
-  $$ values (0, false, 0), (1, false, 67), (2, true, 100) $$, 'answers are graded by the database');
+select throws_ok($$ insert into public.practice_sessions (id, user_id, mode, total_items)
+  values ('40000000-0000-4000-8000-000000000001', auth.uid(), 'mixed', 3) $$, '42501', null,
+  'only the server starts a round');
+select pg_temp.sign_out();
+insert into public.practice_sessions (id, user_id, mode, total_items)
+  values ('40000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-00000000000a', 'mixed', 3);
+insert into public.practice_session_items (session_id, user_id, position, question_id, flashcard_id)
+  values
+  ('40000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-00000000000a', 0, 'mc-1', null),
+  ('40000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-00000000000a', 1, 'op-1', null),
+  ('40000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-00000000000a', 2, null, 'fc-1');
+insert into public.student_answers
+  (user_id, session_id, position, question_id, flashcard_id, selected_index, answer_text, rating,
+   score, is_correct)
+  values
+  ('00000000-0000-4000-8000-00000000000a', '40000000-0000-4000-8000-000000000001', 0, 'mc-1',
+   null, 0, null, null, 0, false),
+  ('00000000-0000-4000-8000-00000000000a', '40000000-0000-4000-8000-000000000001', 1, 'op-1',
+   null, null, 'תשובה', null, 67, false),
+  ('00000000-0000-4000-8000-00000000000a', '40000000-0000-4000-8000-000000000001', 2, null,
+   'fc-1', null, null, 'known', 100, true);
+insert into public.flashcard_reviews (user_id, flashcard_id, last_rating, due_at)
+  values ('00000000-0000-4000-8000-00000000000a', 'fc-1', 'known', now());
+insert into public.ai_usage (user_id, day, kind, uses)
+  values ('00000000-0000-4000-8000-00000000000a', current_date, 'grading', 1);
+select pg_temp.sign_in('00000000-0000-4000-8000-00000000000a');
 select results_eq(
   $$ select status, answered_items::int, correct_items::int from public.practice_sessions $$,
   $$ values ('completed', 3, 1) $$, 'the session is totalled and closed');
@@ -109,8 +124,12 @@ select is((select lessons_completed from public.study_statistics), 0, 'undo lowe
 select lives_ok($$ update public.profiles set display_name = 'נועה כהן' $$, 'edit own profile');
 
 -- Noa cannot give herself grades or statuses.
-select throws_ok($$ insert into public.student_answers (user_id, session_id, position, flashcard_id, known, score)
-  values (auth.uid(), '40000000-0000-4000-8000-000000000001', 9, 'fc-1', true, 100) $$, '42501');
+select throws_ok($$ insert into public.student_answers (user_id, session_id, position, flashcard_id, rating, score, is_correct)
+  values (auth.uid(), '40000000-0000-4000-8000-000000000001', 9, 'fc-1', 'known', 100, true) $$, '42501');
+select throws_ok($$ update public.flashcard_reviews set due_at = now() $$, '42501');
+select throws_ok($$ delete from public.ai_usage $$, '42501');
+select throws_ok($$ select public.count_ai_use(auth.uid(), 'grading', 1000) $$, '42501');
+select throws_ok($$ select public.refresh_practice_material(auth.uid()) $$, '42501');
 select throws_ok($$ update public.practice_sessions set correct_items = 3 $$, '42501');
 select throws_ok($$ update public.student_answers set score = 100 $$, '42501');
 select throws_ok($$ update public.study_statistics set study_seconds = 9999 $$, '42501');
@@ -131,6 +150,9 @@ select is_empty('select 1 from ' || t || ' where ' || c || ' = ''00000000-0000-4
     ('public.concepts', 'owner_id'), ('public.flashcards', 'owner_id'),
     ('public.practice_questions', 'owner_id'), ('public.learning_progress', 'user_id'),
     ('public.practice_sessions', 'user_id'), ('public.student_answers', 'user_id'),
+    ('public.practice_session_items', 'user_id'), ('public.flashcard_reviews', 'user_id'),
+    ('public.ai_usage', 'user_id'), ('public.question_results', 'user_id'),
+    ('public.topic_results', 'user_id'),
     ('public.study_statistics', 'user_id'), ('public.chapter_mastery', 'user_id'),
     ('public.weekly_grades', 'user_id'), ('public.oral_examinations', 'user_id'),
     ('public.examination_questions', 'user_id'), ('public.examination_answers', 'user_id'),
@@ -146,8 +168,8 @@ select is_empty($$ update public.profiles set display_name = 'x'
 select is_empty($$ delete from public.uploaded_documents returning 1 $$, 'cannot delete her documents');
 select throws_ok($$ insert into public.practice_sessions (user_id, mode, total_items)
   values ('00000000-0000-4000-8000-00000000000a', 'open', 1) $$, '42501');
-select throws_ok($$ insert into public.student_answers (user_id, session_id, position, flashcard_id, known)
-  values (auth.uid(), '40000000-0000-4000-8000-000000000001', 5, 'fc-1', true) $$, '23503', null,
+select throws_ok($$ insert into public.student_answers (user_id, session_id, position, flashcard_id, rating)
+  values (auth.uid(), '40000000-0000-4000-8000-000000000001', 5, 'fc-1', 'known') $$, '42501', null,
   'cannot answer in her session');
 select throws_ok($$ insert into public.learning_progress (user_id, lesson_id)
   values (auth.uid(), 'noa-lesson') $$, '42501', null, 'cannot start her private lesson');

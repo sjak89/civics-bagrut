@@ -127,37 +127,177 @@ export interface Statistics {
   activity: number[][];
 }
 
-export type PracticeMode = "multiple-choice" | "open" | "flashcards" | "mixed";
+/* ---------- Practice ---------- */
 
-export interface MultipleChoiceQuestion {
-  type: "multiple-choice";
-  id: string;
+export type PracticeMode =
+  "multiple-choice" | "open" | "fill-blank" | "matching" | "flashcards" | "mixed";
+
+/** mistakes: questions that were answered wrong. weak: topics with low grades. */
+export type PracticeFocus = "all" | "mistakes" | "weak";
+
+/** 1: recall. 2: understanding. 3: applying to a new case. */
+export type Difficulty = 1 | 2 | 3;
+
+interface PracticeQuestionBase {
   topic: string;
+  /** Null for flashcards. */
+  difficulty: Difficulty | null;
+  /** The question itself. The right answer is not part of it. */
   prompt: string;
-  options: string[];
-  correctIndex: number;
-  explanation: string;
+  /** An invented case that the question refers to. */
+  passage: string | null;
 }
 
-export interface OpenQuestion {
-  type: "open";
+export type PracticeQuestion = PracticeQuestionBase &
+  (
+    | { type: "multiple-choice"; options: string[] }
+    | { type: "open" }
+    /** `prompt` has "____" where the words are missing. */
+    | { type: "fill-blank" }
+    | { type: "matching"; terms: string[]; definitions: string[] }
+    /** `prompt` is the front of the card. */
+    | { type: "flashcard"; back: string }
+  );
+
+export type CardRating = "known" | "almost" | "unknown";
+
+/** What the student sends. */
+export type PracticeAnswer =
+  | { type: "multiple-choice"; selectedIndex: number }
+  | { type: "open"; text: string }
+  | { type: "fill-blank"; text: string }
+  /** For each term, the place of the chosen definition in the list that was shown. */
+  | { type: "matching"; matches: number[] }
+  | { type: "flashcard"; rating: CardRating };
+
+/** What the student sees after answering: the right answer, and the grade. */
+export type PracticeSolution =
+  | { type: "multiple-choice"; correctIndex: number; explanation: string }
+  | { type: "open"; modelAnswer: string; rubric: RubricCriterion[]; grade: OpenGrade | null }
+  | { type: "fill-blank"; answer: string; explanation: string | null; isTypo: boolean }
+  | { type: "matching"; matches: number[] }
+  /** When the card comes back, for example "מחר". */
+  | { type: "flashcard"; due: string };
+
+export interface PracticeResult {
+  /** waiting: the answer is saved, and the AI could not grade it yet. */
+  status: "graded" | "waiting";
+  /** 0 to 100. Null while it is waiting. */
+  score: number | null;
+  isCorrect: boolean | null;
+  solution: PracticeSolution;
+  /** Where the material of the question is in the student's documents. */
+  sources: KnowledgeSource[];
+}
+
+/** One place in a round, with the answer when it was already given. */
+export interface PracticeStep {
+  position: number;
+  question: PracticeQuestion;
+  answer: PracticeAnswer | null;
+  result: PracticeResult | null;
+}
+
+export interface PracticeRound {
   id: string;
-  topic: string;
-  prompt: string;
-  /** What a full answer should include. Used for self-assessment. */
-  criteria: string[];
-  modelAnswer: string;
+  mode: PracticeMode;
+  focus: PracticeFocus;
+  /** How the round was put together, when it differs from what was asked for. */
+  note: string | null;
+  steps: PracticeStep[];
 }
 
-export interface Flashcard {
-  type: "flashcard";
+export interface PracticeRoundSummary {
   id: string;
-  topic: string;
-  term: string;
-  definition: string;
+  mode: PracticeMode;
+  focus: PracticeFocus;
+  createdAt: string;
+  answered: number;
+  total: number;
+  /** Average of the graded questions. Null for flashcards and before the first grade. */
+  score: number | null;
 }
 
-export type PracticeItem = MultipleChoiceQuestion | OpenQuestion | Flashcard;
+/** A topic that the student got wrong more than once and does not know yet. */
+export interface RecurringMistake {
+  topic: string;
+  chapterId: string;
+  chapterTitle: string;
+  wrongAnswers: number;
+  answers: number;
+  recentScore: number;
+}
+
+/** What often costs points in open answers, for example missing terms. */
+export interface RecurringGap {
+  dimension: RubricDimension;
+  /** In how many of the last `answers` open answers it was missing. */
+  times: number;
+  answers: number;
+  average: number;
+}
+
+export interface PracticeOverview {
+  chapters: {
+    id: string;
+    title: string;
+    /** Concepts from the student's documents. */
+    conceptCount: number;
+    lessons: { id: string; title: string }[];
+  }[];
+  hasMaterial: boolean;
+  cards: { due: number; fresh: number; total: number; nextDueAt: string | null };
+  mistakes: number;
+  weakTopics: number;
+  waiting: number;
+  recurring: RecurringMistake[];
+  gaps: RecurringGap[];
+  rounds: PracticeRoundSummary[];
+}
+
+/* ---------- The rubric of open answers ---------- */
+
+/** One thing that a full answer contains, and what it is worth. */
+export interface RubricCriterion {
+  text: string;
+  points: number;
+  /** application: connects the concept to the case in the question. knowledge when missing. */
+  kind?: "knowledge" | "application";
+}
+
+export type CriterionLevel = "full" | "partial" | "none";
+
+export interface CriterionResult {
+  met: CriterionLevel;
+  /** The student's own words that earned the points. Empty for "none". */
+  evidence: string;
+  /** What is missing, or why it counts. */
+  note: string;
+}
+
+export type RubricDimension =
+  | "accuracy"
+  | "understanding"
+  | "terminology"
+  | "relevance"
+  | "knowledge"
+  | "application"
+  | "completeness";
+
+/** The grade of an open answer, by the rubric in `src/server/questions/grade.ts`. */
+export interface OpenGrade {
+  /** 0 to 100. */
+  score: number;
+  /** 0 to 100, or null when the question does not test it. */
+  dimensions: Record<RubricDimension, number | null>;
+  /** In the order of the question's criteria. */
+  criteria: CriterionResult[];
+  mistakes: { quote: string; correction: string }[];
+  /** Parts of the answer that do not answer the question. They earn nothing. */
+  irrelevant: string[];
+  improvements: string[];
+  feedback: string;
+}
 
 export interface ExamQuestion {
   id: string;
