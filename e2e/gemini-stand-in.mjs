@@ -125,7 +125,16 @@ const scene = (kind, title, beats, more = {}) => ({
 });
 
 const answers = {
-  scenes: () => ({
+  scenes: (text) => ({
+    // Only a film about a topic uses these.
+    refusal: "",
+    in_material: !text.includes("Nothing was found."),
+    question: {
+      question: "על מי החוק חל?",
+      options: ["על כולם", "על אף אחד"],
+      correct: 1,
+      explanation: "החוק חל על כולם.",
+    },
     scenes: [
       scene(
         "story",

@@ -7,11 +7,14 @@ import { ExamCountdown } from "@/features/dashboard/exam-countdown";
 import { Overview } from "@/features/dashboard/overview";
 import { QuickActions } from "@/features/dashboard/quick-actions";
 import { TodayHero } from "@/features/dashboard/today-hero";
+import { FilmMaker } from "@/features/learn/live/film-maker";
 import { InstallCard } from "@/features/install/install-card";
+import { requireSession } from "@/lib/auth/session";
 import { services } from "@/services";
 
 export default async function DashboardPage() {
-  const [profile, summary, next, plan, insights, chapters] = await Promise.all([
+  const [{ userId }, profile, summary, next, plan, insights, chapters] = await Promise.all([
+    requireSession(),
     services.profile.getProfile(),
     services.learning.getSummary(),
     services.learning.getNextLesson(),
@@ -31,6 +34,7 @@ export default async function DashboardPage() {
         </div>
         {next && <TodayHero next={next} plan={plan} />}
       </div>
+      <FilmMaker userId={userId} />
       <InstallCard />
       {insights.recommendations.length > 0 && (
         <Section title="מה כדאי לחזק" link={{ href: routes.statistics, label: "לכל ההמלצות" }}>

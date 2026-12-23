@@ -103,3 +103,30 @@ test("without the voice and without the AI the lesson still runs", async ({ page
   await theatre(page).getByRole("button", { name: "שליחת השאלה" }).click();
   await expect(theatre(page).getByTestId("spoken-answer")).not.toBeEmpty({ timeout: 20_000 });
 });
+
+test("a film about any topic, which is kept for another time", async ({ page }) => {
+  await page.goto("/learn");
+  const topic = page.getByRole("textbox", { name: "הנושא של הסרטון" });
+  await topic.fill("איך עובדת מצלמה");
+  await page.getByRole("button", { name: "יצירת סרטון" }).click();
+  await isScene(page, "story");
+  await expect(theatre(page).getByText("לא מופיע בחומרים שלך")).toBeVisible();
+  await isScene(page, "check");
+  await theatre(page).getByRole("button", { name: "על כולם" }).click();
+  await isScene(page, "points");
+  await theatre(page).getByRole("button", { name: "יציאה מהשיעור" }).click();
+
+  // The second time nothing is asked from the AI.
+  await page.reload();
+  await page.route("**/api/films", (route) => route.abort());
+  await page.getByRole("button", { name: "איך עובדת מצלמה" }).click();
+  await isScene(page, "story");
+  await theatre(page).getByRole("button", { name: "יציאה מהשיעור" }).click();
+
+  // Without a film the student can try again.
+  await topic.fill("נושא אחר");
+  await page.getByRole("button", { name: "יצירת סרטון" }).click();
+  await expect(theatre(page).getByRole("button", { name: "ניסיון נוסף" })).toBeVisible({
+    timeout: 20_000,
+  });
+});

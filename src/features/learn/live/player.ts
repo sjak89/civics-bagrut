@@ -1,9 +1,14 @@
 import { MicrophoneError } from "@/features/oral-exam/live/audio";
-import { fallbackVoice, LiveVoice, wakeDeviceVoice, type Voice } from "@/features/voice/voices";
-import { callApi, type ApiResult } from "@/lib/api/client";
-import type { LessonContent } from "@/types/domain";
+import {
+  fallbackVoice,
+  LiveVoice,
+  wakeDeviceVoice,
+  type Voice,
+  type VoiceSubject,
+} from "@/features/voice/voices";
+import type { ApiResult } from "@/lib/api/client";
 
-import { arrange, openingScene, scenesFromLesson, type Scene, type ShownScene } from "./scenes";
+import type { Scene, ShownScene } from "./scenes";
 
 export type LessonPhase =
   /** The next scenes are still being made. */
@@ -17,6 +22,8 @@ export type LessonPhase =
   | "listening"
   | "thinking"
   | "answering"
+  /** The scenes could not be made, and there is nothing to show in their place. */
+  | "failed"
   | "finished";
 
 export interface LessonSnapshot {
@@ -32,13 +39,17 @@ export interface LessonSnapshot {
   question: string;
   answer: string;
   notice: string | null;
+  /** Why the scenes could not be made. */
+  failure: string | null;
 }
 
-interface Options {
-  lessonId: string;
-  title: string;
-  content: LessonContent;
-  writtenAt: string | null;
+export interface Film {
+  /** What the teacher knows when the student asks. */
+  subject: VoiceSubject;
+  /** Is shown at once, while the other scenes are being made. */
+  opening: ShownScene;
+  /** The rest of the scenes. `isNew` asks for other ones than before. */
+  load(isNew: boolean): Promise<ApiResult<{ scenes: Scene[]; notice?: string | null }>>;
   /** Answers a question in writing, for when there is no natural voice. */
   askInWriting(question: string): Promise<ApiResult<{ answer: string }>>;
 }
@@ -46,7 +57,7 @@ interface Options {
 const GAP_MS = 450;
 const NOTICE_MS = 9000;
 const MAX_LIVE_FAILURES = 2;
-const STORE = "live-lesson:v1:";
+const MAX_RETURNS = 4;
 
 const microphoneMessages = {
   denied: "אין הרשאה למיקרופון. אפשר לאשר אותו בהגדרות הדפדפן, או לכתוב את השאלה.",
@@ -61,6 +72,10 @@ export class LessonPlayer {
   private listeners = new Set<() => void>();
   private voice: Voice;
   private liveFailures = 0;
+  /** The natural voice, while another one takes its place. */
+  private resting: LiveVoice | null = null;
+  private returning: LiveVoice | null = null;
+  private returns = 0;
   /** Changes whenever the lesson jumps, so that what was going on before stops. */
   private run = 0;
   private gate: { promise: Promise<void>; open(): void } | null = null;
@@ -72,12 +87,12 @@ export class LessonPlayer {
   level: () => number = () => 0;
 
   /** Must be called from a click, for the sound. */
-  constructor(private options: Options) {
+  constructor(private film: Film) {
     wakeDeviceVoice();
-    this.voice = LiveVoice.start(options.lessonId, () => this.pause()) ?? fallbackVoice();
+    this.voice = LiveVoice.start(film.subject, () => this.pause()) ?? fallbackVoice();
     this.snapshot = {
       phase: "speaking",
-      scenes: [openingScene(options.title, options.content)],
+      scenes: [film.opening],
       isWhole: false,
       index: 0,
       beat: 0,
@@ -86,6 +101,7 @@ export class LessonPlayer {
       question: "",
       answer: "",
       notice: null,
+      failure: null,
     };
     this.loaded = this.load(false);
     document.addEventListener("visibilitychange", this.keepAwake);
@@ -108,32 +124,12 @@ export class LessonPlayer {
   /* ---------- The scenes ---------- */
 
   private async load(isNew: boolean) {
-    const { lessonId, title, content, writtenAt } = this.options;
-    const key = `${STORE}${lessonId}`;
-    let scenes: ShownScene[] | null = null;
-    if (!isNew) {
-      try {
-        const stored = JSON.parse(localStorage.getItem(key) ?? "null");
-        if (stored?.writtenAt === writtenAt) scenes = stored.scenes;
-      } catch {}
-    }
-    if (!scenes) {
-      const result = await callApi<{ scenes: ShownScene[] }>(
-        `/api/lessons/${encodeURIComponent(lessonId)}/scenes`,
-      );
-      if (result.ok) {
-        scenes = result.data.scenes;
-        try {
-          localStorage.setItem(key, JSON.stringify({ writtenAt, scenes }));
-        } catch {}
-      }
-    }
+    const result = await this.film.load(isNew);
+    if (!result.ok) return this.update({ failure: result.message });
     this.update({
-      scenes: [
-        this.snapshot.scenes[0],
-        ...arrange(title, content, scenes ?? scenesFromLesson(content)),
-      ],
+      scenes: [this.film.opening, ...result.data.scenes],
       isWhole: true,
+      notice: result.data.notice ?? this.snapshot.notice,
     });
   }
 
@@ -149,7 +145,10 @@ export class LessonPlayer {
         await this.loaded;
         await this.gate?.promise;
         if (isOver()) return;
+        if (!this.snapshot.isWhole) return this.update({ phase: "failed" });
       }
+      this.useNaturalVoice();
+      void this.tryNaturalVoice();
       const scene = this.snapshot.scenes[index];
       this.update({ phase: "speaking", index, beat, choice: null });
       if (scene.kind === "check") {
@@ -190,7 +189,8 @@ export class LessonPlayer {
 
   private changeVoice() {
     if (++this.liveFailures < MAX_LIVE_FAILURES) return;
-    this.voice.close();
+    if (this.voice instanceof LiveVoice) this.resting = this.voice;
+    else this.voice.close();
     this.voice = fallbackVoice();
     // It is said once, and then the picture gets its room back.
     window.setTimeout(() => this.update({ notice: null }), NOTICE_MS);
@@ -201,6 +201,26 @@ export class LessonPlayer {
           ? "הקול הטבעי של המורה לא זמין כרגע, ולכן השיעור ממשיך בקול של המכשיר."
           : "הקול של המורה לא זמין כרגע, ולכן השיעור ממשיך עם כתוביות. אפשר לנסות שוב מאוחר יותר.",
     });
+  }
+
+  /** After a break in the network the natural voice comes back with the next scene. */
+  private async tryNaturalVoice() {
+    const live = this.resting;
+    if (!live || this.returns >= MAX_RETURNS) return;
+    this.returns++;
+    this.resting = null;
+    const isBack = await live.isBack();
+    if (this.closed) return live.close();
+    if (isBack) this.returning = live;
+    else this.resting = live;
+  }
+  private useNaturalVoice() {
+    if (!this.returning) return;
+    this.voice.close();
+    this.voice = this.returning;
+    this.returning = null;
+    this.liveFailures = 0;
+    this.update({ voice: "live", notice: null });
   }
 
   private finish() {
@@ -246,7 +266,7 @@ export class LessonPlayer {
 
   /** Makes a new film, with other stories. */
   again = () => {
-    this.update({ scenes: this.snapshot.scenes.slice(0, 1), isWhole: false });
+    this.update({ scenes: this.snapshot.scenes.slice(0, 1), isWhole: false, failure: null });
     this.loaded = this.load(true);
     void this.play(0);
   };
@@ -289,7 +309,7 @@ export class LessonPlayer {
         this.changeVoice();
       }
     }
-    const result = await this.options.askInWriting(question);
+    const result = await this.film.askInWriting(question);
     if (isOver()) return;
     if (!result.ok) return this.update({ phase: "asking", notice: result.message });
     this.update({ phase: "answering", answer: result.data.answer });
@@ -367,6 +387,8 @@ export class LessonPlayer {
     this.closed = true;
     this.open();
     this.voice.close();
+    this.resting?.close();
+    this.returning?.close();
     document.removeEventListener("visibilitychange", this.keepAwake);
     void this.wakeLock?.release().catch(() => {});
   }

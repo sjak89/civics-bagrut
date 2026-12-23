@@ -42,6 +42,9 @@ export function partAt(parts: string[], share: number) {
   return Math.max(0, parts.length - 1);
 }
 
+/** What the teacher knows when the student asks: a lesson, or a topic of a film. */
+export type VoiceSubject = { lessonId: string } | { topic: string } | null;
+
 interface Turn {
   parts: string[];
   onPart(index: number): void;
@@ -80,7 +83,7 @@ export class LiveVoice implements Voice {
 
   private constructor(
     private context: AudioContext,
-    private lessonId: string | null,
+    private subject: VoiceSubject,
     /** The device took the sound away, for example for a phone call. */
     private onInterrupted: () => void,
   ) {
@@ -92,12 +95,12 @@ export class LiveVoice implements Voice {
   }
 
   /** Must be called from a click: a phone allows sound only then. */
-  static start(lessonId: string | null, onInterrupted: () => void) {
+  static start(subject: VoiceSubject, onInterrupted: () => void) {
     if (typeof AudioContext === "undefined" || typeof WebSocket === "undefined") return null;
     setSession("playback");
     const context = new AudioContext();
     void context.resume();
-    const voice = new LiveVoice(context, lessonId, onInterrupted);
+    const voice = new LiveVoice(context, subject, onInterrupted);
     // The connection takes a moment, so it starts before there is something to say.
     voice.connect().catch(() => {});
     return voice;
@@ -115,7 +118,7 @@ export class LiveVoice implements Voice {
     let failure: Error = new Error("closed");
     for (let i = 0; i < MODELS && !this.closed; i++, this.attempt++) {
       const result = await callApi<{ url: string; model: string }>("/api/voice", {
-        body: { lessonId: this.lessonId, attempt: this.attempt % MODELS },
+        body: { ...this.subject, attempt: this.attempt % MODELS },
       });
       if (!result.ok) {
         failure = new Error(result.message);
@@ -152,6 +155,17 @@ export class LiveVoice implements Voice {
       }
     }
     throw failure;
+  }
+
+  /** Whether the voice works again, for example after the network came back. */
+  async isBack() {
+    try {
+      this.attempt = 0;
+      await this.connect();
+      return this.context.state === "running";
+    } catch {
+      return false;
+    }
   }
 
   private begin(
@@ -416,7 +430,9 @@ class DeviceVoice extends PartVoice {
       };
       this.end = end;
       words.onend = () => end(true);
-      words.onerror = () => end(true);
+      // Without sound the captions still need their time.
+      words.onerror = () =>
+        window.setTimeout(() => end(true), (text.length / LETTERS_PER_SECOND) * 1000);
       window.speechSynthesis.speak(words);
     });
   }

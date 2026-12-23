@@ -146,6 +146,13 @@ export function openingScene(title: string, content: LessonContent) {
   ]);
 }
 
+/** The same for a film about anything the student wrote. */
+export const filmOpening = (topic: string) =>
+  scene("talk", topic.length > 60 ? "הסרטון שלך" : topic, [
+    beat(`בשמחה! הנושא שלנו הוא: ${topic}.`, { mood: "happy" }),
+    beat("אני חושב רגע על הסבר טוב, ומצייר את הדמויות. מיד מתחילים.", { mood: "happy" }),
+  ]);
+
 export const closingScene = (title: string) =>
   scene("talk", "סיימנו!", [
     beat(`זהו, סיימנו את השיעור על ${title}. כל הכבוד!`, { mood: "happy" }),

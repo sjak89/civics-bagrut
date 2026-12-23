@@ -26,8 +26,17 @@ export const askSchema = z
 
 export const scenesSchema = z.object({});
 
-/** `lessonId` is null when the teacher only reads aloud. */
+export const MAX_TOPIC_LENGTH = 200;
+const topicSchema = z
+  .string()
+  .trim()
+  .min(2, "צריך לכתוב נושא.")
+  .max(MAX_TOPIC_LENGTH, "הנושא ארוך מדי.");
+export const filmSchema = z.object({ topic: topicSchema });
+
+/** Without a lesson and without a topic the teacher only reads aloud. */
 export const voiceSchema = z.object({
-  lessonId: z.string().min(1).max(100).nullable(),
+  lessonId: z.string().min(1).max(100).optional(),
+  topic: topicSchema.optional(),
   attempt: z.number().int().min(0).max(10),
 });
