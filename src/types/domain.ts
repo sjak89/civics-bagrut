@@ -299,28 +299,110 @@ export interface OpenGrade {
   feedback: string;
 }
 
-export interface ExamQuestion {
-  id: string;
-  prompt: string;
-  points: number;
-}
+/* ---------- The written exam simulator ---------- */
 
-export interface ExamPart {
-  id: string;
+export type WrittenExamStatus = "preparing" | "ready" | "in_progress" | "grading" | "graded";
+
+export interface WrittenExamPart {
   title: string;
   instructions: string;
   points: number;
-  source?: { title: string; text: string };
-  /** How many of the questions the student has to answer. */
-  required: number;
-  questions: ExamQuestion[];
+  /** Questions to choose from: `required` of them count, and each is worth `points`. */
+  groups: { required: number; points: number }[];
 }
 
-export interface MockExam {
+export interface WrittenExamSummary {
   id: string;
   title: string;
-  durationMinutes: number;
-  parts: ExamPart[];
+  status: WrittenExamStatus;
+  createdAt: string;
+  submittedAt: string | null;
+  /** Null for an exam without a time limit. */
+  durationMinutes: number | null;
+  deadlineAt: string | null;
+  grade: number | null;
+  /** True when the server gave up on writing or grading, and the student may ask again. */
+  isStopped: boolean;
+  /** Why the student is still waiting, in Hebrew. */
+  error: string | null;
+}
+
+export interface WrittenExamQuestion {
+  id: string;
+  /** The number on the exam, from 1. */
+  number: number;
+  part: number;
+  group: number;
+  type: "multiple-choice" | "open";
+  points: number;
+  topic: string;
+  prompt: string;
+  passage: string | null;
+  options: string[];
+}
+
+export interface WrittenExamAnswer {
+  text: string;
+  selected: number | null;
+  isFlagged: boolean;
+}
+
+export interface WrittenExam extends WrittenExamSummary {
+  parts: WrittenExamPart[];
+  questions: WrittenExamQuestion[];
+  /** By question id. */
+  answers: Record<string, WrittenExamAnswer>;
+}
+
+export interface WrittenExamCriterion extends CriterionResult {
+  text: string;
+  /** Points of this question that the criterion is worth. */
+  points: number;
+}
+
+/** What the grading found in one answer. Kept with the answer. */
+export interface WrittenExamFeedback {
+  criteria: WrittenExamCriterion[];
+  mistakes: { quote: string; correction: string }[];
+  improvements: string[];
+  summary: string;
+}
+
+export interface GradedExamQuestion extends WrittenExamQuestion {
+  answer: WrittenExamAnswer;
+  isAnswered: boolean;
+  /** False for an answer beyond the number that the part asked for. */
+  isCounted: boolean;
+  score: number;
+  feedback: WrittenExamFeedback | null;
+  correctIndex: number | null;
+  explanation: string | null;
+  modelAnswer: string | null;
+  /** Where the answer appears in the student's documents. */
+  sources: KnowledgeSource[];
+}
+
+export interface ReviewTopic {
+  title: string;
+  /** Null when the lesson no longer exists. */
+  lesson: { id: string; chapterId: string } | null;
+  lostPoints: number;
+}
+
+export interface WrittenExamReport {
+  exam: WrittenExamSummary;
+  parts: (WrittenExamPart & { score: number })[];
+  questions: GradedExamQuestion[];
+  /** Where the most points were lost, first. */
+  review: ReviewTopic[];
+  minutesUsed: number;
+}
+
+/** A chapter that an exam can be about. */
+export interface ExamChapter {
+  id: string;
+  title: string;
+  hasMaterial: boolean;
 }
 
 export interface OralExamTurn {

@@ -7,6 +7,7 @@ import { askAi, isAiConfigured } from "@/server/ai/client";
 import { IngestionError } from "@/server/ingestion/types";
 import { prepareSearch } from "@/server/tutor/prepare-search";
 
+import { runExamJobs } from "./exam-runner";
 import { LESSON_RUN_MS, refreshLessons, runLessonJobs } from "./lesson-runner";
 import { mergeWaitingConcepts, processDocument, type Job } from "./process-document";
 
@@ -53,8 +54,12 @@ export async function runDocumentJobs() {
     }
     // Lessons whose material changed are written again, once the documents are done.
     const lessonsUntil = stopAt - RUN_MS + LESSON_RUN_MS;
-    if (Date.now() < lessonsUntil) after = () => runLessonJobs(lessonsUntil);
-    else after = () => continueInNewRequest(db);
+    if (Date.now() < lessonsUntil) {
+      after = async () => {
+        await runExamJobs(lessonsUntil);
+        await runLessonJobs(lessonsUntil);
+      };
+    } else after = () => continueInNewRequest(db);
   } catch (error) {
     console.error("Document processing stopped", error);
   } finally {
@@ -209,7 +214,7 @@ async function timeUntilRetry(db: AdminClient) {
 async function continueInNewRequest(db: AdminClient) {
   const secret = process.env.JOBS_SECRET;
   if (!secret) return;
-  const [documents, lessons] = await Promise.all([
+  const [documents, lessons, exams] = await Promise.all([
     db
       .from("document_processing_jobs")
       .select("id")
@@ -224,8 +229,16 @@ async function continueInNewRequest(db: AdminClient) {
       .lte("next_attempt_at", new Date().toISOString())
       .limit(1)
       .then(unwrap),
+    db
+      .from("written_exams")
+      .select("id")
+      .in("status", ["preparing", "grading"])
+      .eq("is_stopped", false)
+      .lte("next_attempt_at", new Date().toISOString())
+      .limit(1)
+      .then(unwrap),
   ]);
-  if (documents.length + lessons.length === 0) return;
+  if (documents.length + lessons.length + exams.length === 0) return;
   await fetch(`${env.siteUrl}/api/jobs/run`, {
     method: "POST",
     headers: { Authorization: `Bearer ${secret}` },

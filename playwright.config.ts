@@ -38,7 +38,11 @@ export default defineConfig({
       dependencies: ["setup"],
       use: { storageState: "e2e/.auth/student.json" },
     },
-    { name: "features", testMatch: /(auth|flows|lessons|materials|practice|privacy|study-days|tutor)\.spec\.ts/ },
+    {
+      name: "features",
+      testMatch:
+        /(auth|flows|lessons|materials|practice|privacy|simulator|study-days|tutor)\.spec\.ts/,
+    },
     {
       name: "no-email",
       testMatch: "no-email.spec.ts",

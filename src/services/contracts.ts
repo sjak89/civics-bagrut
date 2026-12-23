@@ -3,11 +3,11 @@ import type {
   Chapter,
   DocumentDetails,
   DocumentPage,
+  ExamChapter,
   KnowledgeChapter,
   KnowledgeConcept,
   LearningSummary,
   LessonDetails,
-  MockExam,
   NextLesson,
   OralExam,
   PlanStep,
@@ -20,6 +20,9 @@ import type {
   TutorConversation,
   TutorMessage,
   WeakTopic,
+  WrittenExam,
+  WrittenExamReport,
+  WrittenExamSummary,
 } from "@/types/domain";
 
 /**
@@ -56,8 +59,18 @@ export interface ProfileService {
 }
 
 export interface ExamService {
-  getMockExam(): Promise<MockExam>;
   getOralExam(): Promise<OralExam>;
+}
+
+export interface WrittenExamsService {
+  /** Newest first. Exams whose time is over are handed in before the reading. */
+  getExams(): Promise<WrittenExamSummary[]>;
+  /** The exam with its questions and answers, without the correct answers. Null when unknown. */
+  getExam(id: string): Promise<WrittenExam | null>;
+  /** Null until the exam was graded. */
+  getReport(id: string): Promise<WrittenExamReport | null>;
+  /** The chapters that an exam can be about. */
+  getChapters(): Promise<ExamChapter[]>;
 }
 
 export interface MaterialsService {
@@ -88,6 +101,7 @@ export interface Services {
   exams: ExamService;
   materials: MaterialsService;
   tutor: TutorService;
+  writtenExams: WrittenExamsService;
 }
 
 /*
