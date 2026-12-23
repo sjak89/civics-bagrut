@@ -1,25 +1,22 @@
-import { ArrowRight, CircleCheck, Clock, MessageCircle, PencilLine } from "lucide-react";
+import { ArrowRight, Clock, MessageCircle, PencilLine } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { ProgressRing } from "@/components/charts/progress-ring";
 import { ChapterIcon } from "@/components/shared/chapter-icon";
+import { EmptyState } from "@/components/shared/empty-state";
 import { Notice } from "@/components/shared/notice";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { routes } from "@/config/navigation";
+import { LessonToggle } from "@/features/learn/lesson-toggle";
 import { formatDuration, formatPercent } from "@/lib/format";
 import { chapterProgress, nextLessonOf } from "@/lib/progress";
 import { cn } from "@/lib/utils";
 import { services } from "@/services";
-
-export async function generateStaticParams() {
-  const chapters = await services.learning.getChapters();
-  return chapters.map((chapter) => ({ chapterId: chapter.id }));
-}
 
 export async function generateMetadata({
   params,
@@ -94,38 +91,25 @@ export default async function ChapterPage({ params }: PageProps<"/learn/[chapter
       <section className="space-y-4">
         <h2 className="text-xl font-semibold">השיעורים בפרק</h2>
         <Notice variant="sample">
-          תוכן השיעורים עצמו עדיין לא נכתב. הרשימה, המשכים וההתקדמות הם נתוני דוגמה.
+          תוכן השיעורים עצמו עדיין לא נכתב. נושא שכבר למדת אפשר לסמן כאן בלחיצה על המספר, והסימון
+          נשמר.
         </Notice>
-        <Card className="overflow-hidden">
+        {total === 0 && (
+          <EmptyState title="עוד אין שיעורים בפרק" text="הם יופיעו כאן ברגע שיתווספו." />
+        )}
+        <Card className={cn("overflow-hidden", total === 0 && "hidden")}>
           <ol className="divide-y">
             {chapter.lessons.map((lesson, index) => {
-              const isNext = !lesson.completed && lesson.id === next.id;
+              const isNext = !lesson.completed && lesson.id === next?.id;
               return (
                 <li
                   key={lesson.id}
                   className={cn(
-                    "flex items-center gap-4 px-5 py-4 sm:px-6",
+                    "flex flex-wrap items-center gap-4 px-5 py-4 sm:px-6",
                     isNext && "bg-primary-soft/60",
                   )}
                 >
-                  {lesson.completed ? (
-                    <CircleCheck
-                      className="size-7 shrink-0 text-success"
-                      strokeWidth={1.75}
-                      aria-label="הושלם"
-                    />
-                  ) : (
-                    <span
-                      className={cn(
-                        "grid size-7 shrink-0 place-items-center rounded-full border-2 text-[0.8125rem] font-semibold",
-                        isNext
-                          ? "border-primary text-primary"
-                          : "border-input text-muted-foreground",
-                      )}
-                    >
-                      {index + 1}
-                    </span>
-                  )}
+                  <LessonToggle lesson={lesson} number={index + 1} isNext={isNext} />
                   <div className="min-w-0 flex-1">
                     <h3 className="leading-snug font-medium">{lesson.title}</h3>
                     <p className="mt-0.5 flex items-center gap-1.5 text-sm text-muted-foreground">

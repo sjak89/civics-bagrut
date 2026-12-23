@@ -36,6 +36,10 @@ export const routes = {
   materials: "/materials",
   statistics: "/statistics",
   settings: "/settings",
+  login: "/login",
+  register: "/register",
+  forgotPassword: "/forgot-password",
+  resetPassword: "/reset-password",
 } as const;
 
 const dashboard: NavItem = {

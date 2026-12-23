@@ -3,6 +3,7 @@ import * as React from "react";
 import { AppHeader } from "@/components/layout/app-header";
 import { MobileNav } from "@/components/layout/mobile-nav";
 import { Sidebar } from "@/components/layout/sidebar";
+import { StudyTimer } from "@/components/layout/study-timer";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
@@ -25,6 +26,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </main>
       </div>
       <MobileNav />
+      <React.Suspense>
+        <StudyTimer />
+      </React.Suspense>
     </div>
   );
 }

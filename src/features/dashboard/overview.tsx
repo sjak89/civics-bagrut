@@ -16,6 +16,7 @@ export function Overview({
   summary: LearningSummary;
   weakTopics: WeakTopic[];
 }) {
+  const remaining = summary.lessonsTotal - summary.lessonsCompleted;
   return (
     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-[minmax(0,3fr)_minmax(0,5fr)_minmax(0,4fr)] lg:gap-5">
       <Card className="flex items-center gap-6 p-6 lg:flex-col lg:justify-center lg:gap-5 lg:text-center">
@@ -27,7 +28,9 @@ export function Overview({
         <div>
           <h3 className="text-lg font-semibold">התקדמות כללית</h3>
           <p className="mt-1 text-sm text-muted-foreground">
-            {`עוד ${summary.lessonsTotal - summary.lessonsCompleted} שיעורים להשלמת החומר`}
+            {remaining === 0
+              ? "כל השיעורים הושלמו"
+              : `עוד ${countLabel(remaining, "שיעור אחד", "שיעורים")} להשלמת החומר`}
           </p>
         </div>
       </Card>
@@ -42,8 +45,8 @@ export function Overview({
         <StatCard
           icon={Target}
           label="ציון תרגול ממוצע"
-          value={String(summary.averageGrade)}
-          detail="בכל הפרקים"
+          value={summary.averageGrade === null ? "אין עדיין" : String(summary.averageGrade)}
+          detail={summary.averageGrade === null ? "יחושב אחרי תרגול" : "בכל הפרקים"}
         />
         <StatCard
           icon={Clock}
@@ -67,6 +70,13 @@ export function Overview({
           </div>
         </CardHeader>
         <CardContent className="space-y-1 pt-3 sm:pt-3">
+          {weakTopics.length === 0 && (
+            <p className="py-4 leading-relaxed text-muted-foreground">
+              {summary.averageGrade === null
+                ? "אחרי כמה תרגולים יופיעו כאן הנושאים שכדאי לחזק."
+                : "אין כרגע נושא חלש. ממשיכים ככה."}
+            </p>
+          )}
           {weakTopics.map((topic) => (
             <Link
               key={topic.chapterId}

@@ -6,7 +6,7 @@
  */
 export const capabilities = {
   /** Accounts and saved progress (Supabase). */
-  database: false,
+  database: true,
   /** Tutor answers and open-question grading (OpenAI). */
   ai: false,
   /** Uploading and analysing study materials. */

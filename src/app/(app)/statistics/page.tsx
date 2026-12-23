@@ -4,7 +4,7 @@ import Link from "next/link";
 
 import { ColumnChart } from "@/components/charts/column-chart";
 import { LineChart } from "@/components/charts/line-chart";
-import { Notice } from "@/components/shared/notice";
+import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatCard } from "@/components/shared/stat-card";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -13,6 +13,7 @@ import { routes } from "@/config/navigation";
 import { ActivityCalendar } from "@/features/statistics/activity-calendar";
 import { countLabel, formatDurationShort, formatPercent } from "@/lib/format";
 import { services } from "@/services";
+import type { GradePoint } from "@/types/domain";
 
 export const metadata: Metadata = { title: "ההתקדמות שלי" };
 
@@ -26,15 +27,17 @@ export default async function StatisticsPage() {
     chapter.mastery === null ? [] : [{ ...chapter, mastery: chapter.mastery }],
   );
   const notPracticed = chapters.length - practiced.length;
-  const firstGrade = statistics.grades[0].grade;
-  const lastGrade = statistics.grades[statistics.grades.length - 1].grade;
+  const { grades } = statistics;
+  // Round axes that always fit the data.
+  const minutesStep = Math.max(
+    20,
+    Math.ceil(Math.max(...statistics.week.map((day) => day.minutes)) / 60) * 20,
+  );
+  const gradesFrom = grades.some((point) => point.grade < 50) ? 0 : 50;
 
   return (
     <div className="space-y-6">
       <PageHeader title="ההתקדמות שלי" description="זמן למידה, ציונים ושליטה בכל פרק." />
-      <Notice variant="sample">
-        כל הנתונים בעמוד הם לדוגמה. נתונים אמיתיים יופיעו כשיהיו חשבון ושמירת התקדמות.
-      </Notice>
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 lg:gap-5">
         <StatCard
@@ -46,8 +49,8 @@ export default async function StatisticsPage() {
         <StatCard
           icon={Target}
           label="ציון תרגול ממוצע"
-          value={String(summary.averageGrade)}
-          detail="בכל הפרקים"
+          value={summary.averageGrade === null ? "אין עדיין" : String(summary.averageGrade)}
+          detail={summary.averageGrade === null ? "יחושב אחרי תרגול" : "בכל הפרקים"}
         />
         <StatCard
           icon={Clock}
@@ -74,8 +77,8 @@ export default async function StatisticsPage() {
           <CardContent>
             <ColumnChart
               caption="דקות למידה בכל יום השבוע"
-              max={75}
-              ticks={[0, 20, 40, 60]}
+              max={minutesStep * 3.75}
+              ticks={[0, 1, 2, 3].map((step) => step * minutesStep)}
               data={statistics.week.map((day) => ({
                 label: day.label,
                 fullLabel: day.fullLabel,
@@ -88,19 +91,25 @@ export default async function StatisticsPage() {
           <CardHeader>
             <div>
               <CardTitle>ציוני תרגול לאורך זמן</CardTitle>
-              <CardDescription>
-                {`ממוצע שבועי, עלייה של ${lastGrade - firstGrade} נקודות בשמונה שבועות`}
-              </CardDescription>
+              <CardDescription>{gradeTrend(grades)}</CardDescription>
             </div>
           </CardHeader>
           <CardContent>
-            <LineChart
-              caption="ציון תרגול ממוצע בכל שבוע"
-              min={50}
-              max={100}
-              ticks={[50, 60, 70, 80, 90, 100]}
-              data={statistics.grades.map((point) => ({ label: point.label, value: point.grade }))}
-            />
+            {grades.length === 0 ? (
+              <EmptyState
+                title="עוד אין ציונים"
+                text="הגרף יתחיל להתמלא אחרי התרגול הראשון."
+                link={{ href: routes.practice, label: "לתרגול" }}
+              />
+            ) : (
+              <LineChart
+                caption="ציון תרגול ממוצע בכל שבוע"
+                min={gradesFrom}
+                max={100}
+                ticks={gradesFrom === 0 ? [0, 20, 40, 60, 80, 100] : [50, 60, 70, 80, 90, 100]}
+                data={grades.map((point) => ({ label: point.label, value: point.grade }))}
+              />
+            )}
           </CardContent>
         </Card>
       </div>
@@ -151,4 +160,11 @@ export default async function StatisticsPage() {
       </div>
     </div>
   );
+}
+
+function gradeTrend(grades: GradePoint[]) {
+  if (grades.length < 2) return "ממוצע שבועי";
+  const change = grades[grades.length - 1].grade - grades[0].grade;
+  if (change === 0) return "ממוצע שבועי, ללא שינוי";
+  return `ממוצע שבועי, ${change > 0 ? "עלייה" : "ירידה"} של ${countLabel(Math.abs(change), "נקודה אחת", "נקודות")}`;
 }

@@ -9,21 +9,22 @@ import type {
   PlanStep,
   PracticeItem,
   PracticeMode,
+  Profile,
   Statistics,
   StudyDocument,
   WeakTopic,
 } from "@/types/domain";
 
 /**
- * Data the pages read. Today `src/services/sample` implements this contract; in
- * the next phase a Supabase implementation replaces it in `src/services/index.ts`
- * and no page or component has to change.
+ * Data the pages read. `src/services/supabase` implements learning, practice and
+ * profile; `src/services/sample` fills in the rest until their backend exists.
  */
 export interface LearningService {
   getChapters(): Promise<Chapter[]>;
   getChapter(id: string): Promise<Chapter | null>;
   getSummary(): Promise<LearningSummary>;
-  getNextLesson(): Promise<NextLesson>;
+  /** Null when no lesson exists yet. */
+  getNextLesson(): Promise<NextLesson | null>;
   getTodayPlan(): Promise<PlanStep[]>;
   getWeakTopics(): Promise<WeakTopic[]>;
   getStatistics(): Promise<Statistics>;
@@ -31,7 +32,14 @@ export interface LearningService {
 }
 
 export interface PracticeService {
+  /** One round of items, in random order. */
   getItems(mode: PracticeMode): Promise<PracticeItem[]>;
+  /** How many items one round of each mode has. */
+  countItems(): Promise<Record<PracticeMode, number>>;
+}
+
+export interface ProfileService {
+  getProfile(): Promise<Profile>;
 }
 
 export interface ExamService {
@@ -51,6 +59,7 @@ export interface TutorService {
 export interface Services {
   learning: LearningService;
   practice: PracticeService;
+  profile: ProfileService;
   exams: ExamService;
   materials: MaterialsService;
   tutor: TutorService;

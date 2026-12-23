@@ -4,6 +4,7 @@ import { CircleCheck, CircleX } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import type { PracticeAnswer } from "@/features/practice/answer-schema";
 import { cn } from "@/lib/utils";
 import type { MultipleChoiceQuestion } from "@/types/domain";
 
@@ -14,7 +15,7 @@ export function MultipleChoiceCard({
   onDone,
 }: {
   question: MultipleChoiceQuestion;
-  onDone: (success: boolean) => void;
+  onDone: (success: boolean, answer: PracticeAnswer) => void;
 }) {
   const [selected, setSelected] = useState<number | null>(null);
   const [checked, setChecked] = useState(false);
@@ -84,7 +85,17 @@ export function MultipleChoiceCard({
       </div>
       <div className="mt-6 flex justify-end">
         {checked ? (
-          <Button size="lg" className="w-full sm:w-auto" onClick={() => onDone(correct)}>
+          <Button
+            size="lg"
+            className="w-full sm:w-auto"
+            onClick={() =>
+              onDone(correct, {
+                type: "multiple-choice",
+                questionId: question.id,
+                selectedIndex: selected!,
+              })
+            }
+          >
             המשך
           </Button>
         ) : (

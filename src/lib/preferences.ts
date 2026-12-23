@@ -1,21 +1,15 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
+
+import { callApi } from "@/lib/api/client";
+import type { Preferences } from "@/types/domain";
 
 /**
- * Settings that work today without a backend. They are saved in this browser
- * only; when accounts arrive, sync this object with the user's profile row.
+ * The student's settings. The server sends them with the page; changes show at once
+ * and are saved to the profile row a moment later.
  */
-export interface Preferences {
-  displayName: string;
-  /** yyyy-mm-dd, or "" when not set. */
-  examDate: string;
-  dailyGoalMinutes: number;
-  textSize: "normal" | "large";
-  reduceMotion: boolean;
-}
-
-export const defaultPreferences: Preferences = {
+const defaults: Preferences = {
   displayName: "",
   examDate: "",
   dailyGoalMinutes: 30,
@@ -23,50 +17,88 @@ export const defaultPreferences: Preferences = {
   reduceMotion: false,
 };
 
-const STORAGE_KEY = "civics-bagrut:preferences";
-const listeners = new Set<() => void>();
-let cachedRaw: string | null | undefined;
-let cachedValue: Preferences = defaultPreferences;
+export type SaveState =
+  { status: "idle" | "saving" | "saved" } | { status: "error"; message: string };
 
-function read(): Preferences {
-  let raw: string | null = null;
-  try {
-    raw = window.localStorage.getItem(STORAGE_KEY);
-  } catch {
-    return cachedValue; // Storage is blocked; keep the in-memory value.
-  }
-  if (raw !== cachedRaw) {
-    cachedRaw = raw;
-    try {
-      cachedValue = raw ? { ...defaultPreferences, ...JSON.parse(raw) } : defaultPreferences;
-    } catch {
-      cachedValue = defaultPreferences;
-    }
-  }
-  return cachedValue;
+const SAVE_DELAY_MS = 600;
+const idle: SaveState = { status: "idle" };
+
+let current: Preferences | null = null;
+let saveState: SaveState = idle;
+let pending: Partial<Preferences> = {};
+let timer: number | undefined;
+let sending = false;
+const listeners = new Set<() => void>();
+
+function notify() {
+  listeners.forEach((listener) => listener());
 }
 
 function subscribe(listener: () => void) {
   listeners.add(listener);
-  window.addEventListener("storage", listener);
   return () => {
     listeners.delete(listener);
-    window.removeEventListener("storage", listener);
   };
 }
 
-export function updatePreferences(patch: Partial<Preferences>) {
-  const next = { ...read(), ...patch };
-  cachedValue = next;
-  try {
-    cachedRaw = JSON.stringify(next);
-    window.localStorage.setItem(STORAGE_KEY, cachedRaw);
-  } catch {
-    // Storage is blocked; the change lasts until the page is reloaded.
+async function flush() {
+  window.clearTimeout(timer);
+  if (sending || Object.keys(pending).length === 0) return;
+  const patch = pending;
+  pending = {};
+  sending = true;
+  const result = await callApi("/api/profile", { method: "PATCH", body: patch });
+  sending = false;
+  if (!result.ok) {
+    pending = { ...patch, ...pending };
+    saveState = { status: "error", message: result.message };
+  } else if (Object.keys(pending).length > 0) {
+    void flush();
+    return;
+  } else {
+    saveState = { status: "saved" };
   }
-  listeners.forEach((listener) => listener());
+  notify();
 }
 
-export function usePreferences() {
-  return useSyncExternalStore(subscribe, read, () => defaultPreferences);
+export function updatePreferences(patch: Partial<Preferences>) {
+  current = { ...(current ?? defaults), ...patch };
+  pending = { ...pending, ...patch };
+  saveState = { status: "saving" };
+  window.clearTimeout(timer);
+  timer = window.setTimeout(flush, SAVE_DELAY_MS);
+  notify();
+}
+
+export function retrySavingPreferences() {
+  saveState = { status: "saving" };
+  notify();
+  void flush();
+}
+
+if (typeof window !== "undefined") window.addEventListener("pagehide", () => void flush());
+
+/**
+ * Pass `initial` where the server already loaded the profile, so that the first paint
+ * is correct. After that the copy in this tab leads.
+ */
+export function usePreferences(initial: Preferences = defaults) {
+  useEffect(() => {
+    if (current || initial === defaults) return;
+    current = initial;
+    notify();
+  }, [initial]);
+  return useSyncExternalStore(
+    subscribe,
+    () => current ?? initial,
+    () => initial,
+  );
+}
+
+export function useSaveState() {
+  return useSyncExternalStore(
+    subscribe,
+    () => saveState,
+    () => idle,
+  );
 }

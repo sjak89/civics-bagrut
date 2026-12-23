@@ -1,4 +1,4 @@
-import { DemoBadge } from "@/components/shared/demo-badge";
+import { EmptyState } from "@/components/shared/empty-state";
 import { Section } from "@/components/shared/section";
 import { routes } from "@/config/navigation";
 import { CurriculumMap } from "@/features/dashboard/curriculum-map";
@@ -9,7 +9,8 @@ import { TodayHero } from "@/features/dashboard/today-hero";
 import { services } from "@/services";
 
 export default async function DashboardPage() {
-  const [summary, next, plan, weakTopics, chapters] = await Promise.all([
+  const [profile, summary, next, plan, weakTopics, chapters] = await Promise.all([
+    services.profile.getProfile(),
     services.learning.getSummary(),
     services.learning.getNextLesson(),
     services.learning.getTodayPlan(),
@@ -20,14 +21,13 @@ export default async function DashboardPage() {
   return (
     <div className="space-y-10">
       <div className="space-y-6">
-        <DemoBadge className="mb-3 lg:hidden" />
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <h1 className="text-[1.75rem] leading-tight font-bold tracking-tight sm:text-[2rem]">
             שלום, בוא נתקדם לקראת הבגרות!
           </h1>
-          <ExamCountdown />
+          <ExamCountdown initial={profile.preferences} />
         </div>
-        <TodayHero next={next} plan={plan} />
+        {next && <TodayHero next={next} plan={plan} />}
       </div>
       <Section title="איפה עומדים" link={{ href: routes.statistics, label: "לכל הנתונים" }}>
         <Overview summary={summary} weakTopics={weakTopics} />
@@ -36,7 +36,11 @@ export default async function DashboardPage() {
         <QuickActions />
       </Section>
       <Section title="מפת החומר לבגרות" link={{ href: routes.learn, label: "למרכז הלמידה" }}>
-        <CurriculumMap chapters={chapters} />
+        {chapters.length > 0 ? (
+          <CurriculumMap chapters={chapters} />
+        ) : (
+          <EmptyState title="עוד אין פרקים" text="החומר לבגרות יופיע כאן ברגע שיתווסף." />
+        )}
       </Section>
     </div>
   );
