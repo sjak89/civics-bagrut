@@ -9,13 +9,16 @@ import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { routes } from "@/config/navigation";
 import { ChapterBrowser } from "@/features/learn/chapter-browser";
+import { FilmMaker } from "@/features/learn/live/film-maker";
+import { requireSession } from "@/lib/auth/session";
 import { formatPercent } from "@/lib/format";
 import { services } from "@/services";
 
 export const metadata: Metadata = { title: "מרכז הלמידה" };
 
 export default async function LearnPage() {
-  const [chapters, summary] = await Promise.all([
+  const [{ userId }, chapters, summary] = await Promise.all([
+    requireSession(),
     services.learning.getChapters(),
     services.learning.getSummary(),
   ]);
@@ -36,6 +39,7 @@ export default async function LearnPage() {
           </Button>
         }
       />
+      <FilmMaker userId={userId} />
       <Card className="p-5 sm:p-6">
         <div className="mb-3 flex items-baseline justify-between gap-4">
           <p className="font-medium">

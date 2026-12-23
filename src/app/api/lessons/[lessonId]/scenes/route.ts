@@ -6,9 +6,9 @@ import { IngestionError } from "@/server/ingestion/types";
 import { makeScenes } from "@/server/lessons/scenes";
 import { requireLesson } from "@/server/lessons/student-actions";
 
-export const maxDuration = 60;
+export const maxDuration = 90;
 
-const TIMEOUT_MS = 55_000;
+const TIMEOUT_MS = 80_000;
 const FILMS_PER_DAY = 30;
 
 /** Makes the animated explanation of a lesson, while the teacher is already opening it. */

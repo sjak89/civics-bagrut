@@ -45,9 +45,14 @@ const TASKS = {
   },
   /** Writing the animated explanation of a lesson, while the teacher already speaks. */
   scenes: {
-    models: ["gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"],
+    models: [
+      "gemini-3.6-flash",
+      "gemini-3.8-flash",
+      "gemini-3.5-flash-lite",
+      "gemini-3.1-flash-lite",
+    ],
     thinking: "low",
-    firstWaitMs: 28_000,
+    firstWaitMs: 25_000,
   },
   /** Writing practice and exam questions, while the student waits. */
   questions: {
