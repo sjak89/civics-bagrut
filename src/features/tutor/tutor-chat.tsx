@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { routes } from "@/config/navigation";
+import { ReadAloud } from "@/features/voice/read-aloud";
 import { cn } from "@/lib/utils";
 import type { TutorAction, TutorConversation, TutorMessage } from "@/types/domain";
 
@@ -370,6 +371,7 @@ function Message({ message }: { message: TutorMessage }) {
     <div>
       <span className="sr-only">המורה: </span>
       <TutorAnswer parts={message.parts} sources={message.sources} />
+      <ReadAloud text={message.parts.map((part) => part.text).join("\n")} />
       <SourceList sources={shownSources(message)} className="mt-2" />
       {message.stopped && <Badge className="mt-2">התשובה נעצרה באמצע</Badge>}
     </div>

@@ -103,7 +103,82 @@ function examGrade(number, body) {
 }
 
 /** The answer to give, by a field that only its schema has. */
+const beat = (say, more = {}) => ({
+  say,
+  icon: "idea",
+  label: "",
+  detail: "",
+  other: "",
+  actor: 0,
+  mood: "calm",
+  ...more,
+});
+const scene = (kind, title, beats, more = {}) => ({
+  kind,
+  title,
+  place: "school",
+  actors: [],
+  first: "",
+  second: "",
+  beats,
+  ...more,
+});
+
 const answers = {
+  scenes: () => ({
+    scenes: [
+      scene(
+        "story",
+        "השוטר והשר",
+        [
+          beat("מאיה רואה ששוטר עוצר מכונית של שר.", { actor: 1, label: "גם שר צריך לעצור?" }),
+          beat("השר כועס, אבל החוק חל גם עליו.", { actor: 2, label: "אני שר!", mood: "angry" }),
+          beat("אז מה הרעיון כאן? החוק שווה לכולם.", { icon: "scales" }),
+        ],
+        {
+          place: "street",
+          actors: [
+            { name: "מאיה", look: "girl" },
+            { name: "השר", look: "minister" },
+            { name: "סמיר", look: "police" },
+          ],
+        },
+      ),
+      scene("parts", "ממה זה בנוי?", [
+        beat("החלק הראשון הוא האזרחים.", { label: "אזרחים", detail: "כולם כפופים לחוק" }),
+        beat("החלק השני הוא הרשויות.", {
+          icon: "parliament",
+          label: "רשויות",
+          detail: "גם השלטון כפוף לחוק",
+        }),
+      ]),
+      // A number that the lesson does not have.
+      scene("steps", "סצנה שנפסלת", [
+        beat("החוק נחקק בשנת 1234.", { label: "חקיקה" }),
+        beat("אחר כך הוא חל.", { label: "תחולה" }),
+      ]),
+      scene(
+        "compare",
+        "מה ההבדל?",
+        [
+          beat("בשלטון החוק החוק מעל השליט.", {
+            label: "מי למעלה",
+            detail: "החוק",
+            other: "השליט",
+          }),
+        ],
+        { first: "שלטון החוק", second: "שלטון יחיד" },
+      ),
+      scene("mistake", "טעות נפוצה", [
+        beat("יש מי שחושבים שהחוק חל רק על אזרחים.", { label: "החוק חל רק על אזרחים" }),
+        beat("אבל הוא חל גם על הרשויות.", { label: "החוק חל גם על הרשויות" }),
+      ]),
+      scene("points", "מה לזכור", [
+        beat("זוכרים את ההגדרה.", { icon: "star", label: "הגדרה" }),
+        beat("וזוכרים דוגמה.", { icon: "star", label: "דוגמה" }),
+      ]),
+    ],
+  }),
   pages: (text) => ({
     pages: [...text.matchAll(/^Page (\d+): .*(?:\n<stored>\n([\s\S]*?)\n<\/stored>)?/gm)].map(
       ([, page, stored]) => ({
@@ -665,6 +740,35 @@ async function handle(request, response) {
   });
 }
 
+/** The teacher's voice: reads what it gets, and answers a question that it reads or hears. */
+function liveTeacher(socket) {
+  const send = (value) =>
+    socket.readyState === socket.OPEN && socket.send(Buffer.from(JSON.stringify(value)));
+  let speechMs = 0;
+  function say(text) {
+    send({ serverContent: { outputTranscription: { text } } });
+    send({
+      serverContent: {
+        modelTurn: { parts: [{ inlineData: { mimeType: "audio/pcm;rate=24000", data: VOICE } }] },
+      },
+    });
+    send({ serverContent: { turnComplete: true } });
+  }
+  send({ setupComplete: {} });
+  socket.on("message", (raw) => {
+    const message = JSON.parse(raw);
+    const [sign, ...lines] = message.clientContent?.turns[0].parts[0].text.split("\n") ?? [];
+    if (sign === "[say]") say(lines.join(" "));
+    if (sign === "[question]") say(`תשובה על: ${lines.join(" ")}`);
+    const audio = message.realtimeInput?.audio;
+    if (audio) speechMs += Buffer.from(audio.data, "base64").length / 32;
+    if (message.realtimeInput?.audioStreamEnd && speechMs > 300) {
+      send({ serverContent: { inputTranscription: { text: "שאלה שנשמעה" } } });
+      say("תשובה לשאלה שנשמעה.");
+    }
+  });
+}
+
 const server = createServer((request, response) =>
   // A request that nothing here answers fails one test, and not every test after it.
   handle(request, response).catch((error) => {
@@ -684,7 +788,8 @@ sockets.on("connection", (socket, request) => {
   }
   socket.once("message", (raw) => {
     if (JSON.parse(raw).setup?.model !== setup.model) return socket.close(1007, "bad setup");
-    liveExaminer(socket, setup);
+    if (setup.tools) liveExaminer(socket, setup);
+    else liveTeacher(socket);
   });
 });
 server.listen(Number(process.argv[2]), "127.0.0.1");

@@ -1,0 +1,105 @@
+import type { Page } from "@playwright/test";
+
+import { expectFits } from "./layout";
+import { card, textFile, upload } from "./materials";
+import { writeSpeech } from "./speech";
+import { expect, test } from "./student";
+
+test.use({
+  permissions: ["microphone"],
+  launchOptions: {
+    executablePath: process.env.CHROMIUM_PATH,
+    args: [
+      "--use-fake-device-for-media-stream",
+      "--use-fake-ui-for-media-stream",
+      `--use-file-for-fake-audio-capture=${writeSpeech()}`,
+      "--autoplay-policy=no-user-gesture-required",
+    ],
+  },
+});
+test.describe.configure({ timeout: 90_000 });
+
+const rule = "שלטון החוק הוא העיקרון שלפיו כל האזרחים וכל הרשויות כפופים לחוק באופן שווה.";
+
+async function openLesson(page: Page) {
+  await upload(page, textFile("חומר.txt", rule));
+  await expect(card(page, "חומר.txt")).toContainText("הושלם", { timeout: 30_000 });
+  await page.goto("/learn/rule-of-law/rule-of-law-3");
+  await expect(page.getByRole("button", { name: "התחלת השיעור" })).toBeVisible({
+    timeout: 30_000,
+  });
+}
+const theatre = (page: Page) => page.getByRole("dialog");
+const start = (page: Page) => page.getByRole("button", { name: "התחלת השיעור" }).click();
+const isScene = (page: Page, kind: string) =>
+  expect(theatre(page).locator(`[data-scene="${kind}"]`)).toBeVisible({ timeout: 20_000 });
+
+test("the teacher speaks and shows the whole lesson", async ({ page }) => {
+  await openLesson(page);
+  // The smallest iPhone.
+  await page.setViewportSize({ width: 320, height: 568 });
+  await expectFits(page);
+  await start(page);
+  await expect(theatre(page).getByTestId("caption")).toContainText("שלום");
+  await isScene(page, "story");
+  await expect(theatre(page).getByText("סיפור להמחשה")).toBeVisible();
+  await expect(theatre(page).getByRole("status")).toHaveText("המורה מדבר");
+  await isScene(page, "parts");
+  await isScene(page, "check");
+  // The lesson waits for an answer, and then goes on by itself.
+  await theatre(page).locator('[data-scene="check"] li button').first().click();
+  await isScene(page, "points");
+  await expect(theatre(page).getByText("סצנה שנפסלת")).toHaveCount(0);
+  await expect(async () => {
+    const option = theatre(page).locator('[data-scene="check"] li button:enabled').first();
+    if (await option.isVisible()) await option.click({ timeout: 1000 });
+    await expect(theatre(page).getByText("סיימנו! רוצים עוד סיבוב?")).toBeVisible({
+      timeout: 1000,
+    });
+  }).toPass({ timeout: 30_000 });
+});
+
+test("a pause, a typed question and a spoken question", async ({ page }) => {
+  await openLesson(page);
+  await start(page);
+  await isScene(page, "story");
+  await theatre(page).getByRole("button", { name: "עצירה" }).click();
+  await expect(theatre(page).getByRole("button", { name: "המשך השיעור" })).toBeVisible();
+  await page.waitForTimeout(1500);
+  await isScene(page, "story");
+
+  await theatre(page).getByRole("button", { name: "שאלה למורה" }).click();
+  await theatre(page).getByRole("textbox", { name: "השאלה שלך" }).fill("גם שר חייב לציית?");
+  await theatre(page).getByRole("button", { name: "שליחת השאלה" }).click();
+  await expect(theatre(page).getByTestId("spoken-answer")).toHaveText(
+    "תשובה על: גם שר חייב לציית?",
+  );
+
+  await theatre(page).getByRole("button", { name: "לשאול בקול" }).click();
+  await expect(theatre(page).getByText("המורה מקשיב")).toBeVisible();
+  await page.waitForTimeout(1500);
+  await theatre(page).getByRole("button", { name: "סיימתי" }).click();
+  await expect(theatre(page).getByTestId("spoken-answer")).toHaveText("תשובה לשאלה שנשמעה.");
+  await expect(theatre(page).getByText("שאלה שנשמעה", { exact: true })).toBeVisible();
+
+  await theatre(page).getByRole("button", { name: "ממשיכים בשיעור" }).click();
+  await isScene(page, "parts");
+  await theatre(page).getByRole("button", { name: "יציאה מהשיעור" }).click();
+  await expect(theatre(page)).toHaveCount(0);
+});
+
+test("without the voice and without the AI the lesson still runs", async ({ page }) => {
+  await openLesson(page);
+  const failure = { status: 503, json: { error: { code: "voice_off", message: "אין קול." } } };
+  await page.route("**/api/voice", (route) => route.fulfill(failure));
+  await page.route("**/api/lessons/*/scenes", (route) => route.fulfill(failure));
+  await start(page);
+  await expect(theatre(page).getByText("הקול של המורה לא זמין כרגע")).toBeVisible();
+  await theatre(page).getByRole("button", { name: "הקטע הבא" }).click();
+  await expect(theatre(page).getByRole("heading", { name: "בפשטות" })).toBeVisible();
+  await theatre(page).getByRole("button", { name: "שאלה למורה" }).click();
+  await expect(theatre(page).getByRole("button", { name: "לשאול בקול" })).toHaveCount(0);
+  await theatre(page).getByRole("textbox", { name: "השאלה שלך" }).fill("מה זה חוק?");
+  await theatre(page).getByRole("button", { name: "שליחת השאלה" }).click();
+  await expect(theatre(page).getByTestId("spoken-answer")).not.toBeEmpty({ timeout: 20_000 });
+});

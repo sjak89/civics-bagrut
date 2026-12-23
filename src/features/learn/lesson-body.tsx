@@ -16,6 +16,7 @@ import { LessonProvider, useLesson } from "./lesson-context";
 import { LessonOutline, type OutlineItem } from "./lesson-outline";
 import { LessonQuiz } from "./lesson-quiz";
 import { DistinctionTable, VisualFigure } from "./lesson-visuals";
+import { LiveLesson } from "./live/live-lesson";
 import { SelectionBar } from "./selection-bar";
 import { useReadingPosition } from "./use-reading-position";
 
@@ -53,6 +54,13 @@ function Reader({ details, chapterOf }: React.ComponentProps<typeof LessonBody>)
   const { markError } = useLesson();
   const { lesson, content } = details;
   useReadingPosition(lesson.id);
+  // A link to a paragraph arrives before the lesson does, so the browser finds nothing to scroll to.
+  React.useEffect(() => {
+    const timer = window.setTimeout(() =>
+      document.getElementById(window.location.hash.slice(1))?.scrollIntoView(),
+    );
+    return () => window.clearTimeout(timer);
+  }, []);
   const parts = lessonParts(details, chapterOf);
   const outline: OutlineItem[] = parts
     .filter((part) => part.content)
@@ -61,6 +69,8 @@ function Reader({ details, chapterOf }: React.ComponentProps<typeof LessonBody>)
   return (
     <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_14rem] lg:gap-8">
       <div className="min-w-0 space-y-6">
+        <LiveLesson details={details} />
+        <h2 className="pt-2 text-xl font-bold">השיעור בכתב</h2>
         <ContinueReading details={details} />
         <LessonOutline items={outline} variant="menu" />
         <p className="text-sm leading-relaxed text-muted-foreground">
