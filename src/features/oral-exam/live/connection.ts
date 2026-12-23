@@ -32,6 +32,17 @@ interface Handlers {
   onClose(reason: string): void;
 }
 
+/**
+ * Transcripts arrive in pieces that bring their own spaces, and sometimes with a remark of the
+ * service in the place of words, such as "<no speech detected>" or "<!-- no further actions -->".
+ */
+export function joinTranscript(before: string, piece: string) {
+  return (before + piece)
+    .replace(/<!--.*?-->|<[a-z][a-z _-]*>/gi, " ")
+    .replace(/\s+/g, " ")
+    .trimStart();
+}
+
 const OPEN_TIMEOUT_MS = 12_000;
 
 /** One connection to the live examiner. It lasts about 10 minutes at most. */

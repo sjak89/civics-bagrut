@@ -23,3 +23,11 @@ export const askSchema = z
   .refine((input) => input.kind !== "question" || input.question.length >= 2, {
     message: "צריך לכתוב שאלה.",
   });
+
+export const scenesSchema = z.object({});
+
+/** `lessonId` is null when the teacher only reads aloud. */
+export const voiceSchema = z.object({
+  lessonId: z.string().min(1).max(100).nullable(),
+  attempt: z.number().int().min(0).max(10),
+});

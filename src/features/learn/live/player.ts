@@ -1,0 +1,373 @@
+import { MicrophoneError } from "@/features/oral-exam/live/audio";
+import { fallbackVoice, LiveVoice, wakeDeviceVoice, type Voice } from "@/features/voice/voices";
+import { callApi, type ApiResult } from "@/lib/api/client";
+import type { LessonContent } from "@/types/domain";
+
+import { arrange, openingScene, scenesFromLesson, type Scene, type ShownScene } from "./scenes";
+
+export type LessonPhase =
+  /** The next scenes are still being made. */
+  | "loading"
+  | "speaking"
+  | "paused"
+  /** The teacher asked, and waits for the student. */
+  | "check"
+  /** The lesson stands still, and the student may ask. */
+  | "asking"
+  | "listening"
+  | "thinking"
+  | "answering"
+  | "finished";
+
+export interface LessonSnapshot {
+  phase: LessonPhase;
+  scenes: Scene[];
+  /** False while more scenes are on their way. */
+  isWhole: boolean;
+  index: number;
+  beat: number;
+  voice: Voice["kind"];
+  /** What the student chose in a check. */
+  choice: number | null;
+  question: string;
+  answer: string;
+  notice: string | null;
+}
+
+interface Options {
+  lessonId: string;
+  title: string;
+  content: LessonContent;
+  writtenAt: string | null;
+  /** Answers a question in writing, for when there is no natural voice. */
+  askInWriting(question: string): Promise<ApiResult<{ answer: string }>>;
+}
+
+const GAP_MS = 450;
+const NOTICE_MS = 9000;
+const MAX_LIVE_FAILURES = 2;
+const STORE = "live-lesson:v1:";
+
+const microphoneMessages = {
+  denied: "אין הרשאה למיקרופון. אפשר לאשר אותו בהגדרות הדפדפן, או לכתוב את השאלה.",
+  missing: "לא נמצא מיקרופון. אפשר לכתוב את השאלה.",
+  busy: "המיקרופון לא נפתח. אפשר לכתוב את השאלה.",
+  unsupported: "הדפדפן הזה לא תומך בשאלה קולית. אפשר לכתוב את השאלה.",
+};
+
+/** Runs one spoken lesson. React only shows `snapshot`. */
+export class LessonPlayer {
+  private snapshot: LessonSnapshot;
+  private listeners = new Set<() => void>();
+  private voice: Voice;
+  private liveFailures = 0;
+  /** Changes whenever the lesson jumps, so that what was going on before stops. */
+  private run = 0;
+  private gate: { promise: Promise<void>; open(): void } | null = null;
+  private loaded: Promise<void>;
+  private phaseBefore: LessonPhase = "speaking";
+  private wakeLock: { release(): Promise<void> } | null = null;
+  private closed = false;
+  /** How loud the student's question is, between 0 and 1. */
+  level: () => number = () => 0;
+
+  /** Must be called from a click, for the sound. */
+  constructor(private options: Options) {
+    wakeDeviceVoice();
+    this.voice = LiveVoice.start(options.lessonId, () => this.pause()) ?? fallbackVoice();
+    this.snapshot = {
+      phase: "speaking",
+      scenes: [openingScene(options.title, options.content)],
+      isWhole: false,
+      index: 0,
+      beat: 0,
+      voice: this.voice.kind,
+      choice: null,
+      question: "",
+      answer: "",
+      notice: null,
+    };
+    this.loaded = this.load(false);
+    document.addEventListener("visibilitychange", this.keepAwake);
+    this.keepAwake();
+    void this.play(0);
+  }
+
+  subscribe = (listener: () => void) => {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  };
+  getSnapshot = () => this.snapshot;
+
+  private update(change: Partial<LessonSnapshot>) {
+    if (this.closed) return;
+    this.snapshot = { ...this.snapshot, ...change };
+    this.listeners.forEach((listener) => listener());
+  }
+
+  /* ---------- The scenes ---------- */
+
+  private async load(isNew: boolean) {
+    const { lessonId, title, content, writtenAt } = this.options;
+    const key = `${STORE}${lessonId}`;
+    let scenes: ShownScene[] | null = null;
+    if (!isNew) {
+      try {
+        const stored = JSON.parse(localStorage.getItem(key) ?? "null");
+        if (stored?.writtenAt === writtenAt) scenes = stored.scenes;
+      } catch {}
+    }
+    if (!scenes) {
+      const result = await callApi<{ scenes: ShownScene[] }>(
+        `/api/lessons/${encodeURIComponent(lessonId)}/scenes`,
+      );
+      if (result.ok) {
+        scenes = result.data.scenes;
+        try {
+          localStorage.setItem(key, JSON.stringify({ writtenAt, scenes }));
+        } catch {}
+      }
+    }
+    this.update({
+      scenes: [
+        this.snapshot.scenes[0],
+        ...arrange(title, content, scenes ?? scenesFromLesson(content)),
+      ],
+      isWhole: true,
+    });
+  }
+
+  private async play(index: number, beat = 0) {
+    const run = ++this.run;
+    const isOver = () => run !== this.run || this.closed;
+    this.voice.stop();
+    this.open();
+    for (; ; index++, beat = 0) {
+      if (!this.snapshot.scenes[index]) {
+        if (this.snapshot.isWhole) return this.finish();
+        this.update({ phase: "loading" });
+        await this.loaded;
+        await this.gate?.promise;
+        if (isOver()) return;
+      }
+      const scene = this.snapshot.scenes[index];
+      this.update({ phase: "speaking", index, beat, choice: null });
+      if (scene.kind === "check") {
+        const options = scene.options.map((option) => option.replace(/[.\s]+$/, ""));
+        await this.say([scene.question, `${options.join(". ")}. מה דעתכם?`], () => {}, isOver);
+        if (!isOver()) this.update({ phase: "check" });
+        return;
+      }
+      const from = beat;
+      const parts = scene.beats.slice(from).map((item) => item.say);
+      await this.say(parts, (part) => this.update({ beat: from + part }), isOver);
+      if (isOver()) return;
+      await new Promise((resolve) => setTimeout(resolve, GAP_MS));
+      await this.gate?.promise;
+      if (isOver()) return;
+    }
+  }
+
+  /** Says everything, if needed with another voice from the part where this one broke. */
+  private async say(parts: string[], onPart: (index: number) => void, isOver: () => boolean) {
+    for (let done = 0; ;) {
+      await this.gate?.promise;
+      if (isOver()) return;
+      const from = done;
+      try {
+        await this.voice.speak(parts.slice(from), (part) => {
+          done = from + part;
+          if (!isOver()) onPart(done);
+        });
+        return;
+      } catch (error) {
+        if (isOver()) return;
+        console.warn("The teacher's voice broke:", error);
+        this.changeVoice();
+      }
+    }
+  }
+
+  private changeVoice() {
+    if (++this.liveFailures < MAX_LIVE_FAILURES) return;
+    this.voice.close();
+    this.voice = fallbackVoice();
+    // It is said once, and then the picture gets its room back.
+    window.setTimeout(() => this.update({ notice: null }), NOTICE_MS);
+    this.update({
+      voice: this.voice.kind,
+      notice:
+        this.voice.kind === "device"
+          ? "הקול הטבעי של המורה לא זמין כרגע, ולכן השיעור ממשיך בקול של המכשיר."
+          : "הקול של המורה לא זמין כרגע, ולכן השיעור ממשיך עם כתוביות. אפשר לנסות שוב מאוחר יותר.",
+    });
+  }
+
+  private finish() {
+    this.update({ phase: "finished" });
+    void this.wakeLock?.release().catch(() => {});
+    this.wakeLock = null;
+  }
+
+  /* ---------- What the student does ---------- */
+
+  pause = () => {
+    const { phase } = this.snapshot;
+    if (phase !== "speaking" && phase !== "loading" && phase !== "answering") return;
+    this.phaseBefore = phase;
+    let open = () => {};
+    const promise = new Promise<void>((resolve) => (open = resolve));
+    this.gate = { promise, open };
+    this.voice.pause();
+    this.update({ phase: "paused" });
+  };
+  resume = () => {
+    if (this.snapshot.phase !== "paused") return;
+    this.update({ phase: this.phaseBefore });
+    this.voice.resume();
+    this.open();
+  };
+  private open() {
+    this.gate?.open();
+    this.gate = null;
+  }
+
+  goTo = (index: number) => {
+    if (index < 0 || !this.snapshot.scenes[index]) return;
+    this.update({ question: "", answer: "", notice: null });
+    void this.play(index);
+  };
+  next = () => {
+    const { index, scenes, isWhole } = this.snapshot;
+    if (index + 1 < scenes.length || !isWhole) void this.play(index + 1);
+  };
+  back = () => this.goTo(Math.max(0, this.snapshot.index - 1));
+  restart = () => this.goTo(0);
+
+  /** Makes a new film, with other stories. */
+  again = () => {
+    this.update({ scenes: this.snapshot.scenes.slice(0, 1), isWhole: false });
+    this.loaded = this.load(true);
+    void this.play(0);
+  };
+
+  async choose(option: number) {
+    const { phase, scenes, index } = this.snapshot;
+    const scene = scenes[index];
+    if (scene.kind !== "check" || (phase !== "check" && phase !== "speaking")) return;
+    if (this.snapshot.choice !== null) return;
+    const run = ++this.run;
+    const isOver = () => run !== this.run || this.closed;
+    this.voice.stop();
+    this.update({ choice: option, phase: "speaking" });
+    const isRight = option === scene.correctIndex;
+    const words = isRight
+      ? ["נכון מאוד!", scene.explanation]
+      : [`לא בדיוק. התשובה הנכונה היא: ${scene.options[scene.correctIndex]}.`, scene.explanation];
+    await this.say(words, () => {}, isOver);
+    if (!isOver()) void this.play(index + 1);
+  }
+
+  /** Stops the lesson for a question. `continueLesson` goes on from the same sentence. */
+  stopToAsk = () => {
+    this.run++;
+    this.voice.stop();
+    this.open();
+    this.update({ phase: "asking", question: "", answer: "", notice: null });
+  };
+
+  async askTyped(question: string) {
+    const isOver = this.beginQuestion(question);
+    if (this.voice instanceof LiveVoice) {
+      try {
+        await this.voice.ask(question, this.answerHandlers(isOver));
+        if (!isOver()) this.update({ phase: "asking" });
+        return;
+      } catch (error) {
+        if (isOver()) return;
+        console.warn("No spoken answer:", error);
+        this.changeVoice();
+      }
+    }
+    const result = await this.options.askInWriting(question);
+    if (isOver()) return;
+    if (!result.ok) return this.update({ phase: "asking", notice: result.message });
+    this.update({ phase: "answering", answer: result.data.answer });
+    await this.say([result.data.answer], () => {}, isOver);
+    if (!isOver()) this.update({ phase: "asking" });
+  }
+
+  /** Must be called from a click, for the microphone. */
+  async askAloud() {
+    if (!(this.voice instanceof LiveVoice)) return;
+    const isOver = this.beginQuestion("");
+    try {
+      await this.voice.listen(
+        {
+          ...this.answerHandlers(isOver),
+          onStudentText: (question) => !isOver() && this.update({ question }),
+        },
+        (level) => {
+          this.level = level;
+          if (!isOver()) this.update({ phase: "listening" });
+        },
+      );
+      if (!isOver()) this.update({ phase: "asking" });
+    } catch (error) {
+      if (isOver()) return;
+      this.update({
+        phase: "asking",
+        notice:
+          error instanceof MicrophoneError
+            ? microphoneMessages[error.problem]
+            : "השאלה לא נשמעה טוב. אפשר לשאול שוב, או לכתוב אותה.",
+      });
+    }
+  }
+  endQuestion = () => {
+    if (this.snapshot.phase !== "listening" || !(this.voice instanceof LiveVoice)) return;
+    this.update({ phase: "thinking" });
+    this.voice.endQuestion();
+  };
+
+  private beginQuestion(question: string) {
+    const run = ++this.run;
+    this.voice.stop();
+    this.update({ phase: "thinking", question, answer: "", notice: null });
+    return () => run !== this.run || this.closed;
+  }
+  private answerHandlers(isOver: () => boolean) {
+    return {
+      onText: (answer: string) => !isOver() && this.update({ answer }),
+      onSound: () => !isOver() && this.update({ phase: "answering" }),
+    };
+  }
+
+  continueLesson = () => {
+    const { index, beat } = this.snapshot;
+    this.update({ question: "", answer: "", notice: null });
+    void this.play(index, beat);
+  };
+
+  private keepAwake = () => {
+    if (document.visibilityState !== "visible" || this.snapshot?.phase === "finished") return;
+    void (
+      navigator as { wakeLock?: { request(type: "screen"): Promise<{ release(): Promise<void> }> } }
+    ).wakeLock
+      ?.request("screen")
+      .then((lock) => {
+        if (this.closed) return lock.release();
+        this.wakeLock = lock;
+      })
+      .catch(() => {});
+  };
+
+  close() {
+    this.run++;
+    this.closed = true;
+    this.open();
+    this.voice.close();
+    document.removeEventListener("visibilitychange", this.keepAwake);
+    void this.wakeLock?.release().catch(() => {});
+  }
+}

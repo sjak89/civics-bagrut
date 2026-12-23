@@ -1,10 +1,9 @@
-/** The Live API takes 16 kHz sound, and answers in 24 kHz. Both are 16-bit PCM, one channel. */
+import { PcmPlayer } from "@/features/voice/pcm-player";
+
+/** The Live API takes 16 kHz sound: 16-bit PCM, one channel. */
 const INPUT_RATE = 16_000;
-const OUTPUT_RATE = 24_000;
 /** Sound leaves the microphone in pieces of a tenth of a second. */
 const FRAME = INPUT_RATE / 10;
-/** After the examiner stops, the room still echoes a little. */
-const ECHO_MS = 200;
 
 /**
  * Runs on the audio thread. Turns the microphone's rate, which is 44.1 or 48 kHz on most devices,
@@ -66,16 +65,16 @@ interface Handlers {
 
 /** The microphone and the speaker of one examination. */
 export class ExamAudio {
-  private sources = new Set<AudioBufferSourceNode>();
-  private playUntil = 0;
-  private quietTimer: ReturnType<typeof setTimeout> | null = null;
+  private player: PcmPlayer;
   private closed = false;
 
   private constructor(
     private context: AudioContext,
     private stream: MediaStream,
     private handlers: Handlers,
-  ) {}
+  ) {
+    this.player = new PcmPlayer(context, () => handlers.onQuiet());
+  }
 
   /** Must be called from a click: an iPhone allows sound only then. */
   static async open(handlers: Handlers) {
@@ -133,43 +132,15 @@ export class ExamAudio {
 
   /** Adds a piece of the examiner's voice after what is already playing. */
   play(pcm: Int16Array) {
-    if (this.closed || pcm.length === 0) return;
-    const buffer = this.context.createBuffer(1, pcm.length, OUTPUT_RATE);
-    const channel = buffer.getChannelData(0);
-    for (let i = 0; i < pcm.length; i++) channel[i] = pcm[i] / 32768;
-    const source = this.context.createBufferSource();
-    source.buffer = buffer;
-    source.connect(this.context.destination);
-    // A short head start covers small gaps in the connection.
-    const start = Math.max(this.playUntil, this.context.currentTime + 0.08);
-    this.playUntil = start + buffer.duration;
-    if (this.quietTimer) clearTimeout(this.quietTimer);
-    this.quietTimer = null;
-    this.sources.add(source);
-    source.onended = () => {
-      this.sources.delete(source);
-      if (this.sources.size > 0 || this.closed) return;
-      this.quietTimer = setTimeout(() => {
-        this.quietTimer = null;
-        this.handlers.onQuiet();
-      }, ECHO_MS);
-    };
-    source.start(start);
+    if (!this.closed) this.player.play(pcm);
   }
 
   get isPlaying() {
-    return this.sources.size > 0 || this.quietTimer !== null;
+    return this.player.isPlaying;
   }
 
   stopPlaying() {
-    if (this.quietTimer) clearTimeout(this.quietTimer);
-    this.quietTimer = null;
-    for (const source of this.sources) {
-      source.onended = null;
-      source.stop();
-    }
-    this.sources.clear();
-    this.playUntil = 0;
+    this.player.stop();
   }
 
   close() {

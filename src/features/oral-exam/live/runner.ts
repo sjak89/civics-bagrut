@@ -3,7 +3,7 @@ import { oralExamModes, writtenOpening } from "@/features/oral-exam/modes";
 import type { OralExamSession, OralExamState, OralExamTurn } from "@/types/domain";
 
 import { ExamAudio, MicrophoneError, type MicrophoneProblem } from "./audio";
-import { LiveConnection, type ToolCall } from "./connection";
+import { joinTranscript, LiveConnection, type ToolCall } from "./connection";
 
 export type ExamPhase =
   /** Before the start, or before going on after a break. The clock stands still. */
@@ -670,16 +670,8 @@ export class ExamRunner {
   }
 }
 
-/**
- * Transcripts arrive in pieces that bring their own spaces, and sometimes with a remark of the
- * service in the place of words, such as "<no speech detected>" or "<!-- no further actions -->".
- */
 function append(turn: Turn, text: string) {
-  turn.text = (turn.text + text)
-    .replace(/<!--.*?-->|<[a-z][a-z _-]*>/gi, " ")
-    .replace(/\s+/g, " ")
-    .trimStart()
-    .slice(0, MAX_TURN_LENGTH);
+  turn.text = joinTranscript(turn.text, text).slice(0, MAX_TURN_LENGTH);
 }
 
 const toPayload = ({ key, position, role, via, text, atSeconds }: Turn) => ({

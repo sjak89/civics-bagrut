@@ -151,3 +151,88 @@ html[data-reduce-motion="true"] ::after {
   animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
 }
+
+/* The people and the figures of a spoken lesson. */
+@keyframes live-talk {
+  0%,
+  100% {
+    transform: scaleY(0.25);
+  }
+  35% {
+    transform: scaleY(1);
+  }
+  65% {
+    transform: scaleY(0.55);
+  }
+}
+@keyframes live-blink {
+  0%,
+  94%,
+  100% {
+    transform: scaleY(1);
+  }
+  97% {
+    transform: scaleY(0.1);
+  }
+}
+@keyframes live-breathe {
+  50% {
+    transform: translateY(-1.5px);
+  }
+}
+@keyframes live-hop {
+  50% {
+    transform: translateY(-6px);
+  }
+}
+@keyframes live-wave {
+  0%,
+  100% {
+    transform: rotate(-95deg);
+  }
+  50% {
+    transform: rotate(-130deg);
+  }
+}
+@keyframes live-drift {
+  50% {
+    transform: translateX(40px);
+  }
+}
+@keyframes live-flag {
+  50% {
+    transform: skewY(5deg);
+  }
+}
+@keyframes live-strike {
+  from {
+    background-size: 0 0.14em;
+  }
+}
+@utility live-talk {
+  animation: live-talk 0.34s ease-in-out infinite;
+}
+@utility live-blink {
+  animation: live-blink 4.2s linear infinite;
+}
+@utility live-breathe {
+  animation: live-breathe 3s ease-in-out infinite;
+}
+@utility live-hop {
+  animation: live-hop 0.9s ease-in-out infinite;
+}
+@utility live-wave {
+  animation: live-wave 1.1s ease-in-out infinite;
+}
+@utility live-drift {
+  animation: live-drift 18s ease-in-out infinite;
+}
+@utility live-flag {
+  animation: live-flag 2.4s ease-in-out infinite;
+}
+/* A line through a wrong sentence, drawn from its first word on. */
+@utility live-strike {
+  background: linear-gradient(var(--destructive), var(--destructive)) no-repeat 100% 55% / 100%
+    0.14em;
+  animation: live-strike 0.8s 0.3s ease-out backwards;
+}

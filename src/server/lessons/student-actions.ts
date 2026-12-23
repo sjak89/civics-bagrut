@@ -13,7 +13,7 @@ type StudentClient = NonNullable<Awaited<ReturnType<typeof getSession>>>["supaba
  */
 export async function requireLesson(supabase: StudentClient, lessonId: string) {
   const [lesson, source, stored] = await Promise.all([
-    supabase.from("lessons").select("id").eq("id", lessonId).maybeSingle().then(unwrap),
+    supabase.from("lessons").select("id, title").eq("id", lessonId).maybeSingle().then(unwrap),
     supabase
       .from("lesson_sources")
       .select("source_key")
@@ -29,6 +29,7 @@ export async function requireLesson(supabase: StudentClient, lessonId: string) {
   ]);
   if (!lesson) throw new ApiError(404, "not_found", "השיעור לא נמצא.");
   return {
+    title: lesson.title,
     sourceKey: source?.source_key ?? null,
     stored: stored && { ...stored, content: stored.content as unknown as LessonContent | null },
   };
