@@ -4,29 +4,32 @@ import type {
   DocumentDetails,
   DocumentPage,
   ExamChapter,
+  History,
+  HistoryKind,
+  Insights,
   KnowledgeChapter,
   KnowledgeConcept,
   LearningSummary,
   LessonDetails,
   NextLesson,
-  OralExam,
-  PlanStep,
+  OralExamDetails,
+  OralExamListItem,
   PracticeOverview,
   PracticeRound,
   Profile,
   SavedLesson,
   Statistics,
+  StudyPlan,
   StudyDocument,
   TutorConversation,
   TutorMessage,
-  WeakTopic,
   WrittenExam,
   WrittenExamReport,
   WrittenExamSummary,
 } from "@/types/domain";
 
 /**
- * Data the pages read. `src/services/supabase` implements most of it; `src/services/sample` fills in the rest until their backend exists.
+ * Data the pages read. `src/services/supabase` implements it.
  */
 export interface LearningService {
   getChapters(): Promise<Chapter[]>;
@@ -34,9 +37,18 @@ export interface LearningService {
   getSummary(): Promise<LearningSummary>;
   /** Null when no lesson exists yet. */
   getNextLesson(): Promise<NextLesson | null>;
-  getTodayPlan(): Promise<PlanStep[]>;
-  getWeakTopics(): Promise<WeakTopic[]>;
+}
+
+/** What follows from the student's saved results. */
+export interface AnalyticsService {
+  getInsights(): Promise<Insights>;
+  /** Today's plan. It is made and saved on the first visit of the day. */
+  getTodayPlan(): Promise<StudyPlan>;
+  /** Replaces the steps of today that are not done yet. Returns how many open steps there are. */
+  renewPlan(): Promise<number>;
   getStatistics(): Promise<Statistics>;
+  /** What the student did, newest first. `before` continues an earlier list. */
+  getHistory(options: { kind: HistoryKind | null; before: string | null }): Promise<History>;
   getNotifications(): Promise<AppNotification[]>;
 }
 
@@ -56,10 +68,6 @@ export interface PracticeService {
 
 export interface ProfileService {
   getProfile(): Promise<Profile>;
-}
-
-export interface ExamService {
-  getOralExam(): Promise<OralExam>;
 }
 
 export interface WrittenExamsService {
@@ -93,24 +101,21 @@ export interface TutorService {
   getTopics(): Promise<string[]>;
 }
 
+export interface OralExamService {
+  /** Newest first. */
+  getExams(): Promise<OralExamListItem[]>;
+  /** Null when there is no such examination. */
+  getExam(id: string): Promise<OralExamDetails | null>;
+}
+
 export interface Services {
+  analytics: AnalyticsService;
+  oralExam: OralExamService;
   learning: LearningService;
   lessons: LessonsService;
   practice: PracticeService;
   profile: ProfileService;
-  exams: ExamService;
   materials: MaterialsService;
   tutor: TutorService;
   writtenExams: WrittenExamsService;
-}
-
-/*
- * Integration points for later phases. They have no implementation yet; the
- * matching flags in `src/config/capabilities.ts` are off.
- */
-
-/** Voice: speech to text for the student, text to speech for the examiner. */
-export interface SpeechGateway {
-  transcribe(audio: Blob): Promise<string>;
-  synthesize(text: string): Promise<Blob>;
 }

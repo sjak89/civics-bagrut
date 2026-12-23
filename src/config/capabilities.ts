@@ -14,7 +14,7 @@ export const capabilities = {
   /** Uploading and analysing study materials. */
   documentProcessing: true,
   /** Microphone capture, transcription and spoken questions. */
-  voice: false,
+  voice: true,
 } as const;
 
 export type Capability = keyof typeof capabilities;

@@ -46,19 +46,6 @@ test("bottom bar and its menu reach the other pages on a phone", async ({ page }
   }
 });
 
-test("oral exam goes through start, answers and end", async ({ page }) => {
-  await page.setViewportSize(phone);
-  await page.goto("/oral-exam");
-  await page.getByRole("button", { name: "התחלת הבחינה" }).click();
-  await expect(page.getByRole("timer")).toContainText("14:5");
-  await page.getByRole("button", { name: "התחלת תשובה" }).click();
-  await expect(page.getByRole("status")).toContainText("הדגמת הקלטה");
-  await page.getByRole("button", { name: "סיום התשובה" }).click();
-  await expect(page.getByText("שאלה 2 מתוך 4")).toBeVisible();
-  await page.getByRole("button", { name: "סיום הבחינה" }).click();
-  await expect(page.getByRole("heading", { name: "הבחינה הסתיימה" })).toBeVisible();
-});
-
 test("settings persist and feed the header and countdown", async ({ page }) => {
   await page.setViewportSize(desktop);
   await page.goto("/settings");

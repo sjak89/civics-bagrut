@@ -5,8 +5,12 @@ import { useState } from "react";
 import { cn } from "@/lib/utils";
 
 export interface LineDatum {
+  /** Labels can repeat, for example with two exams on one day. */
+  id: string;
   label: string;
   value: number;
+  /** Shown below the chart for the chosen point. */
+  detail?: string;
 }
 
 /**
@@ -96,10 +100,10 @@ export function LineChart({
           </span>
           <ul className="absolute inset-0 flex">
             {data.map((item, index) => (
-              <li key={item.label} className="flex-1">
+              <li key={item.id} className="flex-1">
                 <button
                   type="button"
-                  aria-label={`${item.label}: ${item.value}`}
+                  aria-label={`${item.label}: ${item.value}${item.detail ? `, ${item.detail}` : ""}`}
                   onPointerEnter={() => setActive(index)}
                   onFocus={() => setActive(index)}
                   onBlur={() => setActive(null)}
@@ -113,7 +117,7 @@ export function LineChart({
       <div className="ms-9 mt-2 flex" aria-hidden>
         {data.map((item, index) => (
           <span
-            key={item.label}
+            key={item.id}
             className="flex-1 text-center text-xs whitespace-nowrap text-muted-foreground"
           >
             {index === 0 || index === data.length - 1 || index === active ? (
@@ -124,6 +128,11 @@ export function LineChart({
           </span>
         ))}
       </div>
+      {data[shown].detail && (
+        <p dir="rtl" aria-hidden className="mt-3 text-center text-sm text-muted-foreground">
+          <bdi>{data[shown].label}</bdi>: {data[shown].detail}
+        </p>
+      )}
     </figure>
   );
 }

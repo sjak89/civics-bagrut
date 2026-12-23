@@ -27,7 +27,7 @@ export function AppHeader() {
 }
 
 async function Notifications() {
-  return <NotificationsMenu notifications={await services.learning.getNotifications()} />;
+  return <NotificationsMenu notifications={await services.analytics.getNotifications()} />;
 }
 
 async function Profile() {

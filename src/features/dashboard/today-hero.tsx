@@ -1,29 +1,16 @@
-import {
-  ArrowLeft,
-  BookOpen,
-  ChevronLeft,
-  Clock,
-  Layers,
-  PencilLine,
-  type LucideIcon,
-} from "lucide-react";
+import { ArrowLeft, Clock } from "lucide-react";
 import Link from "next/link";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { routes } from "@/config/navigation";
 import { formatDuration } from "@/lib/format";
-import type { NextLesson, PlanStep, PlanStepKind } from "@/types/domain";
+import type { NextLesson, StudyPlan } from "@/types/domain";
 
-const stepIcons: Record<PlanStepKind, LucideIcon> = {
-  lesson: BookOpen,
-  practice: PencilLine,
-  flashcards: Layers,
-};
+import { TodayPlan } from "./today-plan";
 
 /** The one dark surface in the app: it answers "what do I do now?". */
-export function TodayHero({ next, plan }: { next: NextLesson; plan: PlanStep[] }) {
-  const totalMinutes = plan.reduce((sum, step) => sum + step.minutes, 0);
+export function TodayHero({ next, plan }: { next: NextLesson; plan: StudyPlan }) {
   return (
     <section
       aria-labelledby="today-title"
@@ -56,34 +43,7 @@ export function TodayHero({ next, plan }: { next: NextLesson; plan: PlanStep[] }
             </Link>
           </Button>
         </div>
-        <div>
-          <p className="mb-3 flex items-baseline justify-between text-sm text-white/75">
-            <span>התוכנית להיום</span>
-            <span>{formatDuration(totalMinutes)}</span>
-          </p>
-          <ol className="space-y-2">
-            {plan.map((step) => {
-              const Icon = stepIcons[step.kind];
-              return (
-                <li key={step.id}>
-                  <Link
-                    href={step.href}
-                    className="flex min-h-16 items-center gap-3.5 rounded-lg bg-white/8 px-4 py-3 transition-colors duration-200 hover:bg-white/14 focus-visible:outline-white"
-                  >
-                    <span className="grid size-10 shrink-0 place-items-center rounded-md bg-white/10">
-                      <Icon className="size-5" aria-hidden />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block leading-snug font-medium">{step.title}</span>
-                      <span className="text-sm text-white/70">{formatDuration(step.minutes)}</span>
-                    </span>
-                    <ChevronLeft className="size-5 shrink-0 text-white/60" aria-hidden />
-                  </Link>
-                </li>
-              );
-            })}
-          </ol>
-        </div>
+        <TodayPlan plan={plan} />
       </div>
     </section>
   );

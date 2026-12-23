@@ -6,6 +6,8 @@
  */
 import { createServer } from "node:http";
 
+import { WebSocketServer } from "ws";
+
 const PICTURE_TEXT = `# שלטון החוק
 שלטון החוק הוא העיקרון שלפיו כל האזרחים וכל רשויות השלטון כפופים לחוק באופן שווה.`;
 
@@ -24,10 +26,6 @@ const statementsIn = (text) =>
   [...text.slice(text.indexOf("Statements:")).matchAll(/^(\d+)\. (.*)$/gm)].map(
     ([, number, statement]) => ({ text: statement, sources: [Number(number)] }),
   );
-
-/** Only exams send notes with their orders, and only `examQuestions` words criteria like this. */
-const isExamOrder = (text) => /^\d+\. (?:open|multiple_choice), .*, note: /m.test(text);
-const isExamGrading = (text) => /<item [\s\S]*רכיב 1 של התשובה/.test(text);
 
 /** One question for every order, about the statement that the order names. */
 function examQuestions(text) {
@@ -63,8 +61,8 @@ function examQuestions(text) {
         criteria: roles.map((_, index) => ({
           text: `רכיב ${index + 1} של התשובה`,
           kind: "knowledge",
-          points: 50,
           in_model_answer: source.body,
+          points: 50,
         })),
         model_answer: source.body,
       });
@@ -80,33 +78,29 @@ function examQuestions(text) {
   return lists;
 }
 
-/** Full points for an answer with the word "מלאה", half for "חלקית", and none for others. */
-const examGrades = (text) => ({
-  answers: [...text.matchAll(/<item number="(\d+)"[^>]*>([\s\S]*?)<\/item>/g)].map(
-    ([, number, body]) => {
-      const answer = body.match(/<student_answer>\n([\s\S]*?)\n<\/student_answer>/)[1];
-      const criteria = body.match(/<criteria>\n([\s\S]*?)\n<\/criteria>/)[1].split("\n");
-      const met = answer.includes("מלאה") ? "full" : answer.includes("חלקית") ? "partial" : "none";
-      return {
-        answer: Number(number),
-        criteria: criteria.map((_, index) => ({
-          criterion: index + 1,
-          evidence: met === "none" ? "" : answer,
-          met,
-          note: met === "full" ? "הופיע בתשובה." : "חסר פירוט.",
-        })),
-        mistakes: [],
-        irrelevant: [],
-        accuracy: 4,
-        understanding: 4,
-        terminology: 4,
-        relevance: 4,
-        improvements: ["להוסיף דוגמה."],
-        feedback: "משוב של שרת הבדיקות.",
-      };
-    },
-  ),
-});
+/** Full points for an answer with the word "מלאה", and half for "חלקית". */
+function examGrade(number, body) {
+  const answer = inTag(body, "student_answer");
+  const criteria = inTag(body, "criteria").split("\n");
+  const met = answer.includes("מלאה") ? "full" : "partial";
+  return {
+    answer: number,
+    criteria: criteria.map((_, index) => ({
+      criterion: index + 1,
+      evidence: answer,
+      met,
+      note: met === "full" ? "הופיע בתשובה." : "חסר פירוט.",
+    })),
+    mistakes: [],
+    irrelevant: [],
+    accuracy: 4,
+    understanding: 4,
+    terminology: 4,
+    relevance: 4,
+    improvements: ["להוסיף דוגמה."],
+    feedback: "משוב של שרת הבדיקות.",
+  };
+}
 
 /** The answer to give, by a field that only its schema has. */
 const answers = {
@@ -139,6 +133,14 @@ const answers = {
     }
     return { items, unclear: [] };
   },
+  // Before `summary`, which the report of an examination has too.
+  strengths: () => ({
+    summary: "סיכום הבחינה של שרת הבדיקות.",
+    strengths: ["ההגדרות היו ברורות."],
+    weaknesses: ["ההסברים היו קצרים."],
+    recommendations: ["כדאי לפתוח בהגדרה."],
+    practice: ["לומר הגדרה בקול."],
+  }),
   summary: (text) => ({
     title: `תקציר ${text.match(/File name: (.*)/)[1]}`,
     summary: "סיכום של שרת הבדיקות.",
@@ -225,17 +227,87 @@ const answers = {
     };
   },
   corrections: () => ({ corrections: [] }),
+  is_answer: (text) => {
+    const last = text.split("Student: ").at(-1);
+    return {
+      is_answer: !last.includes("אפשר לחזור"),
+      coverage: last.includes("חלקי") ? "partial" : "full",
+      follow_up: "תוכלו להרחיב על זה?",
+    };
+  },
   in_material: (text) => ({
     answer: text.includes("<question>") ? "תשובה לשאלה." : statementsIn(text)[0].text,
     sources: [1],
     in_material: !text.includes("<question>"),
   }),
-  answers: (text) => ({
+  answers: (text, { items }) => ({
     answers: [...text.matchAll(/<item number="(\d+)"[^>]*>\n([\s\S]*?)\n<\/item>/g)].map(
-      ([, number, item]) => gradeItem(Number(number), item),
+      ([, number, item]) => {
+        if ("extra" in items.properties) return oralGrade(Number(number), item);
+        const isExam = /מלאה|חלקית/.test(inTag(item, "student_answer"));
+        return (isExam ? examGrade : gradeItem)(Number(number), item);
+      },
     ),
   }),
 };
+
+/** Practice and both exams order questions in the same way. Each has its own words for its tests. */
+function questions(text) {
+  const orders = text.slice(text.indexOf("Orders:"));
+  if (orders.includes(", spoken")) return oralQuestions(text);
+  return isExamOrder(orders) ? examQuestions(text) : practiceQuestions(text);
+}
+/** Only the exam adds a note to open and closed questions. */
+const isExamOrder = (orders) => /^\d+\. (open|multiple_choice), .*note: /m.test(orders);
+
+/* ---------- The oral exam ---------- */
+
+// One question for every ordered open question, from the statements of its concept.
+const oralQuestions = (text) => ({
+  open: [...text.slice(text.indexOf("Orders:")).matchAll(/^(\d+)\. open, (.*)$/gm)].map(
+    ([, number, order]) => {
+      const about = order.match(/about: ([^,]*)/)?.[1] ?? "הנושא";
+      const block = text.slice(text.indexOf(`## ${about}`));
+      const [, source, statement] = block.match(/^(\d+)\. (.*)$/m);
+      return {
+        number: Number(number),
+        passage: /with a passage/.test(order) ? "העירייה סגרה את הכיכר בפני מפגינים." : null,
+        question: `הסבירו את ${about} בשאלת בדיקה ${number}, ${order.match(/difficulty \d, (\w+)/)[1]}.`,
+        criteria: [
+          { text: "הצגת המושג", kind: "knowledge", points: 60, in_model_answer: statement },
+          { text: "הסבר של המושג", kind: "application", points: 40, in_model_answer: statement },
+        ],
+        model_answer: statement,
+        sources: [Number(source)],
+      };
+    },
+  ),
+});
+
+// Everything that was answered meets the first criterion in full, and the second in part.
+function oralGrade(number, item) {
+  const said = inTag(item, "student_answer");
+  const evidence = said.split(/\s+/).slice(0, 4).join(" ");
+  const count = inTag(item, "criteria").split("\n").length;
+  return {
+    answer: number,
+    criteria: Array.from({ length: count }, (_, index) => ({
+      criterion: index + 1,
+      evidence,
+      met: index === 0 ? "full" : "partial",
+      note: index === 0 ? "המושג הוצג." : "חסר הסבר מלא.",
+    })),
+    mistakes: [],
+    irrelevant: [],
+    accuracy: 4,
+    understanding: 3,
+    terminology: 3,
+    relevance: 4,
+    extra: { clarity: 3 },
+    improvements: ["כדאי להוסיף הסבר."],
+    feedback: "משוב של שרת הבדיקות.",
+  };
+}
 
 /* ---------- Practice ---------- */
 
@@ -401,11 +473,129 @@ async function streamAnswer(response, text) {
   response.end("event: done\ndata: [DONE]\n\n");
 }
 
-createServer(async (request, response) => {
+/* ---------- The live examiner ---------- */
+
+/** The locked settings of each token. A token opens one connection. */
+const tokens = new Map();
+let tokenCount = 0;
+/** In an examination with this word in its material, every connection breaks after 4 seconds. */
+const UNSTABLE = "חיבורלאיציב";
+/** With this word, every connection says after 2 seconds that it ends soon, as real ones do. */
+const SHORT = "חיבורמתחלף";
+const SPEECH = 0.03;
+
+/** Half a second of a tone, in the format of the Live API. */
+const VOICE = Buffer.from(
+  Int16Array.from({ length: 12_000 }, (_, i) => Math.sin(i / 12) * 6000).buffer,
+).toString("base64");
+
+/**
+ * Speaks the protocol of the Live API. It hears real sound: an answer counts only when speech
+ * and then silence arrived from the microphone. It does not understand any of it.
+ */
+function liveExaminer(socket, setup) {
+  const send = (value) =>
+    socket.readyState === socket.OPEN && socket.send(Buffer.from(JSON.stringify(value)));
+  const instructions = setup.systemInstruction.parts[0].text;
+  let speechMs = 0;
+  let silenceMs = 0;
+  let answers = 0;
+  // A connection that replaces another one starts by listening.
+  let isWaiting = false;
+  let skipped = null;
+
+  function say(text) {
+    for (const word of text.split(/(?<=\s)/)) {
+      send({ serverContent: { outputTranscription: { text: word } } });
+    }
+    send({
+      serverContent: {
+        modelTurn: { parts: [{ inlineData: { mimeType: "audio/pcm;rate=24000", data: VOICE } }] },
+      },
+    });
+    send({ serverContent: { turnComplete: true } });
+    speechMs = silenceMs = 0;
+    isWaiting = false;
+  }
+  function hear() {
+    isWaiting = true;
+    answers++;
+    const words = `זאת תשובה קולית מספר ${answers} על שלטון החוק`;
+    send({ serverContent: { interimInputTranscription: { text: "זאת תשובה" } } });
+    for (const text of [words.slice(0, 12), words.slice(12)]) {
+      send({ serverContent: { inputTranscription: { text } } });
+    }
+    const coverage = answers % 3 === 2 ? "partial" : "full";
+    send({
+      toolCall: {
+        // Like the real model, it sometimes reports one answer twice.
+        functionCalls: Array.from({ length: answers === 3 ? 2 : 1 }, (_, i) => ({
+          id: `call-${answers}-${i}`,
+          name: "note_answer",
+          args: { coverage },
+        })),
+      },
+    });
+  }
+
+  send({ setupComplete: {} });
+  if (instructions.includes(SHORT)) {
+    setTimeout(() => send({ goAway: { timeLeft: "20s" } }), 2000);
+    setTimeout(() => socket.close(1001, "stand-in"), 22_000);
+  }
+  if (instructions.includes(UNSTABLE)) setTimeout(() => socket.close(1011, "stand-in"), 4000);
+  socket.on("message", (raw) => {
+    const message = JSON.parse(raw);
+    const cue = message.clientContent?.turns[0].parts[0].text;
+    if (cue === "[start]") {
+      say(`שלום. ${instructions.match(/opening question, word for word: "(.*)"/)[1]}`);
+    } else if (cue === "[go on]" && skipped) {
+      say(skipped);
+      skipped = null;
+    } else if (cue === "[resume]") {
+      say(`ממשיכים. ${instructions.match(/belongs to the current question: "([\s\S]*?)"\n/)[1]}`);
+    }
+    const result = message.toolResponse?.functionResponses[0].response;
+    if (result) {
+      const words =
+        result.action === "ask"
+          ? `תודה. ${result.question}`
+          : result.action === "finish"
+            ? "תודה, הבחינה הסתיימה."
+            : "תוכלו להרחיב?";
+      // The real model sometimes ends its turn without a word, until it is asked to go on.
+      if (answers === 4) {
+        skipped = words;
+        send({ serverContent: { turnComplete: true } });
+      } else say(words);
+    }
+    const audio = message.realtimeInput?.audio;
+    if (audio && !isWaiting) {
+      const bytes = Buffer.from(audio.data, "base64");
+      const frame = new Int16Array(bytes.buffer, bytes.byteOffset, bytes.length / 2);
+      const level = Math.sqrt(frame.reduce((sum, v) => sum + (v / 32768) ** 2, 0) / frame.length);
+      const ms = frame.length / 16;
+      if (level > SPEECH) {
+        speechMs += ms;
+        silenceMs = 0;
+      } else silenceMs += ms;
+      if (speechMs >= 300 && silenceMs >= 700) hear();
+    }
+    if (message.realtimeInput?.audioStreamEnd && !isWaiting && speechMs > 0) hear();
+  });
+}
+
+async function handle(request, response) {
   if (request.method !== "POST") return response.end("ok");
   let raw = "";
   for await (const chunk of request) raw += chunk;
   const body = JSON.parse(raw);
+  if (request.url.endsWith("/auth_tokens")) {
+    const name = `auth_tokens/${++tokenCount}`;
+    tokens.set(name, body.bidiGenerateContentSetup);
+    response.writeHead(200, { "Content-Type": "application/json" });
+    return response.end(JSON.stringify({ name }));
+  }
   if (request.url.endsWith(":batchEmbedContents")) {
     response.writeHead(200, { "Content-Type": "application/json" });
     const embeddings = body.requests.map(({ content }) => ({
@@ -441,10 +631,9 @@ createServer(async (request, response) => {
     return send(401, { error: { code: "authentication", message: "stand-in failure" } });
   }
   const examMark = text.match(new RegExp(`${FAIL_EXAM_ONCE}\\S*`))?.[0];
-  const isExam = isExamOrder(text) || isExamGrading(text);
-  const step = isExamOrder(text) ? "write" : "grade";
-  if (examMark && isExam && !failed.has(`${step} ${examMark}`)) {
-    failed.add(`${step} ${examMark}`);
+  const isExam = !kind || kind === "answers";
+  if (examMark && isExam && !failed.has(`${kind} ${examMark}`)) {
+    failed.add(`${kind} ${examMark}`);
     return send(401, { error: { code: "authentication", message: "stand-in failure" } });
   }
   const gradeMark = text.match(new RegExp(`${FAIL_GRADE_ONCE}\\S*`))?.[0];
@@ -452,15 +641,9 @@ createServer(async (request, response) => {
     failed.add(gradeMark);
     return send(401, { error: { code: "authentication", message: "stand-in failure" } });
   }
-  const value = isExamOrder(text)
-    ? examQuestions(text)
-    : kind
-      ? isExamGrading(text)
-        ? examGrades(text)
-        : answers[kind](text)
-      : Object.fromEntries(
-          Object.entries(practiceQuestions(text)).filter(([list]) => list in properties),
-        );
+  const value = kind
+    ? answers[kind](text, properties[kind])
+    : Object.fromEntries(Object.entries(questions(text)).filter(([list]) => list in properties));
   send(200, {
     object: "interaction",
     status: "completed",
@@ -472,4 +655,28 @@ createServer(async (request, response) => {
       },
     ],
   });
-}).listen(Number(process.argv[2]), "127.0.0.1");
+}
+
+const server = createServer((request, response) =>
+  // A request that nothing here answers fails one test, and not every test after it.
+  handle(request, response).catch((error) => {
+    console.error(error);
+    if (!response.headersSent) response.writeHead(500);
+    response.end("{}");
+  }),
+);
+
+const sockets = new WebSocketServer({ server });
+sockets.on("connection", (socket, request) => {
+  const name = new URL(request.url, "http://x").searchParams.get("access_token");
+  const setup = tokens.get(name);
+  tokens.delete(name);
+  if (!setup || !request.url.includes("BidiGenerateContentConstrained")) {
+    return socket.close(1008, "bad token");
+  }
+  socket.once("message", (raw) => {
+    if (JSON.parse(raw).setup?.model !== setup.model) return socket.close(1007, "bad setup");
+    liveExaminer(socket, setup);
+  });
+});
+server.listen(Number(process.argv[2]), "127.0.0.1");

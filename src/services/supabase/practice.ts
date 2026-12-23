@@ -180,7 +180,7 @@ async function countCards() {
 }
 
 /** What several of the last open answers were missing. */
-export function findGaps(grades: OpenGrade[]): RecurringGap[] {
+export function findGaps(grades: Pick<OpenGrade, "dimensions">[]): RecurringGap[] {
   return GAP_DIMENSIONS.flatMap((dimension) => {
     const values = grades.flatMap((grade) => grade.dimensions[dimension] ?? []);
     const times = values.filter((value) => value <= GAP_BELOW).length;

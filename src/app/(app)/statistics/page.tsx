@@ -1,170 +1,383 @@
 import { BookOpenCheck, Clock, Flame, Target } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 
-import { ColumnChart } from "@/components/charts/column-chart";
-import { LineChart } from "@/components/charts/line-chart";
 import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
+import { Section } from "@/components/shared/section";
 import { StatCard } from "@/components/shared/stat-card";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
 import { routes } from "@/config/navigation";
+import { Bars } from "@/features/analytics/bars";
+import { GradeChart } from "@/features/analytics/grade-chart";
+import { RecommendationList } from "@/features/analytics/recommendation-list";
+import { StudyTime } from "@/features/analytics/study-time";
 import { ActivityCalendar } from "@/features/statistics/activity-calendar";
-import { countLabel, formatDurationShort, formatPercent } from "@/lib/format";
+import { countLabel, formatDuration, formatDurationShort, formatPercent } from "@/lib/format";
 import { services } from "@/services";
-import type { GradePoint } from "@/types/domain";
+import type { CardRating, GradeSource, Statistics, TopicInsight } from "@/types/domain";
 
 export const metadata: Metadata = { title: "ההתקדמות שלי" };
 
+const TOPICS_SHOWN = 6;
+
+const sources: Record<GradeSource, { title: string; one: string; many: string; href: string }> = {
+  practice: { title: "תרגול", one: "תשובה אחת", many: "תשובות", href: routes.practice },
+  check: { title: "מבחנים בסוף שיעור", one: "מבחן אחד", many: "מבחנים", href: routes.learn },
+  oral: { title: "בחינות בעל פה", one: "בחינה אחת", many: "בחינות", href: routes.oralExam },
+  written: { title: "בחינות בכתב", one: "בחינה אחת", many: "בחינות", href: routes.simulator },
+};
+
+const ratings: { rating: CardRating; title: string }[] = [
+  { rating: "known", title: "ידעתי" },
+  { rating: "almost", title: "כמעט" },
+  { rating: "unknown", title: "לא ידעתי" },
+];
+
 export default async function StatisticsPage() {
-  const [summary, statistics, chapters] = await Promise.all([
+  const [summary, statistics, insights, chapters] = await Promise.all([
     services.learning.getSummary(),
-    services.learning.getStatistics(),
+    services.analytics.getStatistics(),
+    services.analytics.getInsights(),
     services.learning.getChapters(),
   ]);
-  const practiced = chapters.flatMap((chapter) =>
-    chapter.mastery === null ? [] : [{ ...chapter, mastery: chapter.mastery }],
-  );
+  const practiced = chapters.filter((chapter) => chapter.mastery !== null);
   const notPracticed = chapters.length - practiced.length;
-  const { grades } = statistics;
-  // Round axes that always fit the data.
-  const minutesStep = Math.max(
-    20,
-    Math.ceil(Math.max(...statistics.week.map((day) => day.minutes)) / 60) * 20,
-  );
-  const gradesFrom = grades.some((point) => point.grade < 50) ? 0 : 50;
 
   return (
-    <div className="space-y-6">
-      <PageHeader title="ההתקדמות שלי" description="זמן למידה, ציונים ושליטה בכל פרק." />
-
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 lg:gap-5">
-        <StatCard
-          icon={BookOpenCheck}
-          label="שיעורים שהושלמו"
-          value={String(summary.lessonsCompleted)}
-          detail={`${formatPercent(summary.overallProgress)} מהחומר`}
+    <div className="space-y-10">
+      <div className="space-y-6">
+        <PageHeader
+          title="ההתקדמות שלי"
+          description="כל הנתונים כאן נאספים מהשיעורים, מהתרגולים ומהבחינות שלך."
         />
-        <StatCard
-          icon={Target}
-          label="ציון תרגול ממוצע"
-          value={summary.averageGrade === null ? "אין עדיין" : String(summary.averageGrade)}
-          detail={summary.averageGrade === null ? "יחושב אחרי תרגול" : "בכל הפרקים"}
-        />
-        <StatCard
-          icon={Clock}
-          label="זמן למידה"
-          value={formatDurationShort(summary.studyMinutesThisWeek)}
-          detail="השבוע"
-        />
-        <StatCard
-          icon={Flame}
-          label="רצף למידה"
-          value={countLabel(summary.streakDays, "יום אחד", "ימים")}
-          detail="ברצף"
-        />
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 lg:gap-5">
+          <StatCard
+            icon={BookOpenCheck}
+            label="שיעורים שהושלמו"
+            value={String(summary.lessonsCompleted)}
+            detail={`${formatPercent(summary.overallProgress)} מהחומר`}
+          />
+          <StatCard
+            icon={Target}
+            label="ציון ממוצע"
+            value={summary.averageGrade === null ? "אין עדיין" : String(summary.averageGrade)}
+            detail={summary.averageGrade === null ? "יחושב אחרי תרגול" : "בתרגול ובבחינות"}
+          />
+          <StatCard
+            icon={Clock}
+            label="זמן למידה"
+            value={formatDurationShort(summary.studyMinutesThisWeek)}
+            detail="השבוע"
+          />
+          <StatCard
+            icon={Flame}
+            label="רצף למידה"
+            value={countLabel(summary.streakDays, "יום אחד", "ימים")}
+            detail="ברצף"
+          />
+        </div>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2 lg:gap-5">
-        <Card>
-          <CardHeader>
-            <div>
-              <CardTitle>זמן למידה השבוע</CardTitle>
-              <CardDescription>דקות ביום</CardDescription>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <ColumnChart
-              caption="דקות למידה בכל יום השבוע"
-              max={minutesStep * 3.75}
-              ticks={[0, 1, 2, 3].map((step) => step * minutesStep)}
-              data={statistics.week.map((day) => ({
-                label: day.label,
-                fullLabel: day.fullLabel,
-                value: day.minutes,
-              }))}
+      <Section title="ההמלצות שלך" link={{ href: routes.history(), label: "להיסטוריית הלמידה" }}>
+        {insights.recommendations.length > 0 ? (
+          <RecommendationList items={insights.recommendations} />
+        ) : (
+          <Card>
+            <EmptyState
+              title="עוד אין המלצות"
+              text="ההמלצות נבנות רק מהתוצאות שלך. אחרי כמה תשובות בכל נושא אפשר יהיה לומר מה כדאי לחזק."
+              link={{ href: routes.practice, label: "להתחיל לתרגל" }}
             />
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <div>
-              <CardTitle>ציוני תרגול לאורך זמן</CardTitle>
-              <CardDescription>{gradeTrend(grades)}</CardDescription>
-            </div>
-          </CardHeader>
-          <CardContent>
-            {grades.length === 0 ? (
-              <EmptyState
-                title="עוד אין ציונים"
-                text="הגרף יתחיל להתמלא אחרי התרגול הראשון."
-                link={{ href: routes.practice, label: "לתרגול" }}
-              />
-            ) : (
-              <LineChart
-                caption="ציון תרגול ממוצע בכל שבוע"
-                min={gradesFrom}
-                max={100}
-                ticks={gradesFrom === 0 ? [0, 20, 40, 60, 80, 100] : [50, 60, 70, 80, 90, 100]}
-                data={grades.map((point) => ({ label: point.label, value: point.grade }))}
-              />
-            )}
-          </CardContent>
-        </Card>
-      </div>
+          </Card>
+        )}
+      </Section>
 
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-5">
-        <Card>
-          <CardHeader>
-            <div>
-              <CardTitle>שליטה לפי פרק</CardTitle>
-              <CardDescription>ציון תרגול ממוצע, מ־0 עד 100</CardDescription>
-            </div>
-          </CardHeader>
-          <CardContent className="pt-3 sm:pt-4">
-            <ul>
-              {practiced.map((chapter) => (
-                <li key={chapter.id}>
-                  <Link
-                    href={routes.chapter(chapter.id)}
-                    className="-mx-3 block rounded-md px-3 py-2.5 transition-colors hover:bg-accent"
-                  >
-                    <span className="mb-2 flex items-baseline justify-between gap-3 text-[0.9375rem]">
-                      <span>{chapter.title}</span>
-                      <span className="font-semibold">{chapter.mastery}</span>
-                    </span>
-                    <Progress value={chapter.mastery} label={`ציון ממוצע בפרק ${chapter.title}`} />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-            {notPracticed > 0 && (
-              <p className="mt-3 border-t pt-4 text-sm text-muted-foreground">
-                {countLabel(notPracticed, "פרק אחד עוד לא תורגל", "פרקים עוד לא תורגלו")}
+      <Section title="ציונים">
+        <div className="grid gap-4 lg:grid-cols-2 lg:gap-5">
+          <GradeChart
+            title="ציונים לאורך זמן"
+            unit="ממוצע שבועי"
+            caption="ציון ממוצע בכל שבוע"
+            points={statistics.grades}
+            empty={{
+              title: "עוד אין ציונים",
+              text: "הגרף יתחיל להתמלא אחרי התרגול הראשון.",
+              link: { href: routes.practice, label: "לתרגול" },
+            }}
+          />
+          <Card>
+            <CardHeader>
+              <div>
+                <CardTitle>ציון ממוצע לפי סוג</CardTitle>
+                <CardDescription>מ־0 עד 100</CardDescription>
+              </div>
+            </CardHeader>
+            <CardContent className="pt-3 sm:pt-4">
+              <Bars
+                label="ציון ממוצע"
+                items={statistics.averages.map(({ source, average, count }) => {
+                  const { title, one, many, href } = sources[source];
+                  return {
+                    id: source,
+                    title,
+                    detail: count === 0 ? "אין עדיין" : countLabel(count, one, many),
+                    value: average,
+                    href,
+                  };
+                })}
+              />
+            </CardContent>
+          </Card>
+          <GradeChart
+            title="התקדמות בבחינות בעל פה"
+            unit="ציון בכל בחינה"
+            caption="הציון בכל בחינה בעל פה"
+            points={statistics.oral}
+            empty={{
+              title: "עוד לא הייתה בחינה בעל פה",
+              text: "אחרי כל בחינה יתווסף כאן הציון שלה.",
+              link: { href: routes.oralExam, label: "לבחינה בעל פה" },
+            }}
+          />
+          <GradeChart
+            title="התקדמות בבחינות בכתב"
+            unit="ציון בכל בחינה"
+            caption="הציון בכל בחינה בכתב"
+            points={statistics.written}
+            empty={{
+              title: "עוד לא הייתה בחינה בכתב",
+              text: "אחרי כל בחינה יתווסף כאן הציון שלה.",
+              link: { href: routes.simulator, label: "לסימולטור" },
+            }}
+          />
+        </div>
+      </Section>
+
+      <Section title="מה חזק ומה צריך חיזוק">
+        <div className="grid items-start gap-4 lg:grid-cols-2 lg:gap-5">
+          <TopicCard
+            title="נושאים לחיזוק"
+            description="כמה תשובות אחרונות מתחת ל־70"
+            topics={insights.weak}
+            empty="אין כרגע נושא שכמה תשובות בו היו חלשות."
+          />
+          <TopicCard
+            title="נושאים חזקים"
+            description="ממוצע של 85 ומעלה בתשובות האחרונות"
+            topics={insights.strong}
+            empty="נושא יופיע כאן אחרי שלוש תשובות לפחות, עם ממוצע של 85 ומעלה."
+          />
+          <Card className="lg:col-span-2">
+            <CardHeader>
+              <div>
+                <CardTitle>שליטה לפי פרק</CardTitle>
+                <CardDescription>הממוצע של 20 התשובות האחרונות בכל פרק</CardDescription>
+              </div>
+            </CardHeader>
+            <CardContent className="pt-3 sm:pt-4">
+              <Bars
+                label="ציון ממוצע בפרק"
+                items={practiced.map((chapter) => ({
+                  id: chapter.id,
+                  title: chapter.title,
+                  value: chapter.mastery,
+                  href: routes.chapter(chapter.id),
+                }))}
+              />
+              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                {[
+                  notPracticed > 0 &&
+                    `${countLabel(notPracticed, "פרק אחד עוד לא תורגל", "פרקים עוד לא תורגלו")}.`,
+                  insights.undecided > 0 &&
+                    `${insights.undecided === 1 ? "בנושא אחד" : `ב־${insights.undecided} נושאים`} עוד אין מספיק תשובות כדי לקבוע.`,
+                ]
+                  .filter(Boolean)
+                  .join(" ")}
               </p>
-            )}
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <div>
-              <CardTitle>ימי למידה</CardTitle>
-              <CardDescription>חמשת השבועות האחרונים</CardDescription>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <ActivityCalendar weeks={statistics.activity} />
-          </CardContent>
-        </Card>
-      </div>
+            </CardContent>
+          </Card>
+        </div>
+      </Section>
+
+      <Section title="זמן למידה">
+        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-5">
+          <Card>
+            <CardHeader>
+              <div>
+                <CardTitle>דקות למידה</CardTitle>
+                <CardDescription>
+                  {`${formatDuration(statistics.totalMinutes)} בסך הכול`}
+                </CardDescription>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <StudyTime week={statistics.week} weeks={statistics.weeks} />
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <div>
+                <CardTitle>ימי למידה</CardTitle>
+                <CardDescription>חמשת השבועות האחרונים</CardDescription>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <ActivityCalendar weeks={statistics.activity} />
+            </CardContent>
+          </Card>
+        </div>
+      </Section>
+
+      <Section title="טעויות וזיכרון">
+        <div className="grid items-start gap-4 lg:grid-cols-2 lg:gap-5">
+          <Mistakes {...statistics.mistakes} />
+          <Cards {...statistics.cards} />
+        </div>
+      </Section>
     </div>
   );
 }
 
-function gradeTrend(grades: GradePoint[]) {
-  if (grades.length < 2) return "ממוצע שבועי";
-  const change = grades[grades.length - 1].grade - grades[0].grade;
-  if (change === 0) return "ממוצע שבועי, ללא שינוי";
-  return `ממוצע שבועי, ${change > 0 ? "עלייה" : "ירידה"} של ${countLabel(Math.abs(change), "נקודה אחת", "נקודות")}`;
+function TopicCard({
+  title,
+  description,
+  topics,
+  empty,
+}: {
+  title: string;
+  description: string;
+  topics: TopicInsight[];
+  empty: string;
+}) {
+  const more = topics.length - TOPICS_SHOWN;
+  return (
+    <Card>
+      <CardHeader>
+        <div>
+          <CardTitle>{title}</CardTitle>
+          <CardDescription>{description}</CardDescription>
+        </div>
+      </CardHeader>
+      <CardContent className="pt-3 sm:pt-4">
+        {topics.length === 0 && (
+          <p className="py-2 leading-relaxed text-muted-foreground">{empty}</p>
+        )}
+        <Bars
+          label="ציון ממוצע בנושא"
+          items={topics.slice(0, TOPICS_SHOWN).map((topic) => ({
+            id: `${topic.chapterId} ${topic.topic}`,
+            title: topic.topic,
+            detail: `${countLabel(topic.answers, "תשובה אחת", "תשובות")}, ${topic.chapterTitle}`,
+            value: topic.score,
+            href: topic.lessonId
+              ? routes.lesson(topic.chapterId, topic.lessonId)
+              : routes.chapter(topic.chapterId),
+          }))}
+        />
+        {more > 0 && (
+          <p className="mt-3 text-sm text-muted-foreground">
+            ועוד {countLabel(more, "נושא אחד", "נושאים")}
+          </p>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function Mistakes({ questions, repaired, repeated, repeatedCount }: Statistics["mistakes"]) {
+  return (
+    <Card>
+      <CardHeader>
+        <div>
+          <CardTitle>טעויות</CardTitle>
+          <CardDescription>שאלות תרגול שנענו לא נכון</CardDescription>
+        </div>
+      </CardHeader>
+      <CardContent className="pt-3 sm:pt-4">
+        {questions === 0 ? (
+          <p className="py-2 leading-relaxed text-muted-foreground">
+            עוד אין טעויות. שאלות שייענו לא נכון יישמרו כאן לחזרה.
+          </p>
+        ) : (
+          <>
+            <Bars
+              label="טעויות"
+              items={[
+                {
+                  id: "repaired",
+                  title: "טעויות שתוקנו",
+                  detail: "בפעם האחרונה התשובה הייתה נכונה",
+                  value: (repaired / questions) * 100,
+                  text: `${repaired} מתוך ${questions}`,
+                },
+              ]}
+            />
+            {repeatedCount > 0 && (
+              <div className="mt-4 border-t pt-4">
+                <h4 className="font-semibold">
+                  {countLabel(repeatedCount, "טעות אחת שחוזרת", "טעויות שחוזרות")}
+                </h4>
+                <ul className="mt-2 divide-y">
+                  {repeated.map((item) => (
+                    <li key={item.id} className="py-3">
+                      <span className="line-clamp-2 leading-snug wrap-anywhere">{item.prompt}</span>
+                      <span className="mt-1 block text-sm text-muted-foreground">
+                        {item.topic}, {item.wrongAnswers} תשובות לא נכונות
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function Cards({ reviewed, due, longTerm, ratings: counts, retention }: Statistics["cards"]) {
+  const total = counts.known + counts.almost + counts.unknown;
+  return (
+    <Card>
+      <CardHeader>
+        <div>
+          <CardTitle>זכירה של כרטיסיות</CardTitle>
+          <CardDescription>כרטיסיות שכבר ראית לפני כן, ב־30 הימים האחרונים</CardDescription>
+        </div>
+      </CardHeader>
+      <CardContent className="pt-3 sm:pt-4">
+        {reviewed === 0 ? (
+          <p className="py-2 leading-relaxed text-muted-foreground">
+            אחרי חזרות על כרטיסיות יופיע כאן כמה מהן נשארו בזיכרון.
+          </p>
+        ) : (
+          <>
+            {retention === null ? (
+              <p className="py-2 leading-relaxed text-muted-foreground">
+                עוד אין מספיק חזרות כדי לחשב כמה נשאר בזיכרון.
+              </p>
+            ) : (
+              <>
+                <p className="text-4xl font-bold tracking-tight">{formatPercent(retention)}</p>
+                <p className="mt-1 mb-3 text-sm text-muted-foreground">מהחזרות היו ״ידעתי״</p>
+                <Bars
+                  label="חזרות"
+                  items={ratings.map(({ rating, title }) => ({
+                    id: rating,
+                    title,
+                    value: (counts[rating] / total) * 100,
+                    text: String(counts[rating]),
+                  }))}
+                />
+              </>
+            )}
+            <p className="mt-4 border-t pt-4 text-sm leading-relaxed text-muted-foreground">
+              {`כרטיסיות שנלמדו: ${reviewed}. חוזרות רק אחרי שבועיים או יותר: ${longTerm}. מחכות לחזרה עכשיו: ${due}.`}
+            </p>
+          </>
+        )}
+      </CardContent>
+    </Card>
+  );
 }

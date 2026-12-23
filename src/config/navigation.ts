@@ -39,6 +39,7 @@ export const routes = {
   tutor: "/tutor",
   tutorConversation: (id: string) => `/tutor?c=${id}`,
   oralExam: "/oral-exam",
+  oralExamination: (id: string) => `/oral-exam/${id}`,
   simulator: "/simulator",
   /** The start, the waiting and the report of an exam. */
   exam: (id: string) => `/simulator/${id}`,
@@ -54,6 +55,10 @@ export const routes = {
   knowledge: "/materials/knowledge",
   knowledgeChapter: (id: string | null) => `/materials/knowledge/${id ?? "other"}`,
   statistics: "/statistics",
+  history: (kind?: string, before?: string) => {
+    const query = new URLSearchParams({ ...(kind && { kind }), ...(before && { before }) });
+    return `/statistics/history${query.size > 0 ? `?${query}` : ""}`;
+  },
   settings: "/settings",
   login: "/login",
   register: "/register",

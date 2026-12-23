@@ -6,8 +6,11 @@
 import { matchesStoredToken, readSecret, sha256 } from "../_shared/vault.ts";
 
 const GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta";
-/** Writing answers, and turning study material into vectors for the semantic search. */
-const ALLOWED = ["/interactions", "/models/gemini-embedding-2:batchEmbedContents"];
+/**
+ * Writing answers, turning study material into vectors for the semantic search, and one-time
+ * tokens with which a browser holds one spoken examination.
+ */
+const ALLOWED = ["/interactions", "/models/gemini-embedding-2:batchEmbedContents", "/auth_tokens"];
 
 let apiKey: string | null = null;
 

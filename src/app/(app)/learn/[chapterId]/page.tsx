@@ -80,7 +80,7 @@ export default async function ChapterPage({ params }: PageProps<"/learn/[chapter
             {completed} מתוך {total} שיעורים
             {chapter.mastery !== null && (
               <span className="block">
-                ציון תרגול ממוצע:{" "}
+                ציון ממוצע:{" "}
                 <strong className="font-semibold text-foreground">{chapter.mastery}</strong>
               </span>
             )}
