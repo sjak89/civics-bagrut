@@ -56,6 +56,7 @@ test("a whole spoken examination, from the welcome to the report", async ({ page
   // The second answer is only partly right, so the examiner asks for more about it.
   await expect(log(page)).toContainText("תוכלו להרחיב?", { timeout: 20_000 });
   await expect(page.getByRole("timer")).not.toHaveText("07:00");
+  await expect(log(page)).not.toContainText(/no speech|No further/);
 
   // The examiner ends the examination by itself, after six questions.
   await expect(page.getByRole("heading", { name: "דוח הבחינה" })).toBeVisible({ timeout: 90_000 });
