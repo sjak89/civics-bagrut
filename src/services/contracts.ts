@@ -2,6 +2,10 @@ import type {
   AppNotification,
   Chapter,
   ChatMessage,
+  DocumentDetails,
+  DocumentPage,
+  KnowledgeChapter,
+  KnowledgeConcept,
   LearningSummary,
   MockExam,
   NextLesson,
@@ -48,7 +52,14 @@ export interface ExamService {
 }
 
 export interface MaterialsService {
+  /** Newest first. Files that are still being sent are left out. */
   getDocuments(): Promise<StudyDocument[]>;
+  getDocument(id: string): Promise<DocumentDetails | null>;
+  /** The text that was read from each page. */
+  getPages(documentId: string): Promise<DocumentPage[]>;
+  /** The curriculum chapters that the student's documents cover. */
+  getKnowledgeChapters(): Promise<KnowledgeChapter[]>;
+  getKnowledge(chapterId: string | null): Promise<KnowledgeConcept[]>;
 }
 
 export interface TutorService {
@@ -70,7 +81,7 @@ export interface Services {
  * matching flags in `src/config/capabilities.ts` are off.
  */
 
-/** OpenAI: streams a tutor answer. Must run on the server, never with a key in the browser. */
+/** AI: streams a tutor answer. Must run on the server, never with a key in the browser. */
 export interface TutorGateway {
   streamAnswer(history: ChatMessage[], signal: AbortSignal): AsyncIterable<string>;
 }
@@ -79,10 +90,4 @@ export interface TutorGateway {
 export interface SpeechGateway {
   transcribe(audio: Blob): Promise<string>;
   synthesize(text: string): Promise<Blob>;
-}
-
-/** Storage and analysis of uploaded study materials. */
-export interface DocumentProcessor {
-  upload(file: File): Promise<StudyDocument>;
-  getStatus(documentId: string): Promise<StudyDocument["status"]>;
 }

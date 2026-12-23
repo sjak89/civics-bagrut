@@ -115,19 +115,6 @@ test("simulator keeps answers between parts and submits", async ({ page }) => {
   await expect(page.getByText("1 מתוך 9")).toBeVisible();
 });
 
-test("materials accepts valid files and explains rejected ones", async ({ page }) => {
-  await page.goto("/materials");
-  await page.waitForLoadState("networkidle");
-  await page.locator("input[type=file]").setInputFiles([
-    { name: "סיכום.pdf", mimeType: "application/pdf", buffer: Buffer.from("x") },
-    { name: "app.exe", mimeType: "application/octet-stream", buffer: Buffer.from("x") },
-  ]);
-  await expect(page.getByText("נבחר, לא הועלה")).toBeVisible();
-  await expect(page.getByRole("main").getByRole("alert")).toContainText("סוג הקובץ לא נתמך");
-  await page.getByRole("button", { name: "הסרת סיכום.pdf" }).click();
-  await expect(page.getByText("נבחר, לא הועלה")).toBeHidden();
-});
-
 test("settings persist and feed the header and countdown", async ({ page }) => {
   await page.setViewportSize(desktop);
   await page.goto("/settings");

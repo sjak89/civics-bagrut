@@ -3,12 +3,20 @@ import { defineConfig } from "@playwright/test";
 const port = 3100;
 /** The same app, set up for a Supabase project that cannot send emails. */
 const noEmailPort = 3101;
+const geminiPort = 3102;
+
+// The browser tests check the app around the AI, so they never call Gemini.
+const aiEnv = {
+  JOBS_SECRET: "e2e-jobs-secret",
+  GEMINI_API_KEY: "stand-in",
+  GEMINI_BASE_URL: `http://127.0.0.1:${geminiPort}`,
+};
 
 const server = (port: number, env: Record<string, string> = {}) => ({
   command: `npx next start -p ${port}`,
   port,
   reuseExistingServer: true,
-  env: { SITE_URL: `http://localhost:${port}`, EMAILS_ENABLED: "true", ...env },
+  env: { SITE_URL: `http://localhost:${port}`, EMAILS_ENABLED: "true", ...aiEnv, ...env },
 });
 
 export default defineConfig({
@@ -30,12 +38,16 @@ export default defineConfig({
       dependencies: ["setup"],
       use: { storageState: "e2e/.auth/student.json" },
     },
-    { name: "features", testMatch: /(auth|flows|privacy|study-days)\.spec\.ts/ },
+    { name: "features", testMatch: /(auth|flows|materials|privacy|study-days)\.spec\.ts/ },
     {
       name: "no-email",
       testMatch: "no-email.spec.ts",
       use: { baseURL: `http://localhost:${noEmailPort}` },
     },
   ],
-  webServer: [server(port), server(noEmailPort, { EMAILS_ENABLED: "false" })],
+  webServer: [
+    { command: `node e2e/gemini-stand-in.mjs ${geminiPort}`, port: geminiPort },
+    server(port),
+    server(noEmailPort, { EMAILS_ENABLED: "false" }),
+  ],
 });

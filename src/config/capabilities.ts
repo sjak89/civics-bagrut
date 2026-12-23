@@ -7,10 +7,10 @@
 export const capabilities = {
   /** Accounts and saved progress (Supabase). */
   database: true,
-  /** Tutor answers and open-question grading (OpenAI). */
+  /** Tutor answers and open-question grading (Gemini). */
   ai: false,
   /** Uploading and analysing study materials. */
-  documentProcessing: false,
+  documentProcessing: true,
   /** Microphone capture, transcription and spoken questions. */
   voice: false,
 } as const;

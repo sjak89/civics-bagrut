@@ -1,82 +1,73 @@
 "use client";
 
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 
-import { Notice } from "@/components/shared/notice";
+import { EmptyState } from "@/components/shared/empty-state";
 import { Section } from "@/components/shared/section";
+import { Card } from "@/components/ui/card";
 import { DocumentCard } from "@/features/materials/document-card";
-import { validateFile } from "@/features/materials/file-rules";
+import { UploadList } from "@/features/materials/upload-list";
 import { UploadZone } from "@/features/materials/upload-zone";
+import { useUploads } from "@/features/materials/use-uploads";
+import { callApi } from "@/lib/api/client";
 import type { StudyDocument } from "@/types/domain";
 
-export function MaterialsLibrary({ sampleDocuments }: { sampleDocuments: StudyDocument[] }) {
-  const [localDocuments, setLocalDocuments] = useState<StudyDocument[]>([]);
-  const [errors, setErrors] = useState<string[]>([]);
+const POLL_MS = 3000;
 
-  function addFiles(files: File[]) {
-    const problems: string[] = [];
-    const accepted: StudyDocument[] = [];
-    for (const file of files) {
-      const problem = validateFile(file);
-      if (problem) {
-        problems.push(problem);
-        continue;
-      }
-      // Phase 2: hand the file to DocumentProcessor.upload() here.
-      accepted.push({
-        id: crypto.randomUUID(),
-        fileName: file.name,
-        sizeBytes: file.size,
-        uploadedAt: new Date().toISOString(),
-        status: "local",
-        sample: false,
-      });
-    }
-    setErrors(problems);
-    setLocalDocuments((current) => [...accepted, ...current]);
-  }
+const isWorking = (document: StudyDocument) =>
+  document.status === "pending" || document.status === "processing";
+
+export function MaterialsLibrary({ documents: loaded }: { documents: StudyDocument[] }) {
+  const { uploads, add, retry, cancel } = useUploads();
+  const documents = useLiveDocuments(loaded);
 
   return (
     <div className="space-y-6">
-      <Notice variant="disconnected">
-        ההעלאה עוד לא פעילה. קובץ שנבחר יופיע ברשימה, אבל לא יישלח לשרת ויימחק ברענון העמוד.
-      </Notice>
-      <UploadZone onFiles={addFiles} />
-      {errors.length > 0 && (
-        <Notice variant="error" role="alert">
-          {errors.map((error) => (
-            <p key={error}>{error}</p>
-          ))}
-        </Notice>
-      )}
-      {localDocuments.length > 0 && (
-        <Section title="הקבצים שבחרת">
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
-            {localDocuments.map((document) => (
+      <UploadZone onFiles={add} />
+      {uploads.length > 0 && <UploadList uploads={uploads} onRetry={retry} onCancel={cancel} />}
+      <Section title="הקבצים שלי">
+        {documents.length > 0 ? (
+          <ul className="grid gap-4 sm:grid-cols-2 lg:gap-5">
+            {documents.map((document) => (
               <li key={document.id}>
-                <DocumentCard
-                  document={document}
-                  onRemove={() =>
-                    setLocalDocuments((current) =>
-                      current.filter((item) => item.id !== document.id),
-                    )
-                  }
-                />
+                <DocumentCard document={document} />
               </li>
             ))}
           </ul>
-        </Section>
-      )}
-      <Section title="מסמכים לדוגמה">
-        <Notice variant="sample">הקבצים האלה אינם קיימים. הם מראים איך ייראה כל מצב עיבוד.</Notice>
-        <ul className="grid gap-4 sm:grid-cols-2 lg:gap-5">
-          {sampleDocuments.map((document) => (
-            <li key={document.id}>
-              <DocumentCard document={document} />
-            </li>
-          ))}
-        </ul>
+        ) : (
+          <Card>
+            <EmptyState
+              title="עוד אין כאן קבצים"
+              text="סיכום, מצגת או צילום מחברת שיועלו ינותחו ויחוברו לפרקי הלימוד."
+            />
+          </Card>
+        )}
       </Section>
     </div>
   );
+}
+
+/** Follows the processing while the page is open and visible. */
+function useLiveDocuments(loaded: StudyDocument[]) {
+  const router = useRouter();
+  const [update, setUpdate] = useState({ loaded, documents: loaded });
+  // A fresh load from the server is newer than any earlier update.
+  const documents = update.loaded === loaded ? update.documents : loaded;
+  const working = documents.filter(isWorking).length;
+
+  useEffect(() => {
+    if (working === 0) return;
+    const timer = setInterval(async () => {
+      if (document.visibilityState !== "visible") return;
+      const result = await callApi<StudyDocument[]>("/api/materials/status");
+      if (!result.ok) return;
+      setUpdate({ loaded, documents: result.data });
+      // Refreshes the rest of the page, such as the link to the knowledge base.
+      if (result.data.filter(isWorking).length < working) router.refresh();
+    }, POLL_MS);
+    return () => clearInterval(timer);
+  }, [working, loaded, router]);
+
+  return documents;
 }

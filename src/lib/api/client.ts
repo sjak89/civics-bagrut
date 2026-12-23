@@ -4,7 +4,10 @@ export type ApiResult<T = unknown> =
 /** Calls one of this app's API routes. Never throws; failures come back in Hebrew. */
 export async function callApi<T = unknown>(
   path: string,
-  { method = "POST", body = {} }: { method?: "POST" | "PUT" | "PATCH"; body?: unknown } = {},
+  {
+    method = "POST",
+    body = {},
+  }: { method?: "POST" | "PUT" | "PATCH" | "DELETE"; body?: unknown } = {},
 ): Promise<ApiResult<T>> {
   try {
     const response = await fetch(path, {

@@ -34,6 +34,14 @@ export const routes = {
   oralExam: "/oral-exam",
   simulator: "/simulator",
   materials: "/materials",
+  document: (id: string) => `/materials/${id}`,
+  documentText: (id: string, page?: number) =>
+    `/materials/${id}/text${page ? `#page-${page}` : ""}`,
+  /** The original file. Browsers open a PDF at the given page. */
+  documentFile: (id: string, page?: number) =>
+    `/api/materials/${id}/file${page ? `#page=${page}` : ""}`,
+  knowledge: "/materials/knowledge",
+  knowledgeChapter: (id: string | null) => `/materials/knowledge/${id ?? "other"}`,
   statistics: "/statistics",
   settings: "/settings",
   login: "/login",

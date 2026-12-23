@@ -188,13 +188,95 @@ export interface OralExam {
   turns: OralExamTurn[];
 }
 
-export type DocumentStatus = "ready" | "processing" | "queued" | "failed" | "local";
+export type DocumentStatus = "pending" | "processing" | "completed" | "needs_review" | "failed";
+
+export type ProcessingStep = "extract" | "read" | "analyze" | "describe" | "merge";
+
+/** What a page number counts. Word and text files have no fixed pages. */
+export type PageLabel = "page" | "slide" | "part";
 
 export interface StudyDocument {
   id: string;
   fileName: string;
+  /** Written by the analysis; null before it finishes. */
+  title: string | null;
   sizeBytes: number;
   uploadedAt: string;
   status: DocumentStatus;
-  sample: boolean;
+  step: ProcessingStep;
+  progress: number;
+  /** What went wrong in the last attempt, in Hebrew. */
+  error: string | null;
+  canRetry: boolean;
+}
+
+export type FactKind = "definition" | "explanation" | "example" | "fact";
+
+/** One piece of information that was found in a document. */
+export interface DocumentFact {
+  id: string;
+  kind: FactKind;
+  concept: string;
+  chapterId: string | null;
+  statement: string;
+  /** The words of the document that the statement rests on. */
+  quote: string;
+  page: number;
+  important: boolean;
+}
+
+export interface DocumentDetails extends StudyDocument {
+  summary: string | null;
+  language: string | null;
+  pageCount: number | null;
+  pageLabel: PageLabel;
+  outline: { title: string; pageStart: number; pageEnd: number }[];
+  chapters: { id: string; title: string; factCount: number }[];
+  /** Facts whose quote was found in the document. */
+  facts: DocumentFact[];
+  review: {
+    /** Facts that could not be confirmed in the document. They stay out of the knowledge base. */
+    unconfirmed: DocumentFact[];
+    pages: { number: number; note: string }[];
+  };
+}
+
+export interface DocumentPage {
+  number: number;
+  label: PageLabel;
+  text: string;
+  method: "native" | "ocr" | "repaired";
+  issue: string | null;
+}
+
+/** Where a piece of knowledge comes from. */
+export interface KnowledgeSource {
+  factId: string;
+  documentId: string;
+  documentName: string;
+  isPdf: boolean;
+  page: number;
+  pageLabel: PageLabel;
+  statement: string;
+  quote: string;
+}
+
+export interface KnowledgeConcept {
+  id: string;
+  name: string;
+  /** Information from the student's documents, each with its sources. */
+  statements: { id: string; kind: FactKind; text: string; sources: KnowledgeSource[] }[];
+  conflicts: { id: string; description: string; sources: KnowledgeSource[] }[];
+  /** Explanations the AI added, which are not in the documents. */
+  additions: string[];
+  /** What the documents do not say, or say unclearly. */
+  missing: string[];
+}
+
+export interface KnowledgeChapter {
+  /** Null for concepts that fit no curriculum chapter. */
+  id: string | null;
+  title: string;
+  conceptCount: number;
+  conflictCount: number;
 }
