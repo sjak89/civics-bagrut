@@ -7,6 +7,7 @@ import type {
   KnowledgeChapter,
   KnowledgeConcept,
   LearningSummary,
+  LessonDetails,
   MockExam,
   NextLesson,
   OralExam,
@@ -14,6 +15,7 @@ import type {
   PracticeItem,
   PracticeMode,
   Profile,
+  SavedLesson,
   Statistics,
   StudyDocument,
   WeakTopic,
@@ -33,6 +35,13 @@ export interface LearningService {
   getWeakTopics(): Promise<WeakTopic[]>;
   getStatistics(): Promise<Statistics>;
   getNotifications(): Promise<AppNotification[]>;
+}
+
+export interface LessonsService {
+  /** Null when there is no such lesson in that chapter. */
+  getLesson(chapterId: string, lessonId: string): Promise<LessonDetails | null>;
+  /** Every lesson with a bookmark or a highlight, in the order of the course. */
+  getSaved(): Promise<SavedLesson[]>;
 }
 
 export interface PracticeService {
@@ -69,6 +78,7 @@ export interface TutorService {
 
 export interface Services {
   learning: LearningService;
+  lessons: LessonsService;
   practice: PracticeService;
   profile: ProfileService;
   exams: ExamService;

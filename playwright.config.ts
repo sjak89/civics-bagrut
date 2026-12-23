@@ -38,7 +38,7 @@ export default defineConfig({
       dependencies: ["setup"],
       use: { storageState: "e2e/.auth/student.json" },
     },
-    { name: "features", testMatch: /(auth|flows|materials|privacy|study-days)\.spec\.ts/ },
+    { name: "features", testMatch: /(auth|flows|lessons|materials|privacy|study-days)\.spec\.ts/ },
     {
       name: "no-email",
       testMatch: "no-email.spec.ts",
@@ -46,7 +46,11 @@ export default defineConfig({
     },
   ],
   webServer: [
-    { command: `node e2e/gemini-stand-in.mjs ${geminiPort}`, port: geminiPort },
+    {
+      command: `node e2e/gemini-stand-in.mjs ${geminiPort}`,
+      port: geminiPort,
+      reuseExistingServer: true,
+    },
     server(port),
     server(noEmailPort, { EMAILS_ENABLED: "false" }),
   ],

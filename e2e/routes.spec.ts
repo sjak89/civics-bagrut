@@ -4,6 +4,8 @@ const routes = [
   "/",
   "/learn",
   "/learn/human-rights",
+  "/learn/human-rights/human-rights-1",
+  "/learn/saved",
   "/practice",
   "/practice/multiple-choice",
   "/practice/open",
@@ -109,7 +111,7 @@ test("every internal link resolves", async ({ page, request }) => {
 });
 
 test("unknown addresses show the Hebrew 404", async ({ page }) => {
-  for (const path of ["/nope", "/learn/nope", "/practice/nope"]) {
+  for (const path of ["/nope", "/learn/nope", "/learn/human-rights/nope", "/practice/nope"]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { name: "העמוד לא נמצא" })).toBeVisible();
   }

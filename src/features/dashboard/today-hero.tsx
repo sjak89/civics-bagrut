@@ -50,8 +50,8 @@ export function TodayHero({ next, plan }: { next: NextLesson; plan: PlanStep[] }
             </span>
           </p>
           <Button asChild variant="inverse" size="lg" className="mt-7 w-full sm:w-auto lg:mt-auto">
-            <Link href={routes.chapter(next.chapterId)}>
-              מעבר לפרק
+            <Link href={routes.lesson(next.chapterId, next.lesson.id)}>
+              {next.lesson.position > 0 ? "המשך השיעור" : "מעבר לשיעור"}
               <ArrowLeft aria-hidden />
             </Link>
           </Button>

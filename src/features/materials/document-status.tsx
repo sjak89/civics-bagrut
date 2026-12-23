@@ -42,6 +42,7 @@ export const stepLabels: Record<ProcessingStep, string> = {
   analyze: "מאתרים מושגים, הגדרות ודוגמאות",
   describe: "כותבים כותרת וסיכום",
   merge: "מחברים לבסיס הידע שלך",
+  plan: "מסדרים את הנושאים לשיעורים",
 };
 
 /** "עמוד 4", "שקף 2", "חלק 1" */

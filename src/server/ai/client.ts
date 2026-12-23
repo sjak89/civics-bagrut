@@ -29,7 +29,12 @@ const TASKS = {
   },
   /** Writing long texts. */
   lesson: {
-    models: ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite"],
+    models: [
+      "gemini-3.8-flash",
+      "gemini-3.6-flash",
+      "gemini-3.5-flash-lite",
+      "gemini-3.1-flash-lite",
+    ],
     thinking: "medium",
   },
   /** Short answers to a student who is waiting. */
@@ -46,6 +51,8 @@ const DEFAULT_URL = "https://generativelanguage.googleapis.com/v1beta";
 const REQUEST_TIMEOUT_MS = 140_000;
 /** An overloaded model may not answer at all, so it gets less time while there is another. */
 const FIRST_MODELS_TIMEOUT_MS = 75_000;
+/** The same for a student who is waiting. Their answers normally take 3 to 8 seconds. */
+const FIRST_TUTOR_TIMEOUT_MS = 15_000;
 /** How long one call may wait for the per-minute limit before it gives up for now. */
 const MAX_WAIT_MS = 90_000;
 const MAX_TRIES = 4;
@@ -107,7 +114,9 @@ export const askAi: AskAi = async (request) => {
   open.sort((a, b) => Number(isBusy(a)) - Number(isBusy(b)));
   let busy: BusyError | null = null;
   for (const model of open) {
-    const timeoutMs = model === open.at(-1) ? REQUEST_TIMEOUT_MS : FIRST_MODELS_TIMEOUT_MS;
+    const firstTimeoutMs =
+      request.task === "tutor" ? FIRST_TUTOR_TIMEOUT_MS : FIRST_MODELS_TIMEOUT_MS;
+    const timeoutMs = model === open.at(-1) ? REQUEST_TIMEOUT_MS : firstTimeoutMs;
     try {
       return await askModel(model, request, giveUpAt, timeoutMs);
     } catch (error) {

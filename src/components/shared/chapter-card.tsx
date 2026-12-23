@@ -10,6 +10,7 @@ import type { Chapter } from "@/types/domain";
 
 export function ChapterCard({ chapter }: { chapter: Chapter }) {
   const { completed, total, percent, status } = chapterProgress(chapter);
+  const taught = chapter.lessons.filter((lesson) => lesson.conceptCount > 0).length;
   return (
     <Link
       href={routes.chapter(chapter.id)}
@@ -25,6 +26,15 @@ export function ChapterCard({ chapter }: { chapter: Chapter }) {
         {chapter.description}
       </p>
       <div className="mt-auto">
+        <p className="mb-3 text-sm">
+          {taught > 0 ? (
+            <span className="font-medium text-success">
+              חומר שלך ב{taught === 1 ? "שיעור אחד" : `־${taught} שיעורים`}
+            </span>
+          ) : (
+            <span className="text-muted-foreground">אין עדיין חומר שלך</span>
+          )}
+        </p>
         <div className="mb-2 flex items-baseline justify-between text-sm">
           <span className="text-muted-foreground">
             {completed === 0

@@ -11,13 +11,13 @@ import type {
   DocumentStatus,
   FactKind,
   KnowledgeChapter,
-  KnowledgeSource,
   PageLabel,
   ProcessingStep,
   StudyDocument,
 } from "@/types/domain";
 
 import type { MaterialsService } from "../contracts";
+import { pageLabels, SOURCE_COLUMNS, toSource } from "./sources";
 
 const DOCUMENT_COLUMNS =
   "id, file_name, title, size_bytes, uploaded_at, status, jobs:document_processing_jobs(step, progress, last_error, can_retry, created_at)";
@@ -205,8 +205,7 @@ export const materialsService: MaterialsService = {
 
   async getKnowledge(chapterId) {
     const { supabase } = await requireSession();
-    const source =
-      "facts:document_facts(id, page, statement, quote, document:uploaded_documents(id, file_name, title, mime_type))" as const;
+    const source = `facts:document_facts(${SOURCE_COLUMNS})` as const;
     const [rows, labels] = await Promise.all([
       fetchAll((from, to) => {
         const query = supabase.from("knowledge_concepts").select(
@@ -224,19 +223,10 @@ export const materialsService: MaterialsService = {
       }),
       supabase.from("document_pages").select("document_id, label").eq("number", 1).then(unwrap),
     ]);
-    const labelOf = new Map(labels.map((page) => [page.document_id, page.label as PageLabel]));
+    const labelOf = pageLabels(labels);
 
     type Fact = (typeof rows)[number]["conflicts"][number]["facts"][number];
-    const toSource = (fact: Fact): KnowledgeSource => ({
-      factId: fact.id,
-      documentId: fact.document.id,
-      documentName: fact.document.title ?? fact.document.file_name,
-      isPdf: fact.document.mime_type === "application/pdf",
-      page: fact.page,
-      pageLabel: labelOf.get(fact.document.id) ?? "page",
-      statement: fact.statement,
-      quote: fact.quote,
-    });
+    const sourceOf = (fact: Fact) => toSource(fact, labelOf);
     return rows.map((row) => ({
       id: row.id,
       name: row.name,
@@ -246,12 +236,12 @@ export const materialsService: MaterialsService = {
           id: statement.id,
           kind: (statement.kind ?? "fact") as FactKind,
           text: statement.text,
-          sources: statement.facts.map(toSource),
+          sources: statement.facts.map(sourceOf),
         })),
       conflicts: row.conflicts.map((conflict) => ({
         id: conflict.id,
         description: conflict.description,
-        sources: conflict.facts.map(toSource),
+        sources: conflict.facts.map(sourceOf),
       })),
       additions: row.statements.filter((s) => s.origin === "ai").map((s) => s.text),
       missing: row.statements.filter((s) => s.origin === "missing").map((s) => s.text),

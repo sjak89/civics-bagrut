@@ -6,6 +6,7 @@ import { unwrap } from "@/lib/supabase/result";
 import { askAi, isAiConfigured } from "@/server/ai/client";
 import { IngestionError } from "@/server/ingestion/types";
 
+import { LESSON_RUN_MS, refreshLessons, runLessonJobs } from "./lesson-runner";
 import { mergeWaitingConcepts, processDocument, type Job } from "./process-document";
 
 const LEASE_SECONDS = 120;
@@ -27,6 +28,7 @@ let running = 0;
 export async function runDocumentJobs() {
   if (running >= MAX_PARALLEL) return;
   running++;
+  let after = async () => {};
   try {
     const db = createAdminClient();
     const stopAt = Date.now() + RUN_MS;
@@ -41,12 +43,16 @@ export async function runDocumentJobs() {
       if (wait === null || Date.now() + wait > stopAt) break;
       await new Promise((resolve) => setTimeout(resolve, wait));
     }
-    if (!hasTime()) await continueInNewRequest(db);
+    // Lessons whose material changed are written again, once the documents are done.
+    const lessonsUntil = stopAt - RUN_MS + LESSON_RUN_MS;
+    if (Date.now() < lessonsUntil) after = () => runLessonJobs(lessonsUntil);
+    else after = () => continueInNewRequest(db);
   } catch (error) {
     console.error("Document processing stopped", error);
   } finally {
     running--;
   }
+  await after().catch((error) => console.error("Continuing the work failed", error));
 }
 
 async function runJob(db: AdminClient, job: Job, hasTime: () => boolean) {
@@ -98,6 +104,7 @@ async function completeJob(db: AdminClient, job: Job) {
   const finished_at = new Date().toISOString();
   if (await releaseJob(db, job, { status, progress: 100, last_error: null, finished_at })) {
     unwrap(await db.from("uploaded_documents").update({ status }).eq("id", job.document_id));
+    await refreshLessons(db, job.user_id);
   }
 }
 
@@ -185,15 +192,23 @@ async function timeUntilRetry(db: AdminClient) {
 async function continueInNewRequest(db: AdminClient) {
   const secret = process.env.JOBS_SECRET;
   if (!secret) return;
-  const open = unwrap(
-    await db
+  const [documents, lessons] = await Promise.all([
+    db
       .from("document_processing_jobs")
       .select("id")
       .in("status", ["pending", "processing"])
       .lte("next_attempt_at", new Date(Date.now() + 60_000).toISOString())
-      .limit(1),
-  );
-  if (open.length === 0) return;
+      .limit(1)
+      .then(unwrap),
+    db
+      .from("lesson_contents")
+      .select("lesson_id")
+      .eq("status", "waiting")
+      .lte("next_attempt_at", new Date().toISOString())
+      .limit(1)
+      .then(unwrap),
+  ]);
+  if (documents.length + lessons.length === 0) return;
   await fetch(`${env.siteUrl}/api/jobs/run`, {
     method: "POST",
     headers: { Authorization: `Bearer ${secret}` },
@@ -206,13 +221,16 @@ export async function refreshKnowledge(userId: string) {
   if (!isAiConfigured()) return;
   try {
     const stopAt = Date.now() + RUN_MS;
+    const db = createAdminClient();
     await mergeWaitingConcepts({
-      db: createAdminClient(),
+      db,
       ask: askAi,
       userId,
       signal: AbortSignal.timeout(RUN_MS + 60_000),
       hasTime: () => Date.now() < stopAt,
     });
+    await refreshLessons(db, userId);
+    if (Date.now() < stopAt - RUN_MS + LESSON_RUN_MS) await runLessonJobs();
   } catch (error) {
     // The concepts stay marked, and the next document that is processed merges them.
     console.error("Refreshing the knowledge base stopped", error);
