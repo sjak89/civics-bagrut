@@ -183,15 +183,6 @@ export interface MockExam {
   parts: ExamPart[];
 }
 
-export type ChatRole = "student" | "tutor" | "system";
-
-export interface ChatMessage {
-  id: string;
-  role: ChatRole;
-  text: string;
-  sample?: boolean;
-}
-
 export interface OralExamTurn {
   id: string;
   question: string;
@@ -406,3 +397,57 @@ export interface SavedLesson {
   title: string;
   marks: LessonMark[];
 }
+
+/* ---------- The tutor ---------- */
+
+/** What the buttons above the message field ask for. */
+export type TutorAction = "simpler" | "example" | "rephrase" | "exam" | "quiz" | "compare";
+
+/**
+ * - source: what the student's documents say, with source numbers in the text
+ * - extra: an explanation or an example the tutor added, which is not in the documents
+ * - missing: what the documents do not say about the question
+ * - talk: a remark to the student without facts
+ * - hint: help towards an answer that is not given away
+ * - question: something for the student to answer
+ */
+export type TutorPartKind = "source" | "extra" | "missing" | "talk" | "hint" | "question";
+
+export interface TutorPart {
+  kind: TutorPartKind;
+  /** Lines, "- " lists, tables, **bold** and source numbers such as [1]. */
+  text: string;
+}
+
+/** What a source number in an answer points at. `places` is empty when the file was deleted. */
+export interface TutorSource {
+  number: number;
+  places: KnowledgeSource[];
+}
+
+export interface TutorMessage {
+  id: string;
+  role: "student" | "tutor";
+  text: string;
+  /** Empty for the student's messages. */
+  parts: TutorPart[];
+  sources: TutorSource[];
+  stopped: boolean;
+}
+
+export interface TutorConversation {
+  id: string;
+  title: string;
+  updatedAt: string;
+}
+
+/** One line of a streamed answer. */
+export type TutorEvent =
+  | { type: "start"; conversation: TutorConversation }
+  | { type: "found"; count: number }
+  | { type: "part"; kind: TutorPartKind }
+  | { type: "text"; text: string }
+  | { type: "source"; source: TutorSource }
+  /** The saved answer. It replaces what was streamed. */
+  | { type: "done"; message: TutorMessage; conversation: TutorConversation }
+  | { type: "error"; code: string; message: string };

@@ -98,6 +98,9 @@ export function isAiConfigured() {
   return connection() !== null;
 }
 
+const notConfigured = () =>
+  new IngestionError("ניתוח ה־AI עדיין לא הופעל: חסר מפתח Gemini בשרת.", "manual");
+
 /** Models that are resting, until this time. Shared by all requests of this server. */
 const minuteLimit = new Map<string, number>();
 const dayLimit = new Map<string, number>();
@@ -105,7 +108,7 @@ const busyUntil = new Map<string, number>();
 
 export const askAi: AskAi = async (request) => {
   if (!isAiConfigured()) {
-    throw new IngestionError("ניתוח ה־AI עדיין לא הופעל: חסר מפתח Gemini בשרת.", "manual");
+    throw notConfigured();
   }
   const giveUpAt = Date.now() + MAX_WAIT_MS;
   const { models } = TASKS[request.task];
@@ -238,7 +241,7 @@ async function send<T>(model: string, request: AiRequest<T>, timeoutMs: number):
     headers: { "Content-Type": "application/json", ...headers },
     body: JSON.stringify({
       model,
-      system_instruction: `${request.instructions}\n\nIn Hebrew abbreviations write ״ and never ", as in ע״י.`,
+      system_instruction: withQuoteRule(request.instructions),
       input: [
         { type: "text", text: withHebrewQuotes(request.text) },
         ...(request.images ?? []).map((image) => {
@@ -275,6 +278,9 @@ async function send<T>(model: string, request: AiRequest<T>, timeoutMs: number):
   return request.schema.parse(JSON.parse(output));
 }
 
+const withQuoteRule = (instructions: string) =>
+  `${instructions}\n\nIn Hebrew abbreviations write ״ and never ", as in ע״י.`;
+
 /**
  * Inside a Hebrew word, " ends the JSON text that the model is writing: it copied
  * "חוקים הנקבעים ע" from ע"י. The Hebrew mark ״ has no such meaning.
@@ -288,6 +294,199 @@ function parseOrNull(text: string): unknown {
     return JSON.parse(text);
   } catch {
     return null;
+  }
+}
+
+/* ---------- Streaming ---------- */
+
+/** How long a student waits for the first words before the next model takes over. */
+const FIRST_WORDS_TIMEOUT_MS = 15_000;
+/** The same for the last model, and the longest pause in the middle of an answer. */
+const SILENCE_TIMEOUT_MS = 40_000;
+
+const streamEventShape = z.object({
+  event_type: z.string(),
+  delta: z.object({ type: z.string(), text: z.string().optional() }).optional(),
+  interaction: z.object({ status: z.string().optional() }).optional(),
+  error: z.unknown().optional(),
+});
+
+/**
+ * Sends one request and yields the text of the answer while it is being written. The next
+ * model takes over only before the first words: after them the student is already reading.
+ */
+export async function* streamAi({
+  task,
+  instructions,
+  text,
+  signal,
+}: Pick<AiRequest<never>, "task" | "instructions" | "text" | "signal">): AsyncGenerator<string> {
+  if (!isAiConfigured()) throw notConfigured();
+  const { models, thinking } = TASKS[task];
+  const now = Date.now();
+  const open = models
+    .filter((model) => (dayLimit.get(model) ?? 0) <= now && (minuteLimit.get(model) ?? 0) <= now)
+    .sort((a, b) => Number(isBusy(a)) - Number(isBusy(b)));
+  let failure: Error | null = null;
+  for (const model of open) {
+    let started = false;
+    try {
+      const body = {
+        model,
+        system_instruction: withQuoteRule(instructions),
+        input: [{ type: "text", text: withHebrewQuotes(text) }],
+        generation_config: { thinking_level: thinking },
+        stream: true,
+        store: false,
+      };
+      const firstWait = model === open.at(-1) ? SILENCE_TIMEOUT_MS : FIRST_WORDS_TIMEOUT_MS;
+      for await (const words of readStream(body, firstWait, signal)) {
+        started = true;
+        yield words;
+      }
+      return;
+    } catch (error) {
+      signal?.throwIfAborted();
+      failure = toFailure(error);
+      if (failure instanceof DailyLimitError) dayLimit.set(model, nextQuotaReset());
+      else if (failure instanceof BusyError) busyUntil.set(model, Date.now() + BUSY_REST_MS);
+      else if (failure instanceof IngestionError && failure.reason === "quota") {
+        minuteLimit.set(model, Date.now() + (failure.retryAfterMs ?? 20_000));
+      } else if (failure instanceof IngestionError && failure.retry !== "auto") throw failure;
+      if (started) break;
+    }
+  }
+  if (failure instanceof IngestionError) throw failure;
+  throw new IngestionError("המכסה החינמית של ה־AI מלאה כרגע.", "auto", { reason: "quota" });
+}
+
+function toFailure(error: unknown): Error {
+  if (error instanceof DailyLimitError || error instanceof IngestionError) return error;
+  if (error instanceof Error && error.name === "TimeoutError") return new BusyError(error);
+  return new IngestionError("התשובה נקטעה. אפשר לנסות שוב.", "auto", { cause: error });
+}
+
+async function* readStream(body: unknown, firstWaitMs: number, signal?: AbortSignal) {
+  // One timer for the whole request, started again whenever something arrives.
+  const silence = new AbortController();
+  const tooSlow = () => silence.abort(new DOMException("No answer in time", "TimeoutError"));
+  let timer = setTimeout(tooSlow, firstWaitMs);
+  try {
+    const { url, headers } = connection()!;
+    const response = await fetch(`${url}/interactions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...headers },
+      body: JSON.stringify(body),
+      signal: signal ? AbortSignal.any([signal, silence.signal]) : silence.signal,
+    });
+    if (!response.ok || !response.body) {
+      throw failureIn(response.status, parseOrNull(await response.text())) ?? new BusyError(null);
+    }
+    let finished = false;
+    for await (const data of serverSentEvents(response.body)) {
+      const event = streamEventShape.safeParse(parseOrNull(data)).data;
+      if (!event) continue;
+      if (event.error) throw failureIn(500, event) ?? new BusyError(null);
+      if (event.event_type === "step.delta" && event.delta?.type === "text" && event.delta.text) {
+        clearTimeout(timer);
+        timer = setTimeout(tooSlow, SILENCE_TIMEOUT_MS);
+        yield event.delta.text;
+      }
+      if (event.event_type === "interaction.completed") {
+        finished = event.interaction?.status === "completed";
+        break;
+      }
+    }
+    if (!finished) throw new Error("The answer ended before it was complete.");
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** The `data` of every event in a text/event-stream. */
+export async function* serverSentEvents(stream: ReadableStream<Uint8Array>) {
+  let buffer = "";
+  const decoder = new TextDecoder();
+  // Leaving the loop early also closes the connection.
+  for await (const bytes of stream as unknown as AsyncIterable<Uint8Array>) {
+    buffer += decoder.decode(bytes, { stream: true });
+    const events = buffer.split(/\r?\n\r?\n/);
+    buffer = events.pop()!;
+    for (const event of events) {
+      const data = event
+        .split(/\r?\n/)
+        .filter((line) => line.startsWith("data:"))
+        .map((line) => line.slice(5).trimStart())
+        .join("\n");
+      if (data) yield data;
+    }
+  }
+}
+
+/* ---------- Embeddings ---------- */
+
+const EMBEDDING_MODEL = "gemini-embedding-2";
+/** The size of the vector columns in the database. */
+export const EMBEDDING_SIZE = 768;
+const EMBEDDING_TIMEOUT_MS = 20_000;
+
+/** The model has no task setting: the text itself says whether it is a question or material. */
+export const asQuestion = (text: string) => `task: question answering | query: ${text}`;
+export const asMaterial = (title: string, text: string) => `title: ${title} | text: ${text}`;
+
+const embeddingsShape = z.object({
+  embeddings: z.array(z.object({ values: z.array(z.number()).length(EMBEDDING_SIZE) })),
+});
+
+/** Turns texts into vectors whose closeness shows how close their meanings are. */
+export async function embedTexts(texts: string[], signal?: AbortSignal): Promise<number[][]> {
+  if (!isAiConfigured()) throw notConfigured();
+  const restsUntil = Math.max(
+    dayLimit.get(EMBEDDING_MODEL) ?? 0,
+    minuteLimit.get(EMBEDDING_MODEL) ?? 0,
+  );
+  if (restsUntil > Date.now()) {
+    throw new IngestionError("יש כרגע עומס בשירות ה־AI החינמי.", "auto", {
+      reason: "quota",
+      retryAfterMs: restsUntil - Date.now(),
+    });
+  }
+  const { url, headers } = connection()!;
+  const timeout = AbortSignal.timeout(EMBEDDING_TIMEOUT_MS);
+  try {
+    const response = await fetch(`${url}/models/${EMBEDDING_MODEL}:batchEmbedContents`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...headers },
+      body: JSON.stringify({
+        requests: texts.map((text) => ({
+          model: `models/${EMBEDDING_MODEL}`,
+          content: { parts: [{ text }] },
+          output_dimensionality: EMBEDDING_SIZE,
+        })),
+      }),
+      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+    });
+    const body = parseOrNull(await response.text());
+    const failed = failureIn(response.status, body);
+    if (failed) throw failed;
+    const { embeddings } = embeddingsShape.parse(body);
+    if (embeddings.length !== texts.length) throw new Error("Some texts got no embedding.");
+    return embeddings.map((embedding) => embedding.values);
+  } catch (error) {
+    signal?.throwIfAborted();
+    const failure = toFailure(error);
+    if (failure instanceof DailyLimitError) {
+      dayLimit.set(EMBEDDING_MODEL, nextQuotaReset());
+      throw new IngestionError("נגמרה המכסה היומית החינמית של ה־AI.", "auto", {
+        cause: failure,
+        reason: "quota",
+        retryAfterMs: nextQuotaReset() - Date.now(),
+      });
+    }
+    if (failure instanceof IngestionError && failure.reason === "quota") {
+      minuteLimit.set(EMBEDDING_MODEL, Date.now() + (failure.retryAfterMs ?? 20_000));
+    }
+    throw failure;
   }
 }
 

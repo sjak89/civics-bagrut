@@ -34,6 +34,7 @@ export const routes = {
   practice: "/practice",
   practiceMode: (mode: string) => `/practice/${mode}`,
   tutor: "/tutor",
+  tutorConversation: (id: string) => `/tutor?c=${id}`,
   oralExam: "/oral-exam",
   simulator: "/simulator",
   materials: "/materials",

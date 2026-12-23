@@ -143,12 +143,76 @@ const answers = {
   }),
 };
 
+/* ---------- The tutor ---------- */
+
+/** Texts with the same words get close vectors. Real embeddings compare meanings. */
+function vectorOf(text) {
+  const values = new Array(768).fill(0);
+  for (const word of text.replace(/^.*?(?:query|text): /s, "").match(/[\u05d0-\u05ea]{3,}/g) ??
+    []) {
+    let hash = 7;
+    for (const letter of word) hash = (hash * 31 + letter.codePointAt(0)) % 767;
+    values[hash + 1] += 1;
+  }
+  const length = Math.hypot(...values) || 1;
+  // Like the real model, texts with nothing in common still get a similarity of about 0.55.
+  return [1.1, ...values.slice(1).map((value) => value / length)];
+}
+
+/** A conversation with this word fails once, and a slow one is written word by word. */
+const FAIL_TUTOR_ONCE = "מורהנכשל";
+const SLOW = "לאטלאט";
+
+function tutorAnswer(text) {
+  const message = text.match(/<new_message>\n([\s\S]*?)\n<\/new_message>/)[1];
+  const first = text.match(/^\[1\] (.*)$/m)?.[1];
+  const title = text.includes("This is the first message") ? "@כותרת שיחה לדוגמה\n" : "";
+  if (text.includes("Ask the student exactly one question")) {
+    return `${title}@שאלה\nאיזה עיקרון מתואר כאן?\n@תוספת\nהתשובה הסודית.`;
+  }
+  if (text.includes("Your last question is still open"))
+    return "@שיחה\nניסיון טוב.\n@רמז\nכדאי לחשוב על החוק.";
+  if (message.includes(SLOW)) return `${title}@תוספת\n${"עוד משפט אחד לאט. ".repeat(60)}`;
+  if (!first) return `${title}@חסר\nזה לא מופיע בחומרים שלך.\n@תוספת\nהסבר כללי של המורה.`;
+  return `${title}@חומר\n${first} [1] הכנסת הוקמה בשנת 1949 [1].\n\n@תוספת\n**דוגמה** של שרת הבדיקות.`;
+}
+
+async function streamAnswer(response, text) {
+  response.writeHead(200, { "Content-Type": "text/event-stream" });
+  const send = (value) =>
+    response.write(`event: ${value.event_type}\ndata: ${JSON.stringify(value)}\n\n`);
+  const slow = text.includes(SLOW);
+  for (const word of tutorAnswer(text).split(/(?<=\s)/)) {
+    if (response.destroyed) return;
+    send({ index: 1, delta: { type: "text", text: word }, event_type: "step.delta" });
+    if (slow) await new Promise((resolve) => setTimeout(resolve, 60));
+  }
+  send({ interaction: { status: "completed" }, event_type: "interaction.completed" });
+  response.end("event: done\ndata: [DONE]\n\n");
+}
+
 createServer(async (request, response) => {
   if (request.method !== "POST") return response.end("ok");
   let raw = "";
   for await (const chunk of request) raw += chunk;
   const body = JSON.parse(raw);
+  if (request.url.endsWith(":batchEmbedContents")) {
+    response.writeHead(200, { "Content-Type": "application/json" });
+    const embeddings = body.requests.map(({ content }) => ({
+      values: vectorOf(content.parts[0].text),
+    }));
+    return response.end(JSON.stringify({ embeddings }));
+  }
   const text = body.input[0].text;
+  if (body.stream) {
+    const tutorMark = text.match(new RegExp(`${FAIL_TUTOR_ONCE}\\S*`))?.[0];
+    if (tutorMark && !failed.has(tutorMark)) {
+      failed.add(tutorMark);
+      response.writeHead(401, { "Content-Type": "application/json" });
+      return response.end(JSON.stringify({ error: { code: "authentication", message: "x" } }));
+    }
+    return streamAnswer(response, text);
+  }
   const kind = Object.keys(answers).find((key) => key in body.response_format.schema.properties);
   const send = (status, value) => {
     response.writeHead(status, { "Content-Type": "application/json" });

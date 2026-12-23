@@ -52,21 +52,77 @@ export function privateRoute<S extends z.ZodType, Params = unknown>(
     });
 }
 
+/**
+ * An endpoint for signed-in students that sends its answer in pieces, one JSON value on each
+ * line. What fails before the first piece is answered like in `privateRoute`. The handler gets
+ * a signal that aborts when the student stops the answer or closes the page.
+ */
+export function privateStream<S extends z.ZodType, Event>(
+  schema: S,
+  handler: (
+    context: { input: z.output<S>; signal: AbortSignal } & Session,
+  ) => Promise<AsyncIterable<Event>>,
+) {
+  return async (request: NextRequest) => {
+    const gone = new AbortController();
+    request.signal.addEventListener("abort", () => gone.abort(), { once: true });
+    let events: AsyncIterable<Event>;
+    try {
+      assertSameOrigin(request);
+      const session = await getSession();
+      if (!session) throw new ApiError(401, "unauthorized", "החיבור הסתיים. צריך להתחבר מחדש.");
+      const input = await parseBody(request, schema);
+      events = await handler({ ...session, input, signal: gone.signal });
+    } catch (error) {
+      return failed(error);
+    }
+    const encoder = new TextEncoder();
+    const body = new ReadableStream<Uint8Array>({
+      async start(controller) {
+        try {
+          for await (const event of events) {
+            // After the student left there is nobody to send to, but the handler still finishes.
+            if (gone.signal.aborted) continue;
+            controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`));
+          }
+          if (!gone.signal.aborted) controller.close();
+        } catch (error) {
+          if (!gone.signal.aborted) controller.error(error);
+          else console.error("A stopped answer was not saved", error);
+        }
+      },
+      cancel: () => gone.abort(),
+    });
+    return new Response(body, {
+      headers: {
+        "Content-Type": "application/x-ndjson; charset=utf-8",
+        // Compression and proxies would hold the pieces back.
+        "Cache-Control": "no-store, no-transform",
+        "X-Accel-Buffering": "no",
+      },
+    });
+  };
+}
+
 async function respond(run: () => Promise<unknown>) {
   try {
     const data = (await run()) ?? null;
     return NextResponse.json({ data }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
-    const known =
-      error instanceof ApiError
-        ? error
-        : new ApiError(500, "internal", "משהו השתבש אצלנו. אפשר לנסות שוב.");
-    if (known !== error) console.error(error);
-    return NextResponse.json(
-      { error: { code: known.code, message: known.message } },
-      { status: known.status, headers: { "Cache-Control": "no-store" } },
-    );
+    return failed(error);
   }
+}
+
+function failed(error: unknown) {
+  const known =
+    error instanceof ApiError
+      ? error
+      : new ApiError(500, "internal", "משהו השתבש אצלנו. אפשר לנסות שוב.");
+  if (known !== error) console.error(error);
+  return NextResponse.json(
+    { error: { code: known.code, message: known.message } },
+    { status: known.status, headers: { "Cache-Control": "no-store" } },
+  );
 }
 
 /** Blocks requests that another website sends with the student's cookies. */

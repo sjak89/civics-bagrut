@@ -282,7 +282,7 @@ export async function writeLesson({
   return assembleLesson(source, statements, explanations, aids);
 }
 
-const FOREIGN_LETTER = /[^\P{L}\p{Script=Hebrew}\p{Script=Latin}]/u;
+export const FOREIGN_LETTER = /[^\P{L}\p{Script=Hebrew}\p{Script=Latin}]/u;
 
 /**
  * The lighter models sometimes write Arabic letters inside Hebrew words. Such an answer is
