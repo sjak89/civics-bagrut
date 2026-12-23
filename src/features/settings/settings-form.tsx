@@ -1,6 +1,5 @@
 "use client";
 
-import { Bot, Database, FileScan, Mic, type LucideIcon } from "lucide-react";
 import * as React from "react";
 
 import { Notice } from "@/components/shared/notice";
@@ -15,7 +14,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { capabilities, type Capability } from "@/config/capabilities";
+import { InstallSteps } from "@/features/install/install-steps";
+import { useInstallState } from "@/features/install/use-install-state";
 import { formatDuration } from "@/lib/format";
 import {
   retrySavingPreferences,
@@ -26,28 +26,6 @@ import {
 import type { Preferences } from "@/types/domain";
 
 const goals = [15, 30, 45, 60, 90];
-
-const services: { key: Capability; label: string; text: string; icon: LucideIcon }[] = [
-  {
-    key: "database",
-    label: "חשבון ושמירת התקדמות",
-    text: "כניסה ממכשירים שונים ושמירת תוצאות",
-    icon: Database,
-  },
-  {
-    key: "ai",
-    label: "המורה האישי ובדיקת תשובות",
-    text: "הסברים ומשוב על שאלות פתוחות",
-    icon: Bot,
-  },
-  {
-    key: "documentProcessing",
-    label: "עיבוד חומרי לימוד",
-    text: "העלאה וניתוח של סיכומים ומצגות",
-    icon: FileScan,
-  },
-  { key: "voice", label: "קול ומיקרופון", text: "הקלטה ותמלול בבחינה בעל פה", icon: Mic },
-];
 
 export function SettingsForm({ initial }: { initial: Preferences }) {
   const preferences = usePreferences(initial);
@@ -78,7 +56,7 @@ export function SettingsForm({ initial }: { initial: Preferences }) {
             onChange={(event) => updatePreferences({ examDate: event.target.value })}
           />
         </Row>
-        <Row label="יעד יומי" hint="נשמר, ועדיין לא משפיע על התוכנית היומית" htmlFor="daily-goal">
+        <Row label="יעד יומי" hint="משפיע על אורך התוכנית היומית" htmlFor="daily-goal">
           <Select
             value={String(preferences.dailyGoalMinutes)}
             onValueChange={(value) => updatePreferences({ dailyGoalMinutes: Number(value) })}
@@ -114,21 +92,19 @@ export function SettingsForm({ initial }: { initial: Preferences }) {
         />
       </Group>
 
-      <Group title="מצב השירותים" description="מה כבר פועל ומה יתווסף בשלבים הבאים.">
-        {services.map(({ key, label, text, icon: Icon }) => (
-          <div key={key} className="flex items-center gap-4 py-4">
-            <Icon className="size-5 shrink-0 text-muted-foreground" aria-hidden />
-            <div className="min-w-0 flex-1">
-              <p className="font-medium">{label}</p>
-              <p className="text-sm text-muted-foreground">{text}</p>
-            </div>
-            <Badge variant={capabilities[key] ? "success" : "neutral"}>
-              {capabilities[key] ? "פעיל" : "עוד לא מחובר"}
-            </Badge>
-          </div>
-        ))}
-      </Group>
+      <InstallGroup />
     </div>
+  );
+}
+
+function InstallGroup() {
+  if (useInstallState() === "installed") return null;
+  return (
+    <Group title="התקנה באייפון" description="האפליקציה תיפתח מסמל במסך הבית, במסך מלא.">
+      <div className="py-4">
+        <InstallSteps />
+      </div>
+    </Group>
   );
 }
 

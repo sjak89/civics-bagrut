@@ -77,7 +77,7 @@ export function TodayPlan({ plan }: { plan: StudyPlan }) {
         ))}
       </ol>
       {(error ?? message) && (
-        <Notice variant={error ? "error" : "sample"} role="alert" className="mt-3">
+        <Notice variant={error ? "error" : "warning"} role="alert" className="mt-3">
           {error ?? message}
         </Notice>
       )}

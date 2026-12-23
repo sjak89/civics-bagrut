@@ -23,7 +23,7 @@ export function WaitingAnswers({ count }: { count: number }) {
   }
 
   return (
-    <Notice variant="disconnected" role="status">
+    <Notice variant="warning" role="status">
       <p>
         {countLabel(count, "תשובה פתוחה אחת נשמרה ומחכה", "תשובות פתוחות נשמרו ומחכות")} לבדיקה.
         {error && ` ${error}`}

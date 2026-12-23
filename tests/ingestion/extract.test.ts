@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
+import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 
 import { extractPages, openPageImages } from "@/server/ingestion/extract";
@@ -88,6 +89,15 @@ describe("scans and photos", () => {
       await images.close();
     },
   );
+
+  it("shows a scan that is stored as JPEG 2000, and not an empty page", async () => {
+    const { kind, data, pages } = await extract("scan-jpeg2000.pdf");
+    expect(pages.map((page) => page.vision)).toEqual(["ocr"]);
+    const images = await openPageImages(kind, data);
+    const { channels } = await sharp((await images.get(1))[0]).stats();
+    expect(channels[0].min).toBeLessThan(80);
+    await images.close();
+  });
 });
 
 describe("bad files", () => {

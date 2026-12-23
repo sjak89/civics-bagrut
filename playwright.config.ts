@@ -27,6 +27,8 @@ export default defineConfig({
     baseURL: `http://localhost:${port}`,
     locale: "he-IL",
     timezoneId: "Asia/Jerusalem",
+    // Requests that pass through a service worker cannot be stopped by a test. pwa.spec.ts allows it.
+    serviceWorkers: "block",
     // Set when the machine already has a Chromium that Playwright did not install.
     launchOptions: { executablePath: process.env.CHROMIUM_PATH },
   },
@@ -41,7 +43,7 @@ export default defineConfig({
     {
       name: "features",
       testMatch:
-        /(analytics|auth|flows|lessons|materials|oral-exam|practice|privacy|simulator|study-days|tutor)\.spec\.ts/,
+        /(analytics|auth|flows|lessons|materials|oral-exam|practice|privacy|pwa|simulator|study-days|tutor)\.spec\.ts/,
     },
     {
       name: "no-email",

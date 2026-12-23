@@ -7,6 +7,7 @@ import { ExamCountdown } from "@/features/dashboard/exam-countdown";
 import { Overview } from "@/features/dashboard/overview";
 import { QuickActions } from "@/features/dashboard/quick-actions";
 import { TodayHero } from "@/features/dashboard/today-hero";
+import { InstallCard } from "@/features/install/install-card";
 import { services } from "@/services";
 
 export default async function DashboardPage() {
@@ -30,6 +31,7 @@ export default async function DashboardPage() {
         </div>
         {next && <TodayHero next={next} plan={plan} />}
       </div>
+      <InstallCard />
       {insights.recommendations.length > 0 && (
         <Section title="מה כדאי לחזק" link={{ href: routes.statistics, label: "לכל ההמלצות" }}>
           <RecommendationList items={insights.recommendations.slice(0, 3)} />

@@ -21,7 +21,7 @@ export default async function OralExamPage() {
     <div className="space-y-8">
       <PageHeader title="בחינה בעל פה" description="שיחה בקול מול בוחן, וציון תרגול בסוף." />
       {!hasMaterial && (
-        <Notice variant="sample">
+        <Notice variant="warning">
           השאלות נכתבות מהחומרים שלך, ועוד אין חומר מנותח בחשבון.{" "}
           <Link
             href={routes.materials}

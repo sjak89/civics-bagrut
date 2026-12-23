@@ -217,16 +217,17 @@ test("flashcards: made from the definitions, and scheduled by how well they were
 }) => {
   await addMaterial(page);
   await startRound(page, "כרטיסיות");
-  const ratings = ["יודע", "כמעט יודע", "לא יודע", "יודע", "יודע"];
+  // The four definitions make four cards.
+  const ratings = ["יודע", "כמעט יודע", "לא יודע", "יודע"];
   const cardIds: string[] = [];
   for (const [i, rating] of ratings.entries()) {
     const { card } = await currentQuestion(page, student.id, i);
     cardIds.push(card.id);
-    if (i < 4) expect(card.back).toContain(definitions[card.front]);
+    expect(card.back).toContain(definitions[card.front]);
     await expect(button(page, "כמעט יודע")).toBeDisabled();
     await button(page, /^המושג/).click();
     await main(page).getByRole("button", { name: rating, exact: true }).click();
-    await expect(main(page).getByText(`${Math.min(i + 2, 5)} מתוך 5`)).toBeVisible();
+    await expect(main(page).getByText(`${Math.min(i + 2, 4)} מתוך 4`)).toBeVisible();
   }
   await expect(finished(page)).toBeVisible();
 
@@ -350,10 +351,20 @@ test("mixed practice has every type, fits the screen and is saved", async ({ pag
   await expectFits(page);
 });
 
-test("without material there are sample questions, and a lost answer can be sent again", async ({
-  page,
-  student,
-}) => {
+test("without material there is nothing made up to practise", async ({ page, baseURL }) => {
+  await page.goto("/practice");
+  await expect(main(page).getByRole("link", { name: "להעלאת חומרים" })).toBeVisible();
+  await expect(button(page, "התחלת התרגול")).toBeHidden();
+  await expect(button(page, /כרטיסיות להיום/)).toBeDisabled();
+  const response = await page.context().request.post("/api/practice/rounds", {
+    headers: { Origin: baseURL! },
+    data: { mode: "flashcards", focus: "all", difficulty: null, count: 5 },
+  });
+  expect(response.status()).toBe(409);
+});
+
+test("a lost answer can be sent again", async ({ page, student }) => {
+  await addMaterial(page);
   await startRound(page, "שאלות סגורות");
   await page.route("**/answers", (route) => route.abort());
   await main(page).locator("button[aria-pressed]").first().click();
@@ -372,6 +383,7 @@ test("a round belongs to one student, and an answer counts once", async ({
   browser,
   baseURL,
 }) => {
+  await addMaterial(page);
   await startRound(page, "שאלות סגורות");
   const round = page.url().split("/").at(-1)!;
   const path = `/api/practice/rounds/${round}/answers`;

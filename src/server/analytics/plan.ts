@@ -186,17 +186,20 @@ export function makePlan(input: PlanInput, spent = 0) {
     });
   }
   steps.push(...lessonSteps.slice(1), ...weakSteps.slice(1));
-  steps.push({
-    id: "mixed",
-    kind: "practice",
-    title: "תרגול מעורב",
-    reason:
-      topics.length === 0
-        ? "אחרי כמה תשובות אפשר יהיה לדעת מה חזק ומה צריך חיזוק."
-        : "שומר על מה שכבר למדת.",
-    minutes: 10,
-    round: inputOf(round({})),
-  });
+  // Questions are written from the documents, so without them there is nothing to practise.
+  if (hasMaterial) {
+    steps.push({
+      id: "mixed",
+      kind: "practice",
+      title: "תרגול מעורב",
+      reason:
+        topics.length === 0
+          ? "אחרי כמה תשובות אפשר יהיה לדעת מה חזק ומה צריך חיזוק."
+          : "שומר על מה שכבר למדת.",
+      minutes: 10,
+      round: inputOf(round({})),
+    });
+  }
   if (cards.due === 0 && cards.fresh > 0) {
     steps.push(cardStep(Math.min(10, cards.fresh), "מושגים שעוד לא ראית בכרטיסיות."));
   }

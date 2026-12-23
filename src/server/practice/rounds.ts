@@ -90,15 +90,14 @@ type Bank = Awaited<ReturnType<typeof loadBank>>;
 
 /** Every question and card that fits the choice of chapter and topic, with the results so far. */
 async function loadBank(db: AdminClient, userId: string, request: RoundRequest) {
-  const mine = `owner_id.is.null,owner_id.eq.${userId}`;
   const [questions, results, topics, cards, reviews] = await Promise.all([
     fetchAll((from, to) =>
       db
         .from("practice_questions")
         .select(
-          "id, owner_id, question_type, difficulty, chapter_id, lesson_id, topic, prompt, knowledge_concept_id",
+          "id, question_type, difficulty, chapter_id, lesson_id, topic, prompt, knowledge_concept_id",
         )
-        .or(mine)
+        .eq("owner_id", userId)
         .eq("is_published", true)
         .order("id")
         .range(from, to),
@@ -124,8 +123,8 @@ async function loadBank(db: AdminClient, userId: string, request: RoundRequest) 
     fetchAll((from, to) =>
       db
         .from("flashcards")
-        .select("id, owner_id, chapter_id, lesson_id, topic")
-        .or(mine)
+        .select("id, chapter_id, lesson_id, topic")
+        .eq("owner_id", userId)
         .eq("is_published", true)
         .order("id")
         .range(from, to),
@@ -224,18 +223,12 @@ async function fillRound(
       filled[index] = as(next);
     }
   };
-  const fillQuestions = (isNew: boolean, sameDifficulty: boolean, onlyOwn = false) => {
-    const rows = shuffle(
-      bank.questions.filter(
-        (row) => (row.result === null) === isNew && (!onlyOwn || row.owner_id !== null),
-      ),
-    );
+  const fillQuestions = (isNew: boolean, sameDifficulty: boolean) => {
+    const rows = shuffle(bank.questions.filter((row) => (row.result === null) === isNew));
     // What was answered longest ago comes back first.
     if (!isNew) {
       rows.sort((a, b) => a.result!.last_answered_at!.localeCompare(b.result!.last_answered_at!));
     }
-    // The student's own material goes before the shared questions.
-    rows.sort((a, b) => Number(a.owner_id === null) - Number(b.owner_id === null));
     for (const { type, difficulty } of slots) {
       const fitting = rows.filter(
         (row) => row.question_type === type && (!sameDifficulty || row.difficulty === difficulty),
@@ -249,7 +242,7 @@ async function fillRound(
   };
 
   fill(cardsByUrgency(bank.cards), (slot) => slot.type === "flashcard", asCard);
-  fillQuestions(true, true, true);
+  fillQuestions(true, true);
 
   let note: string | null = null;
   let failure: ApiError | null = null;
@@ -272,9 +265,6 @@ async function fillRound(
     }
   }
   // Rather an answered question than an empty place, and rather another difficulty than none.
-  // The shared sample questions are only for what the student's own material cannot fill.
-  fillQuestions(true, false, true);
-  fillQuestions(true, true);
   fillQuestions(true, false);
   fillQuestions(false, true);
   fillQuestions(false, false);
@@ -300,16 +290,15 @@ async function fillRound(
 }
 
 /** Cards that are due, then new ones, then the ones that come back soonest. */
-export function cardsByUrgency<
-  Card extends { owner_id: string | null; review: { due_at: string } | null },
->(cards: Card[], now = new Date()) {
+export function cardsByUrgency<Card extends { review: { due_at: string } | null }>(
+  cards: Card[],
+  now = new Date(),
+) {
   const rank = (card: Card) => (!card.review ? 1 : new Date(card.review.due_at) <= now ? 0 : 2);
   return shuffle(cards).sort(
     (a, b) =>
       rank(a) - rank(b) ||
-      (a.review && b.review
-        ? Date.parse(a.review.due_at) - Date.parse(b.review.due_at)
-        : Number(a.owner_id === null) - Number(b.owner_id === null)),
+      (a.review && b.review ? Date.parse(a.review.due_at) - Date.parse(b.review.due_at) : 0),
   );
 }
 
@@ -381,9 +370,7 @@ async function writeQuestions(
           ? { brief: `one pair for each of: ${paired[index].map(({ name }) => name).join("; ")}` }
           : { conceptId: chosen[index].id }),
       }));
-      const avoid = bank.all
-        .filter((row) => row.owner_id !== null && names.has(row.topic))
-        .map((row) => row.prompt);
+      const avoid = bank.all.filter((row) => names.has(row.topic)).map((row) => row.prompt);
       const questions = await generateQuestions({ source, specs, avoid }, ask, { signal });
       return questions.map((question) => ({
         place: number * PER_REQUEST + question.spec,

@@ -28,9 +28,17 @@ export const env = {
   get supabaseSecretKey() {
     return required("SUPABASE_SECRET_KEY");
   },
-  /** The public address of the app, without a trailing slash. */
+  /** The public address of the app, without a trailing slash. Vercel tells it by itself. */
   get siteUrl() {
+    const { SITE_URL, VERCEL_PROJECT_PRODUCTION_URL } = process.env;
+    if (!SITE_URL?.trim() && VERCEL_PROJECT_PRODUCTION_URL) {
+      return `https://${VERCEL_PROJECT_PRODUCTION_URL}`;
+    }
     return required("SITE_URL").replace(/\/+$/, "");
+  },
+  /** Opens `/api/jobs/run`. Vercel sends CRON_SECRET with its daily call, so one of them is enough. */
+  get jobsSecret() {
+    return process.env.JOBS_SECRET?.trim() || process.env.CRON_SECRET?.trim() || null;
   },
   /** False when Supabase cannot send emails to students, so the UI does not promise one. */
   get emailsEnabled() {

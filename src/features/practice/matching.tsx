@@ -56,7 +56,7 @@ export function Matching({
         className={cn(
           "-mx-1 mt-5 flex flex-wrap gap-2 bg-card px-1 py-2",
           // On a phone the concepts stay in sight above the long list of definitions.
-          !solution && "sticky top-16 z-10 lg:static",
+          !solution && "sticky top-[calc(4rem+env(safe-area-inset-top))] z-10 lg:static",
         )}
       >
         {terms.map((term, index) => {

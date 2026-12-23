@@ -241,7 +241,7 @@ export function ExamRoom({ exam }: { exam: WrittenExam }) {
                 </p>
               )}
               {group.answered > group.required && (
-                <Notice variant="sample" role="status">
+                <Notice variant="warning" role="status">
                   ענית על יותר שאלות מהנדרש. רק{" "}
                   {countLabel(group.required, "התשובה הראשונה", "התשובות הראשונות")} לפי הסדר תיבדק
                   ותקבל ניקוד. כדי לבחור אחרת אפשר למחוק תשובה.

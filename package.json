@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
+    "icons": "node scripts/generate-icons.mts",
     "format": "prettier --write .",
     "test:e2e": "playwright test",
     "test:db": "supabase test db",

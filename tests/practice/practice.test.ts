@@ -71,22 +71,20 @@ test("no card waits until after the exam", () => {
 });
 
 test("cards that are due go first, then new ones, then the rest", () => {
-  const card = (id: string, due: string | null, owner_id: string | null = "me") => ({
+  const card = (id: string, due: string | null) => ({
     id,
-    owner_id,
     review: due && { due_at: due },
   });
   const order = cardsByUrgency(
     [
       card("later", "2027-01-01T00:00:00Z"),
-      card("shared", null, null),
       card("new", null),
       card("due", "2026-12-02T00:00:00Z"),
       card("overdue", "2026-11-01T00:00:00Z"),
-    ] as { id: string; owner_id: string | null; review: { due_at: string } | null }[],
+    ] as { id: string; review: { due_at: string } | null }[],
     new Date("2026-12-03T00:00:00Z"),
   );
-  expect(order.map(({ id }) => id)).toEqual(["overdue", "due", "new", "shared", "later"]);
+  expect(order.map(({ id }) => id)).toEqual(["overdue", "due", "new", "later"]);
 });
 
 /* ---------- Answers with one solution ---------- */
