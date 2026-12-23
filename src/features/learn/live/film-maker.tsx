@@ -80,7 +80,7 @@ export function FilmMaker({ userId }: { userId: string }) {
             aria-label="הנושא של הסרטון"
             placeholder="למשל: מה זה פלורליזם?"
             enterKeyHint="go"
-            className="h-12 min-w-0 shrink-0 rounded-md bg-white px-4 text-base sm:flex-1 text-foreground placeholder:text-muted-foreground"
+            className="h-12 min-w-0 shrink-0 rounded-md bg-white px-4 text-base text-foreground placeholder:text-muted-foreground sm:flex-1"
           />
           <Button type="submit" variant="ai" className="h-12" disabled={words.length < 2}>
             <Sparkles aria-hidden />
