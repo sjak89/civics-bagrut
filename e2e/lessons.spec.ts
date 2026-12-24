@@ -24,7 +24,10 @@ test("material turns into a lesson with all of its parts and sources", async ({ 
   await addMaterial(page, "חומר.txt", rule, court);
   await page.goto("/learn/rule-of-law");
   await expect(page.getByText("מושג אחד מהחומרים שלך")).toBeVisible();
-  await expect(page.getByText("אין עדיין חומר על הנושא").first()).toBeVisible();
+  await expect(page.getByText("יש חומר", { exact: true })).toHaveCount(1);
+  // Topics without material are out of the way, but not lost.
+  await expect(page.getByText("אין עדיין חומר על הנושא")).toHaveCount(0);
+  await expect(page.getByText(/נושאים בלי חומר עדיין/)).toBeVisible();
   await page.getByRole("link", { name: "עקרון שלטון החוק" }).click();
 
   const parts = [
