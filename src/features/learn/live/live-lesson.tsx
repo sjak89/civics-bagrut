@@ -48,7 +48,7 @@ export function LiveLesson({ details }: { details: LessonDetails & { content: Le
         aria-labelledby="live-lesson"
         className="relative overflow-hidden rounded-2xl bg-navy p-5 text-white sm:p-8"
       >
-        <div className="relative z-10 max-w-[62%] sm:max-w-[65%]">
+        <div className="relative z-10 max-w-[62%] sm:max-w-[56%]">
           <h2 id="live-lesson" className="text-xl leading-snug font-bold sm:text-2xl">
             המורה מלמד אותך בקול
           </h2>

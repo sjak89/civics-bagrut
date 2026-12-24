@@ -172,48 +172,98 @@ export async function makeScenes(
   const items = parts[part];
   const lesson = [title, content.intro?.text ?? "", ...parts.flat().map((item) => item.text)];
   const earlier = parts.slice(0, part).flatMap((list) => list.map((item) => item.scene.title));
-  const material = [
-    `Title of the lesson: ${title}`,
-    `This is part ${part + 1} of ${parts.length}.`,
-    `Already explained in earlier parts: ${[...new Set(earlier)].join(", ") || "only the opening"}.`,
-    `Ideas for where the stories may happen: ${someSettings()}.`,
-    `<items>\n${items.map((item, index) => `[${index + 1}] ${item.text}`).join("\n\n")}\n</items>`,
-  ].join("\n");
-  const { scenes } = await ask({
-    task: "scenes",
-    name: "lesson_scenes",
-    instructions: `${RULES}\n\n${LESSON_TASK}\n${part === parts.length - 1 ? LAST_PART : OTHER_PART}`,
-    text: material,
-    schema: onlyHebrew(lessonSchema, material),
-    signal,
-  });
-  const good = scenes.flatMap((draft) => {
-    const scene = checkScene(draft, lesson.join("\n"));
-    return scene ? [{ scene, items: draft.items.map((number) => number - 1) }] : [];
-  });
-  if (good.length === 0) {
+  const write = async (numbers: number[], again: boolean): Promise<MadeScene[]> => {
+    const material = [
+      `Title of the lesson: ${title}`,
+      `This is part ${part + 1} of ${parts.length}.`,
+      `Already explained in earlier parts: ${[...new Set(earlier)].join(", ") || "only the opening"}.`,
+      `Ideas for where the stories may happen: ${someSettings()}.`,
+      ...(again
+        ? ["These items were left out before. Explain each of them, without a story."]
+        : []),
+      `<items>\n${numbers.map((number) => `[${number + 1}] ${items[number].text}`).join("\n\n")}\n</items>`,
+    ].join("\n");
+    const isEnd = part === parts.length - 1 && !again;
+    const { scenes } = await ask({
+      task: again ? "missing_scenes" : "scenes",
+      name: "lesson_scenes",
+      instructions: `${RULES}\n\n${LESSON_TASK}\n${isEnd ? LAST_PART : OTHER_PART}`,
+      text: material,
+      schema: onlyHebrew(lessonSchema, material),
+      signal,
+    });
+    return scenes.flatMap((draft) => {
+      const scene = checkScene(draft, lesson.join("\n"));
+      return scene ? [{ scene, items: draft.items.map((number) => number - 1) }] : [];
+    });
+  };
+  const made = await write([...items.keys()], false);
+  if (made.length === 0) {
     throw new IngestionError("ההדגמה שהתקבלה לא מתאימה לשיעור. אפשר לנסות שוב.", "auto");
   }
-  return withSkipped(items, good);
+  const skipped = skippedItems(items, made);
+  if (skipped.length < MIN_SKIPPED) return withSkipped(items, made);
+  try {
+    const more = await write(skipped, true);
+    return withSkipped(items, more.reduce(insert, made));
+  } catch (error) {
+    console.error("Skipped paragraphs stay in their own words:", error);
+    return withSkipped(items, made);
+  }
 }
 
-/** Puts every item that no scene explains after the scenes of the items before it. */
-export function withSkipped(
-  items: LessonItem[],
-  made: { scene: ShownScene; items: number[] }[],
-): ShownScene[] {
+/** From this many the AI is asked again, because their own words alone are dull to watch. */
+const MIN_SKIPPED = 2;
+
+interface MadeScene {
+  scene: ShownScene;
+  /** The numbers of the items that it explains, from 0. */
+  items: number[];
+}
+
+/** The items that no scene explains, also when a scene only claims to. */
+function skippedItems(items: LessonItem[], made: MadeScene[]) {
   const spoken = made
     .flatMap(({ scene }) => scene.beats.flatMap((beat) => [beat.say, beat.label, beat.detail]))
     .join(" ");
   const claimed = new Set(made.flatMap((scene) => scene.items));
-  const result = [...made];
-  items.forEach((item, index) => {
-    if (claimed.has(index) && isSaid(item.text, spoken)) return;
-    const last = result.findLastIndex((scene) => scene.items.some((number) => number < index));
-    // Without an earlier item it comes after the story that begins the part.
-    result.splice(last === -1 ? 1 : last + 1, 0, { scene: item.scene, items: [index] });
-  });
-  return result.map(({ scene }) => scene);
+  return [...items.keys()].filter(
+    (index) => !claimed.has(index) || !isSaid(items[index].text, spoken),
+  );
+}
+
+/** Puts a scene after the scenes of the items before it. */
+function insert(made: MadeScene[], added: MadeScene): MadeScene[] {
+  const first = Math.min(...added.items);
+  const last = made.findLastIndex(
+    ({ scene, items }) => scene.kind !== "points" && items.some((number) => number < first),
+  );
+  // Without an earlier item it comes after the story that begins the part.
+  const place = last === -1 ? 1 : last + 1;
+  return [...made.slice(0, place), added, ...made.slice(place)];
+}
+
+const MAX_DEFINITIONS = 4;
+
+/** Adds what is still missing in the words of the lesson. */
+export function withSkipped(items: LessonItem[], made: MadeScene[]): ShownScene[] {
+  const added: MadeScene[] = [];
+  for (const index of skippedItems(items, made)) {
+    const { scene } = items[index];
+    const before = added.at(-1);
+    // Definitions that follow each other share one picture.
+    const isMore =
+      before?.items.at(-1) === index - 1 &&
+      before.scene.kind === "parts" &&
+      scene.kind === "parts" &&
+      before.scene.title === scene.title &&
+      before.scene.beats.length < MAX_DEFINITIONS;
+    if (isMore) {
+      before.scene = { ...before.scene, beats: [...before.scene.beats, ...scene.beats] };
+      before.items.push(index);
+    } else added.push({ scene, items: [index] });
+  }
+  return added.reduce(insert, made).map(({ scene }) => scene);
 }
 
 const MAX_FILM_MATERIAL = 12_000;

@@ -54,6 +54,12 @@ const TASKS = {
     thinking: "low",
     firstWaitMs: 25_000,
   },
+  /** What the first scenes left out. It is short, and the larger models are kept for lessons. */
+  missing_scenes: {
+    models: ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"],
+    thinking: "low",
+    firstWaitMs: 15_000,
+  },
   /** Writing practice and exam questions, while the student waits. */
   questions: {
     models: ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash"],
