@@ -1,3 +1,4 @@
+import { ThumbsUp } from "lucide-react";
 import Link from "next/link";
 
 import { ChapterIcon } from "@/components/shared/chapter-icon";
@@ -26,20 +27,20 @@ export function ChapterCard({ chapter }: { chapter: Chapter }) {
         {chapter.description}
       </p>
       <div className="mt-auto">
-        <p className="mb-3 text-sm">
-          {taught > 0 ? (
-            <span className="font-medium text-success">
-              חומר שלך ב{taught === 1 ? "שיעור אחד" : `־${taught} שיעורים`}
-            </span>
-          ) : (
-            <span className="text-muted-foreground">אין עדיין חומר שלך</span>
-          )}
-        </p>
+        {taught === 0 && <p className="mb-3 text-sm text-muted-foreground">אין עדיין חומר שלך</p>}
         <div className="mb-2 flex items-baseline justify-between text-sm">
-          <span className="text-muted-foreground">
+          <span
+            className={
+              taught > 0
+                ? "inline-flex items-center gap-1.5 font-medium text-success"
+                : "text-muted-foreground"
+            }
+          >
+            {taught > 0 && <ThumbsUp className="size-4" aria-hidden />}
             {completed === 0
               ? countLabel(total, "שיעור אחד", "שיעורים")
               : `${completed} מתוך ${total} שיעורים`}
+            {taught > 0 && " עם חומר"}
           </span>
           <span className="font-semibold">{formatPercent(percent)}</span>
         </div>

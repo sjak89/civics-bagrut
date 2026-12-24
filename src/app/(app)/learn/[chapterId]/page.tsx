@@ -1,4 +1,4 @@
-import { ArrowRight, Clock, MessageCircle, PencilLine } from "lucide-react";
+import { ArrowRight, Clock, MessageCircle, PencilLine, ThumbsUp } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -13,7 +13,7 @@ import { Card } from "@/components/ui/card";
 import { routes } from "@/config/navigation";
 import { LessonToggle } from "@/features/learn/lesson-toggle";
 import { countLabel, formatDuration, formatPercent } from "@/lib/format";
-import { chapterProgress, nextLessonOf } from "@/lib/progress";
+import { chapterProgress, nextLessonOf, splitByMaterial } from "@/lib/progress";
 import { cn } from "@/lib/utils";
 import { services } from "@/services";
 import type { Lesson } from "@/types/domain";
@@ -26,8 +26,13 @@ export async function generateMetadata({
 }
 
 export default async function ChapterPage({ params }: PageProps<"/learn/[chapterId]">) {
-  const chapter = await services.learning.getChapter((await params).chapterId);
-  if (!chapter) notFound();
+  const whole = await services.learning.getChapter((await params).chapterId);
+  if (!whole) notFound();
+  const { open, waiting } = splitByMaterial(whole);
+  // Without any material the whole list is shown, so that the page is not empty.
+  const hasMaterial = whole.lessons.some((lesson) => lesson.conceptCount > 0);
+  const chapter = hasMaterial ? open : whole;
+  const hidden = hasMaterial ? waiting : [];
 
   const { completed, total, percent, status } = chapterProgress(chapter);
   const next = nextLessonOf(chapter);
@@ -123,6 +128,25 @@ export default async function ChapterPage({ params }: PageProps<"/learn/[chapter
             })}
           </ol>
         </Card>
+        {hidden.length > 0 && (
+          <details className="text-muted-foreground">
+            <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-medium underline-offset-4 hover:underline">
+              {countLabel(hidden.length, "נושא אחד", "נושאים")} בלי חומר עדיין
+            </summary>
+            <ul className="space-y-1 pt-1">
+              {hidden.map((lesson) => (
+                <li key={lesson.id}>
+                  <Link
+                    href={routes.lesson(chapter.id, lesson.id)}
+                    className="inline-flex min-h-10 items-center hover:underline"
+                  >
+                    {lesson.title}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
       </section>
     </div>
   );
@@ -137,6 +161,10 @@ function LessonInfo({ lesson }: { lesson: Lesson }) {
         "אין עדיין חומר על הנושא"
       ) : (
         <>
+          <Badge variant="success">
+            <ThumbsUp aria-hidden />
+            יש חומר
+          </Badge>
           {state === "ready" && (
             <span className="inline-flex items-center gap-1.5">
               <Clock className="size-3.5" aria-hidden />

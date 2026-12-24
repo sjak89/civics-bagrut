@@ -11,7 +11,8 @@ import { routes } from "@/config/navigation";
 import { ChapterBrowser } from "@/features/learn/chapter-browser";
 import { FilmMaker } from "@/features/learn/live/film-maker";
 import { requireSession } from "@/lib/auth/session";
-import { formatPercent } from "@/lib/format";
+import { countLabel, formatPercent } from "@/lib/format";
+import { splitByMaterial } from "@/lib/progress";
 import { services } from "@/services";
 
 export const metadata: Metadata = { title: "מרכז הלמידה" };
@@ -22,6 +23,9 @@ export default async function LearnPage() {
     services.learning.getChapters(),
     services.learning.getSummary(),
   ]);
+  const open = chapters.flatMap((chapter) => splitByMaterial(chapter).open.lessons);
+  const done = open.filter((lesson) => lesson.completed).length;
+  const progress = open.length > 0 ? Math.round((done / open.length) * 100) : 0;
   const hasMaterial = chapters.some((chapter) =>
     chapter.lessons.some((lesson) => lesson.conceptCount > 0),
   );
@@ -43,11 +47,19 @@ export default async function LearnPage() {
       <Card className="p-5 sm:p-6">
         <div className="mb-3 flex items-baseline justify-between gap-4">
           <p className="font-medium">
-            {summary.lessonsCompleted} מתוך {summary.lessonsTotal} שיעורים הושלמו
+            {hasMaterial
+              ? `${done} מתוך ${countLabel(open.length, "שיעור אחד", "שיעורים")} עם חומר הושלמו`
+              : `${summary.lessonsCompleted} מתוך ${summary.lessonsTotal} שיעורים הושלמו`}
           </p>
-          <p className="text-xl font-bold">{formatPercent(summary.overallProgress)}</p>
+          <p className="text-xl font-bold">
+            {formatPercent(hasMaterial ? progress : summary.overallProgress)}
+          </p>
         </div>
-        <Progress value={summary.overallProgress} label="התקדמות כללית בחומר" className="h-2.5" />
+        <Progress
+          value={hasMaterial ? progress : summary.overallProgress}
+          label="התקדמות כללית בחומר"
+          className="h-2.5"
+        />
       </Card>
       {!hasMaterial && (
         <Card>

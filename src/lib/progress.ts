@@ -17,3 +17,16 @@ export function nextLessonOf(chapter: Chapter) {
   const open = chapter.lessons.filter((lesson) => !lesson.completed);
   return open.find((lesson) => lesson.state !== "no-material") ?? open[0] ?? chapter.lessons[0];
 }
+
+/**
+ * Splits a chapter into what the student can study now and the topics that still wait for
+ * material. A lesson they finished stays, also when its file was deleted.
+ */
+export function splitByMaterial(chapter: Chapter) {
+  const isOpen = (lesson: Chapter["lessons"][number]) =>
+    lesson.conceptCount > 0 || lesson.completed;
+  return {
+    open: { ...chapter, lessons: chapter.lessons.filter(isOpen) },
+    waiting: chapter.lessons.filter((lesson) => !isOpen(lesson)),
+  };
+}
