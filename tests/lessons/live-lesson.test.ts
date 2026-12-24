@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { arrange, lessonItems, lessonParts, sentences } from "@/features/learn/live/scenes";
 import { toSpeech } from "@/features/voice/read-aloud";
 import { partAt } from "@/features/voice/voices";
-import { checkScene, isSaid, withSkipped } from "@/server/lessons/scenes";
+import { checkScene, isSaid, makeScenes, withSkipped } from "@/server/lessons/scenes";
 import type { LessonContent } from "@/types/domain";
 
 const beat = (say: string, more = {}) => ({
@@ -114,6 +114,45 @@ describe("what the AI skipped", () => {
       "סצנה",
       "במילים: אזרחים מצביעים בקלפי",
       "סצנה",
+    ]);
+  });
+
+  it("shares one picture when several definitions follow each other", () => {
+    const definitions = lessonItems({
+      ...content,
+      simple: [],
+      mistakes: [],
+      keyPoints: [],
+      definitions: ["שלטון החוק", "הפרדת רשויות"].map((term) => ({ ...block("הסבר."), term })),
+    });
+    const [, added] = withSkipped(definitions, [said("משהו אחר.", [])]);
+    expect(added.beats.map((item) => item.label)).toEqual(["שלטון החוק", "הפרדת רשויות"]);
+  });
+
+  it("is asked for once more when it is a lot", async () => {
+    const long = {
+      ...content,
+      keyPoints: [],
+      mistakes: [],
+      definitions: [],
+      simple: ["הממשלה כפופה לחוקים", "אזרחים מצביעים בקלפי", "שופטים עצמאיים"].map(block),
+    };
+    const asked: string[] = [];
+    const ask = async ({ text }: { text: string }) => {
+      asked.push(text);
+      const isFirst = asked.length === 1;
+      const say = isFirst ? "גם הממשלה כפופה לחוק." : "האזרחים מצביעים והשופטים עצמאיים.";
+      return {
+        scenes: [
+          { ...draft({ beats: [beat(say), beat("המשך.")] }), items: isFirst ? [1] : [2, 3] },
+        ],
+      };
+    };
+    const scenes = await makeScenes("נושא", long, 0, ask as never);
+    expect(asked[1]).not.toContain("הממשלה");
+    expect(scenes.map((scene) => scene.beats[0].say)).toEqual([
+      "גם הממשלה כפופה לחוק.",
+      "האזרחים מצביעים והשופטים עצמאיים.",
     ]);
   });
 
