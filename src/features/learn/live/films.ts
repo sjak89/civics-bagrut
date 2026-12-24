@@ -14,6 +14,7 @@ import {
 
 /** After this the part is shown with scenes from the written text. */
 const MAX_WAIT_MS = 85_000;
+const RETRY_WITHIN_MS = 45_000;
 const LESSON_STORE = "live-lesson:v3:";
 const FILM_STORE = "films:v1";
 const MAX_FILMS = 12;
@@ -104,12 +105,18 @@ export function lessonFilm(
       for (let part = 0; part < items.length; part++) {
         let scenes = mine.parts[part];
         if (!scenes) {
-          const result = await inTime(
-            callApi<{ scenes: ShownScene[] }>(
-              `/api/lessons/${encodeURIComponent(lesson.id)}/scenes`,
-              { body: { part, of: items.length } },
-            ),
-          );
+          const make = () =>
+            inTime(
+              callApi<{ scenes: ShownScene[] }>(
+                `/api/lessons/${encodeURIComponent(lesson.id)}/scenes`,
+                { body: { part, of: items.length } },
+              ),
+            );
+          const since = Date.now();
+          let result = await make();
+          // The teacher still talks about the parts before, so there is time for another try.
+          const mayRetry = part > 0 && !isStopped() && Date.now() - since < RETRY_WITHIN_MS;
+          if (!result.ok && result.status === 503 && mayRetry) result = await make();
           if (isStopped()) return { ok: true, data: null };
           if (result.ok) {
             scenes = mine.parts[part] = result.data.scenes;

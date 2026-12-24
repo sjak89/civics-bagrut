@@ -197,7 +197,9 @@ export async function makeScenes(
       return scene ? [{ scene, items: draft.items.map((number) => number - 1) }] : [];
     });
   };
-  const made = await write([...items.keys()], false);
+  let made = await write([...items.keys()], false);
+  // The smaller models sometimes answer with nothing that can be shown.
+  if (made.length === 0) made = await write([...items.keys()], false);
   if (made.length === 0) {
     throw new IngestionError("ההדגמה שהתקבלה לא מתאימה לשיעור. אפשר לנסות שוב.", "auto");
   }
