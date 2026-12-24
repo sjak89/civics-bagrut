@@ -126,7 +126,7 @@ const scene = (kind, title, beats, more = {}) => ({
 
 const answers = {
   scenes: (text) => ({
-    // Only a film about a topic uses these.
+    // Only a film about a topic uses these three.
     refusal: "",
     in_material: !text.includes("Nothing was found."),
     question: {
@@ -186,7 +186,8 @@ const answers = {
         beat("זוכרים את ההגדרה.", { icon: "star", label: "הגדרה" }),
         beat("וזוכרים דוגמה.", { icon: "star", label: "דוגמה" }),
       ]),
-    ],
+      // A lesson asks which items each scene explains. The first item is left out.
+    ].map((item) => ({ ...item, items: [2, 3, 4, 5, 6, 7, 8] })),
   }),
   pages: (text) => ({
     pages: [...text.matchAll(/^Page (\d+): .*(?:\n<stored>\n([\s\S]*?)\n<\/stored>)?/gm)].map(

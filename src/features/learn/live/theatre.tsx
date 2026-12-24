@@ -87,7 +87,7 @@ function Theatre({ player, title }: { player: LessonPlayer; title: string }) {
             aria-valuemin={1}
             aria-valuemax={scenes.length}
             aria-valuenow={index + 1}
-            className="mt-1.5 flex gap-1"
+            className={cn("mt-1.5 flex", scenes.length > 14 ? "gap-px sm:gap-0.5" : "gap-1")}
           >
             {scenes.map((_, i) => (
               <span

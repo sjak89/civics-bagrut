@@ -24,7 +24,11 @@ export const askSchema = z
     message: "צריך לכתוב שאלה.",
   });
 
-export const scenesSchema = z.object({});
+/** Which part of the lesson the scenes are for, from 0, and how many the student's page counts. */
+export const scenesSchema = z.object({
+  part: z.number().int().min(0).max(20),
+  of: z.number().int().min(1).max(20),
+});
 
 export const MAX_TOPIC_LENGTH = 200;
 const topicSchema = z

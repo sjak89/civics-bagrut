@@ -86,6 +86,21 @@ test("a pause, a typed question and a spoken question", async ({ page }) => {
   await isScene(page, "parts");
   await theatre(page).getByRole("button", { name: "יציאה מהשיעור" }).click();
   await expect(theatre(page)).toHaveCount(0);
+
+  // The student can go on from the same scene, and nothing is asked from the AI.
+  let films = 0;
+  await page.route("**/api/lessons/*/scenes", (route) => {
+    films++;
+    return route.continue();
+  });
+  await page.getByRole("button", { name: "המשך מאיפה שעצרת" }).click();
+  await isScene(page, "parts");
+  expect(films).toBe(0);
+  await theatre(page).getByRole("button", { name: "יציאה מהשיעור" }).click();
+  // A new start makes a new film.
+  await page.getByRole("button", { name: "סרטון חדש" }).click();
+  await isScene(page, "story");
+  expect(films).toBe(1);
 });
 
 test("without the voice and without the AI the lesson still runs", async ({ page }) => {

@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { arrange, scenesFromLesson, sentences } from "@/features/learn/live/scenes";
+import { arrange, lessonItems, lessonParts, sentences } from "@/features/learn/live/scenes";
 import { toSpeech } from "@/features/voice/read-aloud";
 import { partAt } from "@/features/voice/voices";
-import { checkScene } from "@/server/lessons/scenes";
+import { checkScene, isSaid, withSkipped } from "@/server/lessons/scenes";
 import type { LessonContent } from "@/types/domain";
 
 const beat = (say: string, more = {}) => ({
@@ -72,17 +72,59 @@ const content: LessonContent = {
   gaps: [],
 };
 
-it("makes scenes from the written lesson, with its question in the middle", () => {
-  const scenes = scenesFromLesson(content);
+it("makes scenes from the written lesson, with its question before the summary", () => {
+  const scenes = lessonItems(content).map((item) => item.scene);
   expect(scenes.map((scene) => scene.kind)).toEqual(["talk", "parts", "mistake", "points"]);
-  expect(arrange("נושא", content, scenes).map((scene) => scene.kind)).toEqual([
+  expect(arrange("נושא", content, [scenes], 1).map((scene) => scene.kind)).toEqual([
     "talk",
     "parts",
-    "check",
     "mistake",
+    "check",
     "points",
     "talk",
   ]);
+});
+
+it("cuts a long lesson into parts without losing a paragraph", () => {
+  const blocks = Array.from({ length: 40 }, (_, i) => block(`פסקה ${i}. ${"מילה ".repeat(30)}`));
+  const long = { ...content, sections: [{ title: "חלק", blocks }] };
+  const parts = lessonParts(long);
+  expect(parts.length).toBe(4);
+  expect(parts.flat()).toEqual(lessonItems(long));
+  expect(Math.max(...parts.map((part) => part.length))).toBeLessThan(14);
+  // Only the last part ends the film.
+  const ready = parts.slice(0, 2).map((part) => part.map((item) => item.scene));
+  expect(arrange("נושא", long, ready, 4).at(-1)?.title).not.toBe("סיימנו!");
+});
+
+describe("what the AI skipped", () => {
+  const item = (text: string) => ({
+    text,
+    scene: checkScene(draft({ title: `במילים: ${text}` }), "")!,
+  });
+  const said = (say: string, items: number[]) => ({
+    scene: checkScene(draft({ title: "סצנה", beats: [beat(say), beat("המשך.")] }), "")!,
+    items,
+  });
+  const items = [item("הממשלה כפופה לחוקים"), item("אזרחים מצביעים בקלפי"), item("שופטים עצמאיים")];
+
+  it("is added in the words of the lesson, in its place", () => {
+    const made = [said("גם הממשלה כפופה לחוק.", [0]), said("והשופטים עצמאיים לגמרי.", [2])];
+    expect(withSkipped(items, made).map((scene) => scene.title)).toEqual([
+      "סצנה",
+      "במילים: אזרחים מצביעים בקלפי",
+      "סצנה",
+    ]);
+  });
+
+  it("is noticed also when a scene only claims to explain it", () => {
+    const made = [said("גם הממשלה כפופה לחוק, והשופטים עצמאיים.", [0, 1, 2])];
+    expect(withSkipped(items, made).map((scene) => scene.title)).toEqual([
+      "סצנה",
+      "במילים: אזרחים מצביעים בקלפי",
+    ]);
+    expect(isSaid("כל האזרחים הולכים להצביע", "אזרחים שמצביעים בבחירות")).toBe(true);
+  });
 });
 
 it("finds the part that is being said", () => {

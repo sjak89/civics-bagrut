@@ -48,8 +48,19 @@ export interface Film {
   subject: VoiceSubject;
   /** Is shown at once, while the other scenes are being made. */
   opening: ShownScene;
-  /** The rest of the scenes. `isNew` asks for other ones than before. */
-  load(isNew: boolean): Promise<ApiResult<{ scenes: Scene[]; notice?: string | null }>>;
+  /** The scene to begin with, when the student goes on from an earlier time. */
+  from?: number;
+  /**
+   * Makes the rest of the scenes. `isNew` asks for other ones than before. `onScenes` gets all
+   * the scenes that are ready, each time that there are more of them.
+   */
+  load(
+    isNew: boolean,
+    onScenes: (scenes: Scene[], isWhole: boolean, notice?: string | null) => void,
+    isStopped: () => boolean,
+  ): Promise<ApiResult<null>>;
+  /** Remembers which scene is shown. 0 means that the film is over. */
+  keepPlace?(index: number): void;
   /** Answers a question in writing, for when there is no natural voice. */
   askInWriting(question: string): Promise<ApiResult<{ answer: string }>>;
 }
@@ -79,7 +90,10 @@ export class LessonPlayer {
   /** Changes whenever the lesson jumps, so that what was going on before stops. */
   private run = 0;
   private gate: { promise: Promise<void>; open(): void } | null = null;
-  private loaded: Promise<void>;
+  /** Changes with every new film, so that scenes of the one before do not arrive any more. */
+  private making = 0;
+  /** The lesson, when it waits for scenes that are still being made. */
+  private waiting: (() => void) | null = null;
   private phaseBefore: LessonPhase = "speaking";
   private wakeLock: { release(): Promise<void> } | null = null;
   private closed = false;
@@ -103,10 +117,10 @@ export class LessonPlayer {
       notice: null,
       failure: null,
     };
-    this.loaded = this.load(false);
+    void this.load(false);
     document.addEventListener("visibilitychange", this.keepAwake);
     this.keepAwake();
-    void this.play(0);
+    void this.play(film.from ?? 0);
   }
 
   subscribe = (listener: () => void) => {
@@ -124,13 +138,24 @@ export class LessonPlayer {
   /* ---------- The scenes ---------- */
 
   private async load(isNew: boolean) {
-    const result = await this.film.load(isNew);
-    if (!result.ok) return this.update({ failure: result.message });
-    this.update({
-      scenes: [this.film.opening, ...result.data.scenes],
-      isWhole: true,
-      notice: result.data.notice ?? this.snapshot.notice,
-    });
+    const making = ++this.making;
+    const isStopped = () => making !== this.making || this.closed;
+    const result = await this.film.load(
+      isNew,
+      (scenes, isWhole, notice) => {
+        if (isStopped()) return;
+        this.update({
+          scenes: [this.film.opening, ...scenes],
+          isWhole,
+          notice: notice ?? this.snapshot.notice,
+        });
+        this.waiting?.();
+      },
+      isStopped,
+    );
+    if (isStopped() || result.ok) return;
+    this.update({ failure: result.message });
+    this.waiting?.();
   }
 
   private async play(index: number, beat = 0) {
@@ -139,18 +164,19 @@ export class LessonPlayer {
     this.voice.stop();
     this.open();
     for (; ; index++, beat = 0) {
-      if (!this.snapshot.scenes[index]) {
+      while (!this.snapshot.scenes[index]) {
         if (this.snapshot.isWhole) return this.finish();
+        if (this.snapshot.failure) return this.update({ phase: "failed" });
         this.update({ phase: "loading" });
-        await this.loaded;
+        await new Promise<void>((resolve) => (this.waiting = resolve));
         await this.gate?.promise;
         if (isOver()) return;
-        if (!this.snapshot.isWhole) return this.update({ phase: "failed" });
       }
       this.useNaturalVoice();
       void this.tryNaturalVoice();
       const scene = this.snapshot.scenes[index];
       this.update({ phase: "speaking", index, beat, choice: null });
+      this.film.keepPlace?.(index);
       if (scene.kind === "check") {
         const options = scene.options.map((option) => option.replace(/[.\s]+$/, ""));
         await this.say([scene.question, `${options.join(". ")}. מה דעתכם?`], () => {}, isOver);
@@ -225,6 +251,7 @@ export class LessonPlayer {
 
   private finish() {
     this.update({ phase: "finished" });
+    this.film.keepPlace?.(0);
     void this.wakeLock?.release().catch(() => {});
     this.wakeLock = null;
   }
@@ -267,7 +294,7 @@ export class LessonPlayer {
   /** Makes a new film, with other stories. */
   again = () => {
     this.update({ scenes: this.snapshot.scenes.slice(0, 1), isWhole: false, failure: null });
-    this.loaded = this.load(true);
+    void this.load(true);
     void this.play(0);
   };
 
