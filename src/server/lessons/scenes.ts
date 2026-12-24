@@ -343,7 +343,10 @@ function checkQuestion(
 
 type Draft = z.infer<typeof sceneSchema>;
 
-/** Null when the scene cannot be shown, or has a number that the lesson does not have. */
+/**
+ * Null when the scene has nothing to say, or a number that the lesson does not have. A scene
+ * whose picture is not complete is only spoken.
+ */
 export function checkScene(draft: Draft, material: string): ShownScene | null {
   const clean = (text: string, max: number) => {
     const words = cleanText(text).replace(/\s+/g, " ").trim();
@@ -378,15 +381,23 @@ export function checkScene(draft: Draft, material: string): ShownScene | null {
   const isComplete = {
     story: actors.length > 0 && actors.every((actor) => actor.name) && beats.length > 0,
     steps: beats.length > 1 && beats.every((beat) => beat.label),
-    parts: beats.length > 1 && beats.every((beat) => beat.label),
-    points: beats.length > 1 && beats.every((beat) => beat.label),
+    // One definition is a picture of its own.
+    parts: beats.length > 0 && beats.every((beat) => beat.label),
+    points: beats.length > 0 && beats.every((beat) => beat.label),
     compare:
       Boolean(scene.first && scene.second && beats.length) &&
       beats.every((beat) => beat.label && beat.detail && beat.other),
     mistake: beats.length === 2 && beats.every((beat) => beat.label),
     talk: true,
   }[kind];
-  if (!isComplete || !scene.title) return null;
+  if (!scene.title || beats.length === 0) return null;
+  if (!isComplete) {
+    // Half of a mistake would teach the mistake.
+    if (kind === "mistake") return null;
+    // The picture misses something, but the explanation is still good: the teacher just says it.
+    scene.kind = "talk";
+    scene.actors = [];
+  }
   const words = [
     scene.title,
     scene.first,

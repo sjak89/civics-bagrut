@@ -43,12 +43,15 @@ describe("checkScene", () => {
     expect(checkScene(story, "השיעור")?.beats.map((item) => item.actor)).toEqual([1, 0]);
   });
 
-  it("leaves out scenes that miss what they show", () => {
-    expect(checkScene(draft({ kind: "compare", first: "א", second: "ב" }), "")).toBeNull();
-    expect(checkScene(draft({ kind: "mistake", beats: [beat("רק אחת.")] }), "")).toBeNull();
-    expect(
-      checkScene(draft({ beats: [beat("אחת.", { label: "" }), beat("שתיים.")] }), ""),
-    ).toBeNull();
+  it("only speaks when the picture is not complete", () => {
+    const kindOf = (more: Parameters<typeof draft>[0]) => checkScene(draft(more), "")?.kind;
+    expect(kindOf({ kind: "compare", first: "א", second: "ב" })).toBe("talk");
+    expect(kindOf({ kind: "story" })).toBe("talk");
+    expect(kindOf({ beats: [beat("אחת.", { label: "" }), beat("שתיים.")] })).toBe("talk");
+    // One definition can stand alone, but a mistake without its correction cannot.
+    expect(kindOf({ kind: "parts", beats: [beat("הגדרה.")] })).toBe("parts");
+    expect(kindOf({ kind: "mistake", beats: [beat("רק אחת.")] })).toBeUndefined();
+    expect(kindOf({ beats: [] })).toBeUndefined();
   });
 });
 
