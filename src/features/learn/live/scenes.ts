@@ -136,12 +136,11 @@ const talk = (title: string, text: string) =>
 
 /** Starts at once, while the rest of the lesson is still being made. */
 export function openingScene(title: string, content: LessonContent) {
-  const intro = content.intro?.text ?? content.simple[0]?.text ?? "";
+  // All of the intro, because no other scene explains it.
+  const intro = content.intro?.text ?? "";
   return scene("talk", title, [
     beat(`שלום! היום נלמד יחד על הנושא: ${title}.`, { mood: "happy" }),
-    ...sentences(intro)
-      .slice(0, 3)
-      .map((say) => beat(say)),
+    ...sentences(intro).map((say) => beat(say)),
     beat("אני אסביר ואראה דוגמאות, ואפשר לעצור אותי בכל רגע ולשאול.", { mood: "happy" }),
   ]);
 }
@@ -158,30 +157,30 @@ export const closingScene = (title: string) =>
     beat(`זהו, סיימנו את השיעור על ${title}. כל הכבוד!`, { mood: "happy" }),
   ]);
 
-/** The questions of the lesson's own check, for the middle and the end. */
-export const checkScenes = (content: LessonContent): CheckScene[] =>
-  content.quiz.slice(0, 2).map(({ question, options, correctIndex, explanation }) => ({
-    kind: "check",
-    title: "עכשיו תורך",
-    question,
-    options,
-    correctIndex,
-    explanation,
-  }));
+/** One thing that is written in the lesson, and how it looks when only its own words are said. */
+export interface LessonItem {
+  text: string;
+  scene: ShownScene;
+}
 
-/** The figures of the written lesson, for when the AI cannot make new ones. */
-export function scenesFromLesson(content: LessonContent): ShownScene[] {
+const KEY_POINTS_IN_SCENE = 5;
+const PART_LENGTH = 1600;
+const MAX_PARTS = 6;
+
+/** Everything the lesson teaches, in the order of the film. The opening scene has the intro. */
+export function lessonItems(content: LessonContent): LessonItem[] {
   const short = (text: string) => (text.length > 110 ? `${text.slice(0, 107).trimEnd()}…` : text);
-  return [
-    ...content.simple.slice(0, 1).map((item) => talk("בפשטות", item.text)),
-    ...content.definitions
-      .slice(0, 3)
-      .map((item) =>
-        scene("parts", "מה זה אומר?", [
-          beat(`${item.term}: ${item.text}`, { icon: "book", label: item.term, detail: item.text }),
-        ]),
-      ),
-    ...content.visuals.slice(0, 2).map((item) =>
+  const scenes = [
+    ...content.simple.map((item) => talk("בפשטות", item.text)),
+    ...content.sections.flatMap((section) =>
+      section.blocks.map((block) => talk(section.title, block.text)),
+    ),
+    ...content.definitions.map((item) =>
+      scene("parts", "מה זה אומר?", [
+        beat(`${item.term}: ${item.text}`, { icon: "book", label: item.term, detail: item.text }),
+      ]),
+    ),
+    ...content.visuals.map((item) =>
       scene(
         item.kind,
         item.text,
@@ -190,10 +189,11 @@ export function scenesFromLesson(content: LessonContent): ShownScene[] {
         ),
       ),
     ),
-    ...content.examples
-      .slice(0, 2)
-      .map((item) => ({ ...talk(item.title, item.text), place: "street" as const })),
-    ...content.distinctions.slice(0, 1).map((item) =>
+    ...content.examples.map((item) => ({
+      ...talk(item.title, item.text),
+      place: "street" as const,
+    })),
+    ...content.distinctions.map((item) =>
       scene(
         "compare",
         `${item.first} מול ${item.second}`,
@@ -207,37 +207,77 @@ export function scenesFromLesson(content: LessonContent): ShownScene[] {
         { first: item.first, second: item.second },
       ),
     ),
-    ...content.mistakes
-      .slice(0, 1)
-      .map((item) =>
-        scene("mistake", "טעות נפוצה", [
-          beat(`יש מי שחושבים כך: ${item.mistake}`, { icon: "no", label: item.mistake }),
-          beat(`אבל בעצם: ${item.text}`, { icon: "yes", label: item.text }),
-        ]),
+    ...content.connections.map((item) => talk(`הקשר אל ${item.concept}`, item.text)),
+    ...content.mistakes.map((item) =>
+      scene("mistake", "טעות נפוצה", [
+        beat(`יש מי שחושבים כך: ${item.mistake}`, { icon: "no", label: item.mistake }),
+        beat(`אבל בעצם: ${item.text}`, { icon: "yes", label: item.text }),
+      ]),
+    ),
+    ...content.conflicts.map((item) => talk("כאן החומרים לא מסכימים", item.text)),
+    ...Array.from({ length: Math.ceil(content.keyPoints.length / KEY_POINTS_IN_SCENE) }, (_, i) =>
+      scene(
+        "points",
+        "מה לזכור לבחינה",
+        content.keyPoints
+          .slice(i * KEY_POINTS_IN_SCENE, (i + 1) * KEY_POINTS_IN_SCENE)
+          .map((item) => beat(item.text, { icon: "star", label: short(item.text) })),
       ),
-    ...(content.keyPoints.length > 0
-      ? [
-          scene(
-            "points",
-            "מה לזכור לבחינה",
-            content.keyPoints
-              .slice(0, 5)
-              .map((item) => beat(item.text, { icon: "star", label: short(item.text) })),
-          ),
-        ]
-      : []),
-  ].filter((item) => item.beats.length > 0);
+    ),
+  ];
+  return scenes
+    .filter((item) => item.beats.length > 0)
+    .map((item) => ({
+      scene: item,
+      text: [item.title, ...item.beats.map((part) => part.say)].join("\n"),
+    }));
 }
 
-/** The whole lesson after its opening: one question in the middle and one near the end. */
-export function arrange(title: string, content: LessonContent, scenes: ShownScene[]): Scene[] {
-  const [middle, last] = checkScenes(content);
-  const half = Math.ceil(scenes.length / 2);
-  return [
-    ...scenes.slice(0, half),
-    ...(middle ? [middle] : []),
-    ...scenes.slice(half),
-    ...(last ? [last] : []),
-    closingScene(title),
-  ];
+/**
+ * Cuts the lesson into parts of about the same length. Each part gets scenes of its own, so
+ * that a long lesson is explained as fully as a short one.
+ */
+export function lessonParts(content: LessonContent): LessonItem[][] {
+  const items = lessonItems(content);
+  const total = items.reduce((sum, item) => sum + item.text.length, 0);
+  const count = Math.min(MAX_PARTS, Math.max(1, Math.round(total / PART_LENGTH)));
+  const parts: LessonItem[][] = Array.from({ length: count }, () => []);
+  let before = 0;
+  for (const item of items) {
+    const middle = before + item.text.length / 2;
+    parts[Math.min(count - 1, Math.floor((middle / total) * count))].push(item);
+    before += item.text.length;
+  }
+  return parts.filter((part) => part.length > 0);
+}
+
+/**
+ * The film after its opening, as far as it is ready: every part, and then a question about the
+ * lesson. In the last part the question comes before the summary.
+ */
+export function arrange(
+  title: string,
+  content: LessonContent,
+  parts: ShownScene[][],
+  total: number,
+): Scene[] {
+  return parts.flatMap((scenes, index): Scene[] => {
+    const isLast = index === total - 1;
+    const quiz = content.quiz[index];
+    const check: Scene[] = quiz
+      ? [
+          {
+            kind: "check",
+            title: "עכשיו תורך",
+            question: quiz.question,
+            options: quiz.options,
+            correctIndex: quiz.correctIndex,
+            explanation: quiz.explanation,
+          },
+        ]
+      : [];
+    if (!isLast) return [...scenes, ...check];
+    const end = scenes.at(-1)?.kind === "points" ? scenes.length - 1 : scenes.length;
+    return [...scenes.slice(0, end), ...check, ...scenes.slice(end), closingScene(title)];
+  });
 }

@@ -1,14 +1,15 @@
 "use client";
 
-import { Play } from "lucide-react";
+import { Play, Sparkles } from "lucide-react";
 import * as React from "react";
 
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import type { LessonContent, LessonDetails } from "@/types/domain";
 
 import { useLesson } from "../lesson-context";
 import { Character } from "./character";
-import { lessonFilm } from "./films";
+import { lessonFilm, placeInLesson } from "./films";
 import { LessonPlayer } from "./player";
 import { TheatreDialog } from "./theatre";
 
@@ -18,14 +19,24 @@ export function LiveLesson({ details }: { details: LessonDetails & { content: Le
   const { lesson, content } = details;
   const [player, setPlayer] = React.useState<LessonPlayer | null>(null);
 
-  function start() {
+  // It is on the device, so the server does not know it.
+  const place = React.useSyncExternalStore(
+    () => () => {},
+    () => placeInLesson(details),
+    () => 0,
+  );
+
+  function start(goesOn: boolean) {
     const block = content.intro ?? content.simple[0] ?? content.sections[0]?.blocks[0];
     setPlayer(
       new LessonPlayer(
-        lessonFilm(details, async (question) =>
-          block
-            ? ask({ blockId: block.id, paragraph: block.text }, "question", question)
-            : { ok: false, status: 0, code: "empty", message: "אי אפשר לשאול על השיעור הזה." },
+        lessonFilm(
+          details,
+          async (question) =>
+            block
+              ? ask({ blockId: block.id, paragraph: block.text }, "question", question)
+              : { ok: false, status: 0, code: "empty", message: "אי אפשר לשאול על השיעור הזה." },
+          goesOn,
         ),
       ),
     );
@@ -42,12 +53,33 @@ export function LiveLesson({ details }: { details: LessonDetails & { content: Le
             המורה מלמד אותך בקול
           </h2>
           <p className="mt-1.5 text-[0.9375rem] leading-relaxed text-white/80 sm:text-base">
-            הסבר בדיבור עם הדגמות מונפשות. אפשר לעצור ולשאול בכל רגע.
+            סרטון אנימציה שמסביר את כל מה שכתוב בשיעור, חדש בכל פעם. אפשר לעצור ולשאול בכל רגע.
           </p>
-          <Button variant="inverse" size="lg" className="mt-4 px-5 sm:px-7" onClick={start}>
-            <Play aria-hidden className="fill-current" />
-            התחלת השיעור
-          </Button>
+          <div className="mt-4 flex flex-wrap gap-2.5">
+            {place > 0 && (
+              <Button
+                variant="inverse"
+                size="lg"
+                className="px-5 sm:px-7"
+                onClick={() => start(true)}
+              >
+                <Play aria-hidden className="fill-current" />
+                המשך מאיפה שעצרת
+              </Button>
+            )}
+            <Button
+              variant="inverse"
+              size="lg"
+              className={cn(
+                "px-5 sm:px-7",
+                place > 0 && "bg-white/10 text-white hover:bg-white/20",
+              )}
+              onClick={() => start(false)}
+            >
+              {place > 0 ? <Sparkles aria-hidden /> : <Play aria-hidden className="fill-current" />}
+              {place > 0 ? "סרטון חדש" : "התחלת השיעור"}
+            </Button>
+          </div>
         </div>
         <Character
           look="teacher"
