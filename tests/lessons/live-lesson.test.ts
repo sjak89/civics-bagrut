@@ -156,6 +156,18 @@ describe("what the AI skipped", () => {
     ]);
   });
 
+  it("is not the whole part: an answer that cannot be shown is asked for again", async () => {
+    let asked = 0;
+    const ask = async () => ({
+      scenes: ++asked === 1 ? [] : [{ ...draft(), items: [1, 2, 3, 4] }],
+    });
+    const scenes = await makeScenes("נושא", content, 0, ask as never);
+    expect(scenes.some((scene) => scene.title === "כותרת")).toBe(true);
+    await expect(
+      makeScenes("נושא", content, 0, (async () => ({ scenes: [] })) as never),
+    ).rejects.toThrow("לא מתאימה");
+  });
+
   it("is noticed also when a scene only claims to explain it", () => {
     const made = [said("גם הממשלה כפופה לחוק, והשופטים עצמאיים.", [0, 1, 2])];
     expect(withSkipped(items, made).map((scene) => scene.title)).toEqual([
