@@ -1,9 +1,9 @@
 "use client";
 
 import { ArrowRight } from "lucide-react";
-import Link from "next/link";
 import { useRef, useState } from "react";
 
+import Link from "@/components/shared/link";
 import { Notice } from "@/components/shared/notice";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";

@@ -53,9 +53,9 @@ export function MultipleChoice({
                 <span
                   className={cn(
                     "grid size-8 shrink-0 place-items-center rounded-sm bg-secondary text-sm font-semibold transition-colors",
-                    isSelected && !solution && "bg-primary text-white",
-                    showCorrect && "bg-success text-white",
-                    showWrong && "bg-destructive text-white",
+                    isSelected && !solution && "bg-primary text-primary-foreground",
+                    showCorrect && "bg-success text-primary-foreground",
+                    showWrong && "bg-destructive text-primary-foreground",
                   )}
                   aria-hidden
                 >

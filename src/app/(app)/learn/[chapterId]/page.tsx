@@ -1,17 +1,20 @@
-import { ArrowRight, Clock, MessageCircle, PencilLine, Star, ThumbsUp } from "lucide-react";
+import { Clock, MessageCircle, PencilLine, Star, ThumbsUp } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { ProgressRing } from "@/components/charts/progress-ring";
-import { ChapterIcon } from "@/components/shared/chapter-icon";
+import { Morph } from "@/components/layout/page-motion";
+import { BackLink } from "@/components/shared/back-link";
+import { ChapterGlyph } from "@/components/shared/chapter-icon";
 import { EmptyState } from "@/components/shared/empty-state";
+import Link from "@/components/shared/link";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { routes } from "@/config/navigation";
 import { LessonToggle } from "@/features/learn/lesson-toggle";
+import { chapterHue } from "@/lib/chapter-hue";
 import { countLabel, formatDuration, formatPercent } from "@/lib/format";
 import { lessonPoints } from "@/lib/points";
 import { chapterProgress, nextLessonOf, splitByMaterial } from "@/lib/progress";
@@ -40,59 +43,69 @@ export default async function ChapterPage({ params }: PageProps<"/learn/[chapter
 
   return (
     <div className="space-y-6">
-      <Link
-        href={routes.learn}
-        className="inline-flex h-11 items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-      >
-        <ArrowRight className="size-4" aria-hidden />
-        לכל הפרקים
-      </Link>
+      <BackLink href={routes.learn}>לכל הפרקים</BackLink>
 
-      <Card className="flex flex-col gap-6 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
-        <div className="min-w-0">
-          <div className="flex items-center gap-4">
-            <ChapterIcon name={chapter.icon} className="size-14 [&>svg]:size-7" />
-            <div>
-              <p className="text-sm text-muted-foreground">פרק {chapter.order}</p>
-              <StatusBadge status={status} />
+      <Morph name={`chapter-${chapter.id}`}>
+        <header
+          data-still
+          style={chapterHue(chapter.id)}
+          className="relative isolate flex flex-col gap-7 overflow-hidden rounded-2xl p-6 pt-32 text-white shadow-lift poster sm:flex-row sm:items-end sm:justify-between sm:p-9 sm:pt-40"
+        >
+          <ChapterGlyph
+            name={chapter.icon}
+            className="absolute -end-10 -top-8 -z-10 size-64 -rotate-12 text-white/20 sm:size-80"
+          />
+          <div className="min-w-0">
+            <div className="flex items-center gap-3">
+              <StatusBadge status={status} onPoster />
+              <p className="text-sm text-white/85">פרק {chapter.order}</p>
+            </div>
+            <h1 className="mt-3 text-[2.25rem] leading-[1.08] font-extrabold tracking-tight sm:text-5xl">
+              {chapter.title}
+            </h1>
+            <p className="mt-2 max-w-[55ch] leading-relaxed text-white/85">{chapter.description}</p>
+            <div className="mt-6 flex flex-wrap gap-2">
+              <Button asChild variant="inverse" size="lg" className="rounded-full">
+                <Link href={routes.practiceMode("mixed", chapter.id)}>
+                  <PencilLine aria-hidden />
+                  תרגול
+                </Link>
+              </Button>
+              <Button
+                asChild
+                size="lg"
+                className="rounded-full bg-white/20 text-white hover:bg-white/30"
+              >
+                <Link href={routes.tutor}>
+                  <MessageCircle aria-hidden />
+                  שאלה למורה
+                </Link>
+              </Button>
             </div>
           </div>
-          <h1 className="mt-5 text-[1.75rem] leading-tight font-bold tracking-tight">
-            {chapter.title}
-          </h1>
-          <p className="mt-2 max-w-[55ch] leading-relaxed text-muted-foreground">
-            {chapter.description}
-          </p>
-          <div className="mt-6 flex flex-wrap gap-2">
-            <Button asChild>
-              <Link href={routes.practiceMode("mixed", chapter.id)}>
-                <PencilLine aria-hidden />
-                תרגול
-              </Link>
-            </Button>
-            <Button asChild variant="secondary">
-              <Link href={routes.tutor}>
-                <MessageCircle aria-hidden />
-                שאלה למורה
-              </Link>
-            </Button>
+          <div className="flex items-center gap-5 sm:flex-col sm:gap-3 sm:text-center">
+            <ProgressRing
+              value={percent}
+              label="התקדמות בפרק"
+              size={112}
+              stroke={10}
+              trackClassName="stroke-white/25"
+              indicatorClassName="stroke-white"
+            >
+              <span className="text-2xl font-bold">{formatPercent(percent)}</span>
+            </ProgressRing>
+            <p className="text-sm text-white/85">
+              {completed} מתוך {total} שיעורים
+              {chapter.mastery !== null && (
+                <span className="block">
+                  ציון ממוצע:{" "}
+                  <strong className="font-semibold text-white">{chapter.mastery}</strong>
+                </span>
+              )}
+            </p>
           </div>
-        </div>
-        <div className="flex items-center gap-5 sm:flex-col sm:gap-3 sm:text-center">
-          <ProgressRing value={percent} label="התקדמות בפרק" size={120} stroke={10}>
-            <span className="text-2xl font-bold">{formatPercent(percent)}</span>
-          </ProgressRing>
-          <p className="text-sm text-muted-foreground">
-            {completed} מתוך {total} שיעורים
-            {chapter.mastery !== null && (
-              <span className="block">
-                ציון ממוצע:{" "}
-                <strong className="font-semibold text-foreground">{chapter.mastery}</strong>
-              </span>
-            )}
-          </p>
-        </div>
-      </Card>
+        </header>
+      </Morph>
 
       <section className="space-y-4">
         <h2 className="text-xl font-semibold">השיעורים בפרק</h2>

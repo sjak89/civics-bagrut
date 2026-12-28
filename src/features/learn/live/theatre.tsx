@@ -123,6 +123,7 @@ function Theatre({
 
       <div
         className="relative min-h-0 flex-1 bg-background text-foreground lg:mx-5 lg:rounded-xl lg:[clip-path:inset(0_round_1rem)]"
+        data-theme="light"
         data-scene={scene.kind}
       >
         {scene.kind === "check" ? (
@@ -336,7 +337,7 @@ function Question({ player, state }: { player: LessonPlayer; state: LessonSnapsh
               aria-label="השאלה שלך"
               placeholder={voice === "live" ? "או לכתוב כאן" : "כותבים כאן את השאלה"}
               enterKeyHint="send"
-              className="h-11 min-w-0 flex-1 rounded-md bg-white px-3.5 text-base text-foreground placeholder:text-muted-foreground"
+              className="h-11 min-w-0 flex-1 rounded-md bg-white px-3.5 text-base text-navy placeholder:text-[#636368]"
             />
             <Button
               type="submit"

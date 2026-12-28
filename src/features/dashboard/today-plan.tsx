@@ -14,10 +14,10 @@ import {
   RotateCcw,
   type LucideIcon,
 } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
+import Link from "@/components/shared/link";
 import { Notice } from "@/components/shared/notice";
 import { Card } from "@/components/ui/card";
 import { useStartRound } from "@/features/practice/use-start-round";
@@ -122,7 +122,7 @@ function Step({
       <span
         className={cn(
           "grid size-10 shrink-0 place-items-center rounded-md bg-primary-soft text-primary",
-          step.isDone && "bg-success text-white",
+          step.isDone && "bg-success text-primary-foreground",
         )}
       >
         <Icon className="size-5" aria-hidden />

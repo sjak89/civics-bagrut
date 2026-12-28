@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   /* config options here */
+  // The open app compares this with the version of the server, see use-fresh-version.ts.
+  env: { NEXT_PUBLIC_APP_VERSION: process.env.VERCEL_GIT_COMMIT_SHA ?? "local" },
   cacheComponents: true,
   partialPrefetching: true,
   // These read files with native code or load their own workers, so they stay unbundled.

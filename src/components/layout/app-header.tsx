@@ -9,7 +9,15 @@ import { services } from "@/services";
 
 export function AppHeader() {
   return (
-    <header className="sticky top-0 z-30 bg-background/80 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
+    <header
+      style={{ viewTransitionName: "app-header" }}
+      className="sticky top-0 z-30 pt-[env(safe-area-inset-top)]"
+    >
+      {/* What scrolls under the header fades out, without a line where it ends. */}
+      <div
+        aria-hidden
+        className="app-bar pointer-events-none absolute inset-x-0 top-0 -bottom-4 -z-10 bg-background/30 mask-linear-[to_bottom,black_60%,transparent] backdrop-blur-xl"
+      />
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6 lg:justify-end lg:px-8">
         <div className="lg:hidden">
           <Brand />

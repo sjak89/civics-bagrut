@@ -12,7 +12,7 @@ export function PageHeader({
   return (
     <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div>
-        <h1 className="text-[1.75rem] leading-tight font-bold tracking-tight sm:text-[2rem]">
+        <h1 className="text-[2.25rem] leading-[1.08] font-extrabold tracking-tight sm:text-[2.75rem]">
           {title}
         </h1>
         {description && (

@@ -51,7 +51,7 @@ export function ChapterBrowser({ chapters }: { chapters: Chapter[] }) {
         ) : (
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
             {visible.map((chapter) => (
-              <li key={chapter.id}>
+              <li key={chapter.id} className="scroll-in">
                 <ChapterCard chapter={chapter} />
               </li>
             ))}

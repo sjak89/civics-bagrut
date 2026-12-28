@@ -4,6 +4,7 @@ import { ChevronDown, LoaderCircle, Play } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 
 import { Notice } from "@/components/shared/notice";
+import { IconTile } from "@/components/shared/icon-tile";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -49,7 +50,7 @@ export function RoundBuilder({
         <fieldset>
           <legend className="mb-3 font-semibold">מה מתרגלים?</legend>
           <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-3">
-            {practiceModes.map(({ mode: value, title, description, icon: Icon }) => (
+            {practiceModes.map(({ mode: value, title, description, icon: Icon, hue }) => (
               <label
                 key={value}
                 className="flex cursor-pointer flex-col gap-2.5 rounded-lg border p-3.5 transition-colors hover:bg-accent has-checked:border-primary has-checked:bg-primary-soft has-focus-visible:ring-3 has-focus-visible:ring-primary/25 sm:flex-row sm:items-center sm:p-4"
@@ -62,7 +63,9 @@ export function RoundBuilder({
                   onChange={() => setMode(value)}
                   className="sr-only"
                 />
-                <Icon className="size-6 shrink-0 text-primary" strokeWidth={1.75} aria-hidden />
+                <IconTile hue={hue}>
+                  <Icon />
+                </IconTile>
                 <span>
                   <span className="block leading-snug font-semibold">{title}</span>
                   <span className="mt-0.5 block text-sm leading-snug text-muted-foreground">

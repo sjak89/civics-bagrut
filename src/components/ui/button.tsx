@@ -5,18 +5,18 @@ import { Slot } from "radix-ui";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-[0.9375rem] font-medium whitespace-nowrap transition-[background-color,color,box-shadow,transform] duration-200 ease-out-soft select-none active:scale-[0.98] disabled:pointer-events-none disabled:opacity-45 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-[1.125rem]",
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-[0.9375rem] font-medium whitespace-nowrap transition-[background-color,color,box-shadow,transform] duration-300 ease-spring select-none active:scale-[0.95] active:duration-100 disabled:pointer-events-none disabled:opacity-45 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-[1.125rem]",
   {
     variants: {
       variant: {
         default: "bg-primary text-primary-foreground hover:bg-primary-hover",
-        ai: "bg-ai text-white hover:bg-ai-hover",
+        ai: "bg-ai text-primary-foreground hover:bg-ai-hover",
         secondary: "bg-secondary text-secondary-foreground hover:bg-track",
         outline: "border border-input bg-card hover:bg-accent",
         ghost: "hover:bg-accent",
-        soft: "bg-primary-soft text-primary hover:bg-[#d8e8f9]",
+        soft: "bg-primary-soft text-primary hover:bg-primary/25",
         inverse: "bg-white text-navy hover:bg-[#e8e8ed]",
-        destructive: "bg-destructive text-white hover:bg-[#a52531]",
+        destructive: "bg-destructive text-primary-foreground hover:bg-destructive/85",
       },
       size: {
         default: "h-11 px-5",

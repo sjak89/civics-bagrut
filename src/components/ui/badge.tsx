@@ -14,7 +14,7 @@ const badgeVariants = cva(
         success: "bg-success-soft text-success",
         warning: "bg-warning-soft text-warning",
         destructive: "bg-destructive-soft text-destructive",
-        inverse: "bg-white/12 text-white",
+        inverse: "bg-black/30 text-white ring-1 ring-white/20",
       },
     },
     defaultVariants: { variant: "neutral" },

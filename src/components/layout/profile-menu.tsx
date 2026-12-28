@@ -1,9 +1,9 @@
 "use client";
 
 import { ChartColumn, LogOut, Settings, UserRound } from "lucide-react";
-import Link from "next/link";
 import { useState } from "react";
 
+import Link from "@/components/shared/link";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { routes } from "@/config/navigation";
 import { callApi } from "@/lib/api/client";

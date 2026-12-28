@@ -1,55 +1,67 @@
 import { ThumbsUp } from "lucide-react";
-import Link from "next/link";
 
-import { ChapterIcon } from "@/components/shared/chapter-icon";
+import { Morph } from "@/components/layout/page-motion";
+import { ChapterGlyph } from "@/components/shared/chapter-icon";
+import Link from "@/components/shared/link";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Progress } from "@/components/ui/progress";
 import { routes } from "@/config/navigation";
+import { chapterHue } from "@/lib/chapter-hue";
 import { countLabel, formatPercent } from "@/lib/format";
 import { chapterProgress } from "@/lib/progress";
+import { cn } from "@/lib/utils";
 import type { Chapter } from "@/types/domain";
 
-export function ChapterCard({ chapter }: { chapter: Chapter }) {
+/** The poster of a chapter. Pressing it makes it grow into the top of the chapter's own page. */
+export function ChapterCard({ chapter, className }: { chapter: Chapter; className?: string }) {
   const { completed, total, percent, status } = chapterProgress(chapter);
   const taught = chapter.lessons.filter((lesson) => lesson.conceptCount > 0).length;
   return (
-    <Link
-      href={routes.chapter(chapter.id)}
-      className="flex h-full flex-col rounded-xl bg-card p-5 shadow-card transition-[box-shadow,transform] duration-300 ease-out-soft hover:shadow-lift active:scale-[0.985]"
-    >
-      <div className="flex items-start justify-between gap-3">
-        <ChapterIcon name={chapter.icon} />
-        <StatusBadge status={status} />
-      </div>
-      <p className="mt-4 text-[0.8125rem] text-muted-foreground">פרק {chapter.order}</p>
-      <h3 className="mt-0.5 text-lg leading-snug font-semibold">{chapter.title}</h3>
-      <p className="mt-1 mb-4 line-clamp-2 text-sm leading-relaxed text-muted-foreground">
-        {chapter.description}
-      </p>
-      <div className="mt-auto">
-        {taught === 0 && <p className="mb-3 text-sm text-muted-foreground">אין עדיין חומר שלך</p>}
-        <div className="mb-2 flex items-baseline justify-between text-sm">
-          <span
-            className={
-              taught > 0
-                ? "inline-flex items-center gap-1.5 font-medium text-success"
-                : "text-muted-foreground"
-            }
-          >
-            {taught > 0 && <ThumbsUp className="size-4" aria-hidden />}
-            {completed === 0
-              ? countLabel(total, "שיעור אחד", "שיעורים")
-              : `${completed} מתוך ${total} שיעורים`}
-            {taught > 0 && " עם חומר"}
-          </span>
-          <span className="font-semibold">{formatPercent(percent)}</span>
-        </div>
-        <Progress
-          value={percent}
-          label={`התקדמות בפרק ${chapter.title}`}
-          indicatorClassName={status === "completed" ? "bg-success" : undefined}
+    <Morph name={`chapter-${chapter.id}`}>
+      <Link
+        href={routes.chapter(chapter.id)}
+        style={chapterHue(chapter.id)}
+        className={cn(
+          "group relative isolate flex h-full min-h-72 flex-col overflow-hidden rounded-2xl p-5 text-white shadow-lift transition-[scale,filter] duration-400 ease-spring poster hover:brightness-110 active:scale-[0.96]",
+          taught === 0 && "saturate-[0.55]",
+          className,
+        )}
+      >
+        <ChapterGlyph
+          name={chapter.icon}
+          className="absolute -end-7 -top-5 -z-10 size-48 -rotate-12 text-white/20 transition-transform duration-700 ease-spring group-hover:scale-110 group-hover:-rotate-6"
         />
-      </div>
-    </Link>
+        <div className="flex items-start justify-between gap-3">
+          <StatusBadge status={status} onPoster />
+        </div>
+        <div className="mt-auto pt-14">
+          <p className="text-[0.8125rem] font-medium text-white/80">פרק {chapter.order}</p>
+          <h3 className="mt-0.5 text-2xl leading-tight font-bold tracking-tight">
+            {chapter.title}
+          </h3>
+          <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-white/80">
+            {chapter.description}
+          </p>
+          <div className="mt-4 mb-2 flex items-baseline justify-between gap-3 text-sm">
+            <span className="inline-flex items-center gap-1.5 font-medium text-white/90">
+              {taught > 0 && <ThumbsUp className="size-4 shrink-0" aria-hidden />}
+              <span>
+                {completed === 0
+                  ? countLabel(total, "שיעור אחד", "שיעורים")
+                  : `${completed} מתוך ${total} שיעורים`}
+                {taught > 0 ? " עם חומר" : ", אין עדיין חומר שלך"}
+              </span>
+            </span>
+            <span className="font-semibold tabular-nums">{formatPercent(percent)}</span>
+          </div>
+          <Progress
+            value={percent}
+            label={`התקדמות בפרק ${chapter.title}`}
+            className="bg-white/25"
+            indicatorClassName="bg-white"
+          />
+        </div>
+      </Link>
+    </Morph>
   );
 }

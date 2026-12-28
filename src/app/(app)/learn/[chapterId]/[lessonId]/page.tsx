@@ -1,10 +1,10 @@
 import { ArrowLeft, FileText } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { BackLink } from "@/components/shared/back-link";
 import { EmptyState } from "@/components/shared/empty-state";
+import Link from "@/components/shared/link";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { routes } from "@/config/navigation";
@@ -39,7 +39,7 @@ export default async function LessonPage({ params }: Props) {
     <div className="mx-auto max-w-4xl space-y-4 sm:space-y-5">
       <BackLink href={routes.chapter(chapter.id)}>{chapter.title}</BackLink>
       <header className="-mt-2">
-        <h1 className="text-[1.75rem] leading-tight font-bold tracking-tight sm:text-[2rem]">
+        <h1 className="text-[2.125rem] leading-[1.1] font-extrabold tracking-tight sm:text-[2.75rem]">
           {lesson.title}
         </h1>
         {content && hasMaterial && (
