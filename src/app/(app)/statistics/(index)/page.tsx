@@ -48,6 +48,7 @@ export default async function StatisticsPage() {
     <div className="space-y-8">
       <div className="space-y-6">
         <PageHeader
+          inBar
           title="ההתקדמות שלי"
           description="כל הנתונים כאן נאספים מהשיעורים, מהתרגולים ומהבחינות שלך."
         />

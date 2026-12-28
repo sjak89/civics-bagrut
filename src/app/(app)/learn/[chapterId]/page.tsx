@@ -1,4 +1,4 @@
-import { Clock, MessageCircle, PencilLine, Star, ThumbsUp } from "lucide-react";
+import { Clock, MessageCircle, PencilLine, Star } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -51,7 +51,7 @@ export default async function ChapterPage({ params }: PageProps<"/learn/[chapter
         <header
           data-still
           style={chapterHue(chapter.id)}
-          className="relative isolate flex flex-col gap-7 overflow-hidden rounded-2xl p-6 pt-32 text-white shadow-lift poster sm:flex-row sm:items-end sm:justify-between sm:p-9 sm:pt-40"
+          className="relative isolate flex flex-col gap-5 overflow-hidden rounded-2xl p-5 pt-14 text-white shadow-lift poster sm:flex-row sm:items-end sm:justify-between sm:p-9 sm:pt-40"
         >
           <ChapterGlyph
             name={chapter.icon}
@@ -62,11 +62,11 @@ export default async function ChapterPage({ params }: PageProps<"/learn/[chapter
               <StatusBadge status={status} onPoster />
               <p className="text-sm text-white/85">פרק {chapter.order}</p>
             </div>
-            <h1 className="mt-3 text-[2.25rem] leading-[1.08] font-extrabold tracking-tight sm:text-5xl">
+            <h1 className="mt-2.5 text-[1.75rem] leading-[1.12] font-extrabold tracking-tight sm:text-5xl">
               {chapter.title}
             </h1>
             <p className="mt-2 max-w-[55ch] leading-relaxed text-white/85">{chapter.description}</p>
-            <div className="mt-6 flex flex-wrap gap-2">
+            <div className="mt-4 flex flex-wrap gap-2 sm:mt-6">
               <Button asChild variant="inverse" size="lg" className="rounded-full">
                 <Link href={routes.practiceMode("mixed", chapter.id)}>
                   <PencilLine aria-hidden />
@@ -85,17 +85,19 @@ export default async function ChapterPage({ params }: PageProps<"/learn/[chapter
               </Button>
             </div>
           </div>
-          <div className="flex items-center gap-5 sm:flex-col sm:gap-3 sm:text-center">
-            <ProgressRing
-              value={percent}
-              label="התקדמות בפרק"
-              size={112}
-              stroke={10}
-              trackClassName="stroke-white/25"
-              indicatorClassName="stroke-white"
-            >
-              <span className="text-2xl font-bold">{formatPercent(percent)}</span>
-            </ProgressRing>
+          <div className="flex items-center gap-4 sm:flex-col sm:gap-3 sm:text-center">
+            <div className="shrink-0 max-sm:[zoom:0.62]">
+              <ProgressRing
+                value={percent}
+                label="התקדמות בפרק"
+                size={112}
+                stroke={10}
+                trackClassName="stroke-white/25"
+                indicatorClassName="stroke-white"
+              >
+                <span className="text-2xl font-bold">{formatPercent(percent)}</span>
+              </ProgressRing>
+            </div>
             <p className="text-sm text-white/85">
               {completed} מתוך {countLabel(total, "שיעור אחד", "שיעורים")}
               {left && <strong className="block text-base font-semibold text-white">{left}</strong>}
@@ -123,7 +125,7 @@ export default async function ChapterPage({ params }: PageProps<"/learn/[chapter
                 <li
                   key={lesson.id}
                   className={cn(
-                    "flex flex-wrap items-center gap-4 px-5 py-4 sm:px-6",
+                    "flex flex-wrap items-center gap-4 px-4 py-2.5 sm:px-6 sm:py-4",
                     isNext && "bg-primary-soft/60",
                   )}
                 >
@@ -178,17 +180,13 @@ function LessonInfo({ lesson }: { lesson: Lesson }) {
         "אין עדיין חומר על הנושא"
       ) : (
         <>
-          <Badge variant="success">
-            <ThumbsUp aria-hidden />
-            יש חומר
-          </Badge>
           {state === "ready" && (
             <span className="inline-flex items-center gap-1.5">
               <Clock className="size-3.5" aria-hidden />
               {formatDuration(lesson.minutes)}
             </span>
           )}
-          <span>{countLabel(lesson.conceptCount, "מושג אחד", "מושגים")} מהחומרים שלך</span>
+          <span>{countLabel(lesson.conceptCount, "מושג אחד", "מושגים")}</span>
           {state === "unwritten" && <span>ייכתב בפתיחה</span>}
           {state === "writing" && <span className="text-ai">בכתיבה</span>}
           {state === "failed" && <span className="text-destructive">הכתיבה נכשלה</span>}

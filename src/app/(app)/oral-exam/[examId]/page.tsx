@@ -33,7 +33,9 @@ export default async function OralExaminationPage({ params }: PageProps<"/oral-e
   }
   return (
     <div className="space-y-6">
-      <BackLink href={routes.oralExam}>לכל הבחינות</BackLink>
+      <BackLink always href={routes.oralExam}>
+        לכל הבחינות
+      </BackLink>
       <PageHeader
         title={exam.report ? "דוח הבחינה" : title}
         description={`${title} · ${formatDate(exam.startedAt)} · ${countLabel(exam.minutes, "דקה אחת", "דקות")}${exam.withHelp ? " · עם עזרת תשובות" : ""}`}
