@@ -1,7 +1,7 @@
 import postgres from "npm:postgres@3.4.7";
 
 /** Settings that only Edge Functions read. Vault keeps them encrypted in the database. */
-const sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { prepare: false, max: 1 });
+export const sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { prepare: false, max: 1 });
 
 export async function readSecret(name: string): Promise<string | null> {
   const [row] = await sql`

@@ -2045,6 +2045,45 @@ export type Database = {
           },
         ];
       };
+      study_reminders: {
+        Row: {
+          auth: string;
+          created_at: string;
+          endpoint: string;
+          last_sent_on: string | null;
+          p256dh: string;
+          remind_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          auth: string;
+          created_at?: string;
+          endpoint: string;
+          last_sent_on?: string | null;
+          p256dh: string;
+          remind_at: string;
+          user_id: string;
+        };
+        Update: {
+          auth?: string;
+          created_at?: string;
+          endpoint?: string;
+          last_sent_on?: string | null;
+          p256dh?: string;
+          remind_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "study_reminders_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       study_statistics: {
         Row: {
           answers_correct: number;
@@ -2830,6 +2869,10 @@ export type Database = {
         Returns: undefined;
       };
       save_section_analysis: { Args: { p_facts: Json; p_sections: Json }; Returns: undefined };
+      save_study_reminder: {
+        Args: { p_auth: string; p_endpoint: string; p_p256dh: string; p_remind_at: string };
+        Returns: undefined;
+      };
       save_written_answers: { Args: { p_answers: Json; p_exam_id: string }; Returns: boolean };
       save_written_exam_grades: {
         Args: { p_answers: Json; p_exam_id: string; p_grade: number; p_lease_id: string };
