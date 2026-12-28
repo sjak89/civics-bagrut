@@ -4,6 +4,7 @@ import { useParams } from "next/navigation";
 import { Suspense } from "react";
 
 import { Morph } from "@/components/layout/page-motion";
+import { SkeletonCard, SkeletonList } from "@/components/shared/page-skeleton";
 import { Skeleton } from "@/components/ui/skeleton";
 import { chapterHue } from "@/lib/chapter-hue";
 
@@ -47,7 +48,7 @@ function Outline({ chapterId, lessonId }: { chapterId?: string; lessonId?: strin
       ) : (
         <Skeleton className="h-96 w-full rounded-2xl" />
       )}
-      <Skeleton className="h-40 w-full rounded-xl" />
+      {lessonId ? <SkeletonCard lines={4} /> : <SkeletonList />}
     </div>
   );
 }

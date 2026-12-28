@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useEffectEvent, useState } from "react";
 
 import { Notice } from "@/components/shared/notice";
+import { SkeletonText } from "@/components/shared/page-skeleton";
 import { Button } from "@/components/ui/button";
 import { callApi } from "@/lib/api/client";
 import type { WrittenExamStatus } from "@/types/domain";
@@ -101,6 +102,8 @@ export function ExamWaiting({
       <p className="mt-1.5 max-w-[44ch] leading-relaxed text-muted-foreground">
         {message ?? texts[status].text}
       </p>
+      {/* The place of what is on its way. */}
+      <SkeletonText lines={5} className="mt-8 w-full max-w-2xl" />
     </div>
   );
 }

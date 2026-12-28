@@ -1,0 +1,184 @@
+/*
+ * The opening of the app, see opening.tsx. All of it is CSS that ends by itself: the page loads
+ * behind it, and nothing the page does can keep it on the screen. Only `transform` and `opacity`
+ * change, so it stays smooth while the page starts.
+ */
+.opening {
+  display: none;
+}
+html[data-opening] .opening {
+  /* The picture of a changing screen is drawn above the page, so the opening is above that too. */
+  view-transition-name: opening;
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 2.25rem;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  background:
+    radial-gradient(90% 55% at 85% 0%, rgb(124 63 240 / 0.34), transparent),
+    radial-gradient(90% 55% at 10% 100%, rgb(31 91 224 / 0.36), transparent), var(--background);
+  animation: opening-leave 0.45s 3.55s ease-in both;
+}
+/* After a press it leaves at once. */
+html[data-opening="skip"] .opening {
+  animation: opening-leave 0.2s ease-in both;
+}
+::view-transition-group(opening) {
+  z-index: 100;
+  animation: none;
+}
+::view-transition-old(opening) {
+  display: none;
+}
+::view-transition-new(opening) {
+  animation: none;
+}
+@keyframes opening-leave {
+  to {
+    opacity: 0;
+    visibility: hidden;
+    transform: scale(1.12);
+  }
+}
+
+/* The building is drawn on the grid of 64 of the logo. It starts at the size it has on the launch screen. */
+.opening-building {
+  --unit: calc(min(12rem, 52vw, 28vh) / 64);
+  position: relative;
+  width: calc(var(--unit) * 64);
+  height: calc(var(--unit) * 64);
+  animation: opening-grow 0.7s 0.1s var(--ease-out-soft) both;
+}
+@keyframes opening-grow {
+  from {
+    transform: scale(0.5);
+  }
+}
+.opening-tile {
+  position: absolute;
+  inset: 0;
+  border-radius: 25%;
+  background: #0e1c3d;
+  animation: opening-fade 0.4s 0.1s ease-out both;
+}
+@keyframes opening-fade {
+  to {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+/* Light behind the building once it stands. */
+.opening-light {
+  position: absolute;
+  inset: -55%;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    rgb(108 180 255 / 0.5),
+    rgb(139 92 246 / 0.24) 45%,
+    transparent
+  );
+  animation: opening-light 1.1s 2.15s var(--ease-out-soft) both;
+}
+@keyframes opening-light {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  40% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.75;
+  }
+}
+
+.opening-stick,
+.opening-letter {
+  --home: translate(0, 0) rotate(var(--angle, 0deg));
+  --away: translate(var(--x), var(--y)) rotate(calc(var(--angle, 0deg) + var(--turn)));
+  --drift: translate(calc(var(--x) * 1.08), calc(var(--y) * 1.08))
+    rotate(calc(var(--angle, 0deg) + var(--turn) * 1.2));
+}
+.opening-stick {
+  position: absolute;
+  left: calc(var(--unit) * (var(--cx) - var(--length) / 2));
+  top: calc(var(--unit) * (var(--cy) - 1.75));
+  width: calc(var(--unit) * var(--length));
+  height: calc(var(--unit) * 3.5);
+  border-radius: 999px;
+  background: #fff;
+  animation:
+    opening-scatter 1.6s 0.1s both,
+    opening-home 0.75s var(--at) var(--ease-spring) forwards;
+}
+/* While the pieces are apart each has a colour of the app. Together they are the white logo. */
+.opening-stick::before {
+  content: "";
+  position: absolute;
+  inset: -0.5px;
+  border-radius: inherit;
+  background: var(--colour);
+  animation: opening-colour 2.6s both;
+}
+@keyframes opening-colour {
+  0%,
+  4% {
+    opacity: 0;
+  }
+  18%,
+  60% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes opening-scatter {
+  from {
+    transform: var(--home);
+    animation-timing-function: var(--ease-out-soft);
+  }
+  45% {
+    transform: var(--away);
+    animation-timing-function: linear;
+  }
+  to {
+    transform: var(--drift);
+  }
+}
+@keyframes opening-home {
+  from {
+    transform: var(--drift);
+  }
+  to {
+    transform: var(--home);
+  }
+}
+
+.opening-words {
+  position: relative;
+  font-size: min(2.5rem, 11vw);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  text-align: center;
+  white-space: pre;
+}
+.opening-letter {
+  display: inline-block;
+  animation:
+    opening-appear 0.5s 0.2s ease-out both,
+    opening-scatter 1.6s 0.1s both,
+    opening-home 0.7s var(--at) var(--ease-spring) forwards;
+}
+@keyframes opening-appear {
+  from {
+    opacity: 0;
+  }
+}

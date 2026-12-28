@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useEffectEvent, useState } from "react";
 
 import { Notice } from "@/components/shared/notice";
+import { SkeletonText } from "@/components/shared/page-skeleton";
 import { Button } from "@/components/ui/button";
 import { callApi } from "@/lib/api/client";
 
@@ -107,6 +108,8 @@ export function LessonWriter({
         {message ??
           "זה קורה רק בפעם הראשונה, ויכול לקחת כמה דקות. אפשר לצאת ולחזור, הכתיבה ממשיכה."}
       </p>
+      {/* The place of what is on its way. */}
+      <SkeletonText lines={5} className="mt-8 w-full max-w-2xl" />
     </div>
   );
 }

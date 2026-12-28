@@ -2,6 +2,7 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 
+import { REDUCE_MOTION_KEY } from "@/config/storage";
 import { callApi } from "@/lib/api/client";
 import type { Preferences } from "@/types/domain";
 
@@ -34,6 +35,16 @@ function notify() {
   listeners.forEach((listener) => listener());
 }
 
+/** The next opening of the app plays before the profile is loaded, so the device remembers this. */
+function rememberMotion({ reduceMotion }: Preferences) {
+  try {
+    if (reduceMotion) localStorage.setItem(REDUCE_MOTION_KEY, "1");
+    else localStorage.removeItem(REDUCE_MOTION_KEY);
+  } catch {
+    // Without storage the opening plays, and stops when the profile arrives.
+  }
+}
+
 function subscribe(listener: () => void) {
   listeners.add(listener);
   return () => {
@@ -63,6 +74,7 @@ async function flush() {
 
 export function updatePreferences(patch: Partial<Preferences>) {
   current = { ...(current ?? defaults), ...patch };
+  rememberMotion(current);
   pending = { ...pending, ...patch };
   saveState = { status: "saving" };
   window.clearTimeout(timer);
@@ -86,6 +98,7 @@ export function usePreferences(initial: Preferences = defaults) {
   useEffect(() => {
     if (current || initial === defaults) return;
     current = initial;
+    rememberMotion(current);
     notify();
   }, [initial]);
   return useSyncExternalStore(

@@ -459,6 +459,25 @@
   }
 }
 
+/* The outline of what is loading, with light that passes over it in the direction of reading. */
+@utility shimmer {
+  position: relative;
+  overflow: hidden;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.11), transparent);
+    transform: translateX(100%);
+    animation: shimmer 1.7s ease-in-out infinite;
+  }
+}
+@keyframes shimmer {
+  to {
+    transform: translateX(-100%);
+  }
+}
+
 @keyframes float {
   50% {
     transform: translateY(-14px) rotate(5deg);

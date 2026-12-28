@@ -4,6 +4,7 @@ import "./globals.css";
 import type { Metadata, Viewport } from "next";
 
 import { DeviceSetup } from "@/components/layout/device-setup";
+import { Opening } from "@/components/layout/opening";
 import { Providers } from "@/components/layout/providers";
 import { siteConfig } from "@/config/site";
 import { env } from "@/lib/env";
@@ -51,8 +52,10 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="he" dir="rtl">
+    // The script of the opening marks this element before React starts.
+    <html lang="he" dir="rtl" suppressHydrationWarning>
       <body>
+        <Opening />
         <Providers>
           {children}
           <InstallOffer />
