@@ -8,6 +8,7 @@ import { fetchAll } from "@/lib/supabase/fetch-all";
 import { unwrap } from "@/lib/supabase/result";
 import { toApiError } from "@/server/ai/api-error";
 import { isAiConfigured, type AskAi } from "@/server/ai/client";
+import { countToday } from "@/server/daily-limit";
 import { generateQuestions, shuffle } from "@/server/questions/generate";
 import { listConcepts, loadQuestionSource, type ConceptPlace } from "@/server/questions/source";
 import type { QuestionSpec, QuestionType } from "@/server/questions/types";
@@ -35,7 +36,6 @@ const PER_REQUEST = 8;
 const NEIGHBOURS = 8;
 /** Some pairs may be left out by the checks, and a question needs three. */
 const PAIRS = 5;
-const REQUESTS_PER_DAY = 40;
 const TIMEOUT_MS = 100_000;
 
 interface Item {
@@ -327,16 +327,7 @@ async function writeQuestions(
     slots.slice(index * PER_REQUEST, (index + 1) * PER_REQUEST),
   );
   for (let used = 0; used < groups.length; used++) {
-    const allowed = unwrap(
-      await db.rpc("count_ai_use", {
-        p_user_id: userId,
-        p_kind: "questions",
-        p_limit: REQUESTS_PER_DAY,
-      }),
-    );
-    if (!allowed) {
-      throw new ApiError(429, "daily_limit", "הגעת למספר השאלות החדשות היומי. אפשר להמשיך מחר.");
-    }
+    await countToday(db, userId, "questions", "הגעת למספר השאלות החדשות היומי. אפשר להמשיך מחר.");
   }
 
   const counts = new Map<string, number>();

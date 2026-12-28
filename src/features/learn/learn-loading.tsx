@@ -31,7 +31,7 @@ function Outline({ chapterId, lessonId }: { chapterId?: string; lessonId?: strin
       className={
         lessonId
           ? "aspect-[3/4] max-h-[38rem] w-full rounded-2xl poster min-[480px]:aspect-video"
-          : "h-[33.75rem] w-full rounded-2xl poster sm:h-96"
+          : "h-[23rem] w-full rounded-2xl poster sm:h-96"
       }
     />
   );
@@ -41,8 +41,8 @@ function Outline({ chapterId, lessonId }: { chapterId?: string; lessonId?: strin
       aria-label="העמוד נטען"
       className={lessonId ? "mx-auto max-w-4xl space-y-4 sm:space-y-5" : "space-y-6"}
     >
-      <Skeleton className="my-3 h-5 w-36" />
-      {lessonId && <Skeleton className="h-11 w-64 max-w-full" />}
+      <Skeleton className="my-3 h-5 w-36 max-lg:hidden" />
+      {lessonId && <Skeleton className="h-8 w-64 max-w-full sm:h-11" />}
       {chapterId ? (
         <Morph name={lessonId ? `film-${lessonId}` : `chapter-${chapterId}`}>{poster}</Morph>
       ) : (

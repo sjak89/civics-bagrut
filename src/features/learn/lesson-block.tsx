@@ -154,7 +154,10 @@ export function LessonText({ block, className }: { block: LessonBlock; className
 
   return (
     <>
-      <p data-text={block.id} className={cn("leading-[1.8] whitespace-pre-line", className)}>
+      <p
+        data-text={block.id}
+        className={cn("leading-[1.8] whitespace-pre-line selectable", className)}
+      >
         {parts}
       </p>
       {places.length > 0 && (

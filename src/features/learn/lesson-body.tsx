@@ -186,7 +186,7 @@ function TextPart({
           className="size-4.5 shrink-0 text-muted-foreground transition-transform duration-300 ease-out-soft group-open/part:rotate-180"
         />
       </summary>
-      <section aria-labelledby={id} className="px-4 pt-2 pb-6 sm:px-5">
+      <section aria-labelledby={id} className="px-4 pt-2 pb-6 selectable sm:px-5">
         {children}
       </section>
     </details>

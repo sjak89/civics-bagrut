@@ -10,7 +10,11 @@ export default async function SettingsPage() {
   const { preferences } = await services.profile.getProfile();
   return (
     <div className="space-y-6">
-      <PageHeader title="הגדרות" description="השינויים נשמרים בחשבון שלך ומופיעים בכל מכשיר." />
+      <PageHeader
+        inBar
+        title="הגדרות"
+        description="השינויים נשמרים בחשבון שלך ומופיעים בכל מכשיר."
+      />
       <SettingsForm initial={preferences} />
     </div>
   );

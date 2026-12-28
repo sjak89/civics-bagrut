@@ -36,14 +36,16 @@ export function ExamCountdown({ initial }: { initial: Preferences }) {
   return (
     <Link
       href={routes.settings}
-      className="flex items-center gap-3 rounded-lg bg-card py-3 ps-3 pe-5 shadow-card transition-[scale,background-color] duration-300 ease-spring hover:bg-accent active:scale-[0.97]"
+      className="flex items-center gap-2 rounded-full bg-card/80 px-3.5 py-2.5 shadow-card transition-[scale,background-color] duration-300 ease-spring hover:bg-accent active:scale-[0.97] lg:gap-3 lg:rounded-lg lg:py-3 lg:ps-3 lg:pe-5"
     >
-      <span className="grid size-11 shrink-0 place-items-center rounded-md bg-primary-soft text-primary">
+      <span className="grid shrink-0 place-items-center text-primary lg:size-11 lg:rounded-md lg:bg-primary-soft">
         <CalendarDays className="size-5" aria-hidden />
       </span>
       <span>
-        <span className="block leading-snug font-semibold">{title}</span>
-        <span className="text-sm text-muted-foreground">{detail}</span>
+        <span className="block text-[0.9375rem] leading-6 font-semibold lg:text-base lg:leading-snug">
+          {title}
+        </span>
+        <span className="text-sm text-muted-foreground max-lg:sr-only">{detail}</span>
       </span>
     </Link>
   );

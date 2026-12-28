@@ -50,6 +50,7 @@ export default async function HistoryPage({ searchParams }: PageProps<"/statisti
       <div>
         <BackLink href={routes.statistics}>ההתקדמות שלי</BackLink>
         <PageHeader
+          inBar
           title="היסטוריית הלמידה"
           description="כל שיעור, תרגול ובחינה, מהחדש לישן. לחיצה פותחת אותם שוב."
         />
