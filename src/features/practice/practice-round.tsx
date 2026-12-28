@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
 import { Notice } from "@/components/shared/notice";
@@ -16,6 +17,7 @@ import type { PracticeAnswer, PracticeResult, PracticeRound } from "@/types/doma
 
 /** Goes through a round. Every answer is saved at once, so the round can be continued later. */
 export function PracticeRoundView({ round }: { round: PracticeRound }) {
+  const router = useRouter();
   const [steps, setSteps] = useState(round.steps);
   const [index, setIndex] = useState(() => {
     const open = round.steps.findIndex((step) => step.result === null);
@@ -51,6 +53,8 @@ export function PracticeRoundView({ round }: { round: PracticeRound }) {
   function next() {
     setError(null);
     setIndex((current) => current + 1);
+    // The other pages show what this round changed, also when the student goes back to them.
+    if (index === steps.length - 1) router.refresh();
     window.scrollTo({ top: 0 });
     // Screen readers continue from the top of the new question.
     heading.current?.focus({ preventScroll: true });

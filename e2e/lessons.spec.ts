@@ -257,8 +257,22 @@ test("a lesson can be marked as finished by hand, and back", async ({ page, stud
   await openLesson(page);
   const status = async () =>
     (await admin.from("learning_progress").select("status").eq("user_id", student.id)).data;
+  const points = (count: number) =>
+    expect(
+      page.getByRole("banner").getByRole("link", { name: new RegExp(`^${count} נקודות`) }),
+    ).toBeVisible();
+  await points(0);
+  // The points at the top do not wait for the server.
+  let send = () => {};
+  const held = new Promise<void>((resolve) => (send = resolve));
+  await page.route("**/progress", async (route) => {
+    await held;
+    await route.continue();
+  });
   let saved = page.waitForResponse("**/progress");
   await page.getByRole("button", { name: "סימון כהושלם" }).click();
+  await points(50);
+  send();
   await expect(page.getByText("סיימת את השיעור!")).toBeVisible();
   await saved;
   expect(await status()).toEqual([{ status: "completed" }]);
@@ -275,6 +289,7 @@ test("a lesson can be marked as finished by hand, and back", async ({ page, stud
   await page.getByRole("button", { name: "סימון כהושלם" }).click();
   await expect(page.getByText("הסיום לא נשמר. אין חיבור.")).toBeVisible();
   await expect(page.getByText("עוד לא סיימת את השיעור")).toBeVisible();
+  await points(0);
 });
 
 test("the next lesson leads to its own parts, not to those of the one before", async ({ page }) => {

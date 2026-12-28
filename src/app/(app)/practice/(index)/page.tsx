@@ -37,6 +37,7 @@ export default async function PracticePage({ searchParams }: PageProps<"/practic
         cards={overview.cards}
         mistakes={overview.mistakes}
         weakTopics={overview.weakTopics}
+        hasMaterial={overview.hasMaterial}
       />
 
       <Section title="תרגול חדש">

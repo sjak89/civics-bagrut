@@ -107,6 +107,7 @@ export function ExamRoom({ exam }: { exam: WrittenExam }) {
       return false;
     }
     router.replace(routes.exam(exam.id));
+    router.refresh();
     return true;
   }
 
