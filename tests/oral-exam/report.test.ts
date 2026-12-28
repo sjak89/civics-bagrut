@@ -131,6 +131,9 @@ describe("the live examiner", () => {
     expect(text).not.toContain("נקודה סודית 1");
     expect(text).toContain("נקודה סודית 2");
     expect(text).toContain("נקודה סודית 3");
+    // Its words come with the decision of the server, together with the screen.
+    expect(text).toContain("שאלה 2?");
+    expect(text).not.toContain("שאלה 3?");
     expect(text).toContain("מה שנאמר קודם");
     expect(text).toContain("[resume]");
   });

@@ -12,7 +12,14 @@ import {
   Send,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 
 import Link from "@/components/shared/link";
 import { Notice } from "@/components/shared/notice";
@@ -32,6 +39,8 @@ import { ExaminerAvatar } from "@/features/oral-exam/examiner-avatar";
 import { ExamRunner, type ExamSnapshot } from "@/features/oral-exam/live/runner";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { formatClock } from "@/lib/format";
+import { AnswerSteps } from "@/features/oral-exam/answer-steps";
+import { oralExamModes } from "@/features/oral-exam/modes";
 import { splitQuestion } from "@/features/oral-exam/question-text";
 import { cn } from "@/lib/utils";
 import type { OralExamSession } from "@/types/domain";
@@ -133,16 +142,21 @@ export function OralExamRoom({ session }: { session: OralExamSession }) {
           )}
 
           {isRunning && isResumed && (
-            <div className="mt-5 min-h-28">
+            <CurrentQuestion key={exam.state.position}>
               <h2 className="sr-only">השאלה הנוכחית</h2>
+              {!exam.state.isFinished && (
+                <p className="mb-3 text-sm font-semibold text-ai">
+                  שאלה {exam.state.position + 1} מתוך {oralExamModes[exam.state.mode].questions}
+                </p>
+              )}
               <Question text={exam.state.isFinished ? "כל השאלות נשאלו." : exam.state.prompt} />
               {!exam.state.isFinished && exam.state.source && (
                 <p className="mt-2 text-sm text-muted-foreground">מתוך בגרות {exam.state.source}</p>
               )}
               {!exam.state.isFinished && exam.state.withHelp && (
-                <AnswerHelp key={exam.state.position} runner={runner} exam={exam} />
+                <AnswerHelp runner={runner} exam={exam} />
               )}
-            </div>
+            </CurrentQuestion>
           )}
 
           <div className="mt-auto w-full pt-6">
@@ -204,12 +218,31 @@ function StartChoice({
   );
 }
 
+/** Every new question comes into view, also when the student was reading further down. */
+function CurrentQuestion({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const top = ref.current!.getBoundingClientRect().top;
+    if (top < 0 || top > window.innerHeight * 0.6) {
+      ref.current!.scrollIntoView({ block: "start", behavior: "smooth" });
+    }
+  }, []);
+  return (
+    <div
+      ref={ref}
+      className="mt-5 min-h-28 w-full scroll-mt-24 transition-opacity duration-300 motion-safe:starting:opacity-0"
+    >
+      {children}
+    </div>
+  );
+}
+
 function Question({ text }: { text: string }) {
   const { passage, question } = splitQuestion(text);
   return (
     <>
       {passage && (
-        <p className="mb-4 max-w-[60ch] rounded-lg bg-secondary/70 p-4 text-start leading-relaxed whitespace-pre-line">
+        <p className="mx-auto mb-4 max-w-[60ch] rounded-lg bg-secondary/70 p-4 text-start leading-relaxed whitespace-pre-line">
           {passage}
         </p>
       )}
@@ -256,15 +289,17 @@ function AnswerHelp({ runner, exam }: { runner: ExamRunner; exam: ExamSnapshot }
       {help && !isHidden && (
         <section
           aria-label="הסבר התשובה"
-          className="mt-3 max-w-[60ch] space-y-3 rounded-lg bg-ai-soft p-4 text-start leading-relaxed"
+          className="mx-auto mt-4 max-w-[60ch] overflow-hidden rounded-lg bg-ai-soft text-start"
         >
-          <p>{help.explanation}</p>
-          <div>
-            <h3 className="text-sm font-semibold text-ai">תשובה מלאה לפי המחוון</h3>
-            <p className="mt-1 whitespace-pre-line">{help.answer}</p>
+          <p className="border-b border-foreground/10 p-4 text-lg leading-relaxed font-semibold">
+            {help.explanation}
+          </p>
+          <div className="p-4">
+            <h3 className="mb-3 text-sm font-semibold text-ai">כך עונים, לפי המחוון</h3>
+            <AnswerSteps answer={help.answer} />
           </div>
-          <p className="text-sm text-muted-foreground">
-            עכשיו כדאי לענות במילים שלך. בדוח יצוין שנעזרת בהסבר.
+          <p className="px-4 pb-4 text-sm text-muted-foreground">
+            עכשיו במילים שלך. בדוח יצוין שנעזרת בהסבר.
           </p>
         </section>
       )}

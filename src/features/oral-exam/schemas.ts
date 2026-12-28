@@ -19,6 +19,8 @@ const elapsedSeconds = z.number().int().min(0).max(14_400);
 export const createExamSchema = z.object({
   mode: z.enum(["short", "standard", "full"]),
   withHelp: z.boolean().default(false),
+  /** The first request was not answered in time, but it may have opened the examination. */
+  isRetry: z.boolean().default(false),
 });
 export const connectSchema = z.object({ attempt: z.number().int().min(0).max(20) });
 export const saveTurnsSchema = z.object({ turns: turnsSchema });

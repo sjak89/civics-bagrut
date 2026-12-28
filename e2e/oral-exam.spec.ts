@@ -168,6 +168,36 @@ test("with help the examiner explains an answer, and the report says so", async 
   await expect(page.getByRole("article").first()).toContainText("אחרי הסבר");
 });
 
+test("the screen and the examiner stay on the same question", async ({ page }) => {
+  await prepare(page, { marker: "בוחןעצמאי" });
+  const reported = page.waitForResponse(/\/note$/);
+  await page.getByRole("button", { name: "התחלה בקול" }).click();
+  await expect(page.getByText("שאלה 1 מתוך 6")).toBeVisible();
+  // The examiner asks something of its own. It is told to report the answer, and then the
+  // question that it asks is the one on the screen.
+  await expect(examiner(page).filter({ hasText: "תפקידי נשיא המדינה" })).toBeVisible({
+    timeout: 20_000,
+  });
+  const { data } = await (await reported).json();
+  await expect(page.getByText("שאלה 2 מתוך 6")).toBeVisible();
+  const question = data.state.prompt.split("\n").at(-1);
+  await expect(examiner(page).filter({ hasText: question })).toBeVisible();
+});
+
+test("an examination opens also when the first request gets stuck", async ({ page }) => {
+  let requests = 0;
+  await page.route("**/api/oral-exam", async (route) => {
+    requests++;
+    // The server opened the examination, but its answer never arrived.
+    if (requests === 1) await route.fetch();
+    else await route.continue();
+  });
+  await prepare(page);
+  expect(requests).toBe(2);
+  await page.goto("/oral-exam");
+  await expect(page.getByRole("link", { name: /בחינה קצרה/ })).toHaveCount(1);
+});
+
 test("goes on after the page was closed in the middle", async ({ page }) => {
   await prepare(page);
   await page.getByRole("button", { name: "התחלה בקול" }).click();
