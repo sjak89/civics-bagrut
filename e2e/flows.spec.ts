@@ -122,8 +122,8 @@ test("a finger slides the glass drop along the bottom bar", async ({ page }) => 
   // Not by its role: an open sheet hides the bar from it.
   const place = () =>
     page
-      .locator('nav[aria-label="ניווט תחתון"] > ul[style*="--lift"]')
-      .evaluate((list: HTMLElement) => Number(list.style.getPropertyValue("--place")));
+      .locator('nav[aria-label="ניווט תחתון"][style*="--lift"]')
+      .evaluate((bar: HTMLElement) => Number(bar.style.getPropertyValue("--place")));
 
   // The drop is drawn once the page can be used.
   await expect.poll(place).toBe(0);
