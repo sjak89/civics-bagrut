@@ -2,6 +2,8 @@
 
 import { useEffect } from "react";
 
+import { reloadOnAccountChange } from "@/lib/account-change";
+
 import { useFreshVersion } from "./use-fresh-version";
 
 /** The browser bars also change the height a little. A keyboard is much taller. */
@@ -10,6 +12,7 @@ const KEYBOARD_MIN = 120;
 /** What the app sets up once on every device: the offline screen, new versions, and room for the keyboard. */
 export function DeviceSetup() {
   useFreshVersion();
+  useEffect(reloadOnAccountChange, []);
 
   useEffect(() => {
     // In development the worker would hide a stopped server behind the offline screen.

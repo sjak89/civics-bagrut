@@ -55,9 +55,8 @@ export function liveInstructions(exam: OpenExam, recent: OralExamTurn[]) {
 
   const start = isNew
     ? `When you get the message [start]:
-1. Welcome the student in one sentence.
-2. Explain in two or three short sentences: this is a practice examination and not an official one, it lasts up to ${maxMinutes} minutes, you will ask questions and go on without saying whether an answer was right, the questions come from past matriculation examinations, they may take time to think and may ask to hear a question again, and a detailed report comes at the end.
-3. Ask the first question, word for word: "${state.prompt}"`
+1. In at most two short sentences, welcome the student and say that this is a practice examination of up to ${maxMinutes} minutes, and that you go on after each answer without saying whether it was right. Say nothing else before the question.
+2. Ask the first question, word for word: "${state.prompt}"`
     : `This examination is already going on, and you continue it from the middle. Do not welcome the student again. What the student says next belongs to the current question: "${state.prompt}"
 Only when you get the message [resume], say first in one short sentence that you continue after a break. ${
         state.isFinished

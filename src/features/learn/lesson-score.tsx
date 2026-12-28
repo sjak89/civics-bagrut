@@ -34,7 +34,7 @@ export function LessonScore({
   // The check of an earlier text can be gone, while its points stay.
   const points = Math.min(most, lessonPoints(result));
   return (
-    <Card className="p-5 sm:p-6">
+    <Card className="p-4 sm:p-6">
       {completed && celebrates && <Burst />}
       <section aria-labelledby="lesson-score">
         <div className="flex items-center gap-4 sm:gap-5">
@@ -59,7 +59,7 @@ export function LessonScore({
           </div>
         </div>
 
-        <ul className="mt-4 grid gap-2 sm:grid-cols-2">
+        <ul className="mt-3 grid gap-2 sm:mt-4 sm:grid-cols-2">
           <Goal
             icon={CirclePlay}
             onOpen={() => openPart("live-lesson")}
@@ -80,7 +80,7 @@ export function LessonScore({
           )}
         </ul>
 
-        <div className="mt-4 flex flex-wrap items-center gap-2">
+        <div className="mt-3 flex flex-wrap items-center gap-2 sm:mt-4">
           {next && (
             <Button asChild variant={completed ? "default" : "secondary"} className="max-w-full">
               <Link href={routes.lesson(next.chapterId, next.lesson.id)}>

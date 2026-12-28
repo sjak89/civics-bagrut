@@ -61,7 +61,7 @@ export function RichText({
     });
 
   return (
-    <div className="space-y-3 leading-[1.8]">
+    <div className="space-y-3 leading-[1.8] selectable">
       {toBlocks(text).map((block, index) => {
         if (block.type === "text") {
           return (

@@ -5,6 +5,8 @@ import { z } from "zod";
 import { env } from "@/lib/env";
 import { IngestionError } from "@/server/ingestion/types";
 
+import { quotaError } from "./quota";
+
 /**
  * What a request is for. Free quotas are counted for each model separately, and free
  * models are often overloaded. A task moves on to its next model in both cases.
@@ -89,6 +91,8 @@ const REQUEST_TIMEOUT_MS = 140_000;
 const FIRST_MODELS_TIMEOUT_MS = 75_000;
 /** How long one call may wait for the per-minute limit before it gives up for now. */
 const MAX_WAIT_MS = 90_000;
+/** The same while a student looks at the screen. */
+const MAX_WATCHED_WAIT_MS = 15_000;
 const MAX_TRIES = 4;
 /** An overloaded model gets two tries, and then the next model takes over for a while. */
 const BUSY_TRIES = 2;
@@ -144,40 +148,43 @@ export const askAi: AskAi = async (request) => {
   if (!isAiConfigured()) {
     throw notConfigured();
   }
-  const giveUpAt = Date.now() + MAX_WAIT_MS;
-  const { models, firstWaitMs = FIRST_MODELS_TIMEOUT_MS } = {
-    firstWaitMs: undefined,
-    ...TASKS[request.task],
-  };
+  const { models, firstWaitMs } = { firstWaitMs: undefined, ...TASKS[request.task] };
+  /** Then a model whose minute is full is passed over, and not waited for. */
+  const isWatched = firstWaitMs !== undefined;
+  const giveUpAt = Date.now() + (isWatched ? MAX_WATCHED_WAIT_MS : MAX_WAIT_MS);
   const open = models.filter((model) => (dayLimit.get(model) ?? 0) <= Date.now());
   // Overloaded models are asked last.
-  open.sort((a, b) => Number(isBusy(a)) - Number(isBusy(b)));
-  let busy: BusyError | null = null;
+  const isResting = (model: string) => isBusy(model) || (isWatched && isMinuteFull(model));
+  open.sort((a, b) => Number(isResting(a)) - Number(isResting(b)));
+  let passing: IngestionError | null = null;
   for (const model of open) {
-    const timeoutMs = model === open.at(-1) ? REQUEST_TIMEOUT_MS : firstWaitMs;
+    const isLast = model === open.at(-1);
+    const timeoutMs = isLast ? REQUEST_TIMEOUT_MS : (firstWaitMs ?? FIRST_MODELS_TIMEOUT_MS);
     try {
-      return await askModel(model, request, giveUpAt, timeoutMs);
+      return await askModel(model, request, isWatched && !isLast ? 0 : giveUpAt, timeoutMs);
     } catch (error) {
       if (error instanceof DailyLimitError) {
         dayLimit.set(model, nextQuotaReset());
       } else if (error instanceof BusyError) {
         busyUntil.set(model, Date.now() + BUSY_REST_MS);
-        busy = error;
+        passing = error;
+      } else if (isWatched && error instanceof IngestionError && error.reason === "quota") {
+        passing = error;
       } else {
         throw error;
       }
     }
   }
-  if (busy) throw busy;
-  throw new IngestionError(
-    "נגמרה המכסה היומית החינמית של ה־AI. הניתוח ימשיך כשהיא תתחדש.",
-    "auto",
-    {
-      reason: "quota",
-      retryAfterMs: Math.min(...models.map((model) => dayLimit.get(model)!)) - Date.now(),
-    },
-  );
+  throw passing ?? quotaError(timeUntilOpen(models));
 };
+
+/** How long until one of these models may be asked again. */
+function timeUntilOpen(models: readonly string[]) {
+  const until = models.map((model) =>
+    Math.max(dayLimit.get(model) ?? 0, minuteLimit.get(model) ?? 0),
+  );
+  return Math.max(0, Math.min(...until) - Date.now());
+}
 
 class DailyLimitError extends Error {}
 class BusyError extends IngestionError {
@@ -191,6 +198,7 @@ class BusyError extends IngestionError {
 }
 
 const isBusy = (model: string) => (busyUntil.get(model) ?? 0) > Date.now();
+const isMinuteFull = (model: string) => (minuteLimit.get(model) ?? 0) > Date.now();
 
 async function askModel<T>(
   model: string,
@@ -229,10 +237,7 @@ async function waitForMinuteLimit(model: string, giveUpAt: number, signal?: Abor
     const wait = (minuteLimit.get(model) ?? 0) - Date.now();
     if (wait <= 0) return;
     if (Date.now() + wait > giveUpAt) {
-      throw new IngestionError("יש כרגע עומס בשירות ה־AI החינמי.", "auto", {
-        reason: "quota",
-        retryAfterMs: wait,
-      });
+      throw quotaError(wait);
     }
     // A little spread, so that waiting requests do not all start at once.
     await sleep(wait + Math.random() * 2000, signal);
@@ -399,7 +404,7 @@ export async function* streamAi({
     }
   }
   if (failure instanceof IngestionError) throw failure;
-  throw new IngestionError("המכסה החינמית של ה־AI מלאה כרגע.", "auto", { reason: "quota" });
+  throw quotaError(timeUntilOpen(models));
 }
 
 function toFailure(error: unknown): Error {
@@ -532,10 +537,7 @@ export async function embedTexts(texts: string[], signal?: AbortSignal): Promise
     minuteLimit.get(EMBEDDING_MODEL) ?? 0,
   );
   if (restsUntil > Date.now()) {
-    throw new IngestionError("יש כרגע עומס בשירות ה־AI החינמי.", "auto", {
-      reason: "quota",
-      retryAfterMs: restsUntil - Date.now(),
-    });
+    throw quotaError(restsUntil - Date.now());
   }
   const { url, headers } = connection()!;
   const timeout = AbortSignal.timeout(EMBEDDING_TIMEOUT_MS);
@@ -563,11 +565,7 @@ export async function embedTexts(texts: string[], signal?: AbortSignal): Promise
     const failure = toFailure(error);
     if (failure instanceof DailyLimitError) {
       dayLimit.set(EMBEDDING_MODEL, nextQuotaReset());
-      throw new IngestionError("נגמרה המכסה היומית החינמית של ה־AI.", "auto", {
-        cause: failure,
-        reason: "quota",
-        retryAfterMs: nextQuotaReset() - Date.now(),
-      });
+      throw quotaError(nextQuotaReset() - Date.now(), failure);
     }
     if (failure instanceof IngestionError && failure.reason === "quota") {
       minuteLimit.set(EMBEDDING_MODEL, Date.now() + (failure.retryAfterMs ?? 20_000));
@@ -604,11 +602,7 @@ export function failureIn(httpStatus: number, body: unknown): Error | null {
     const seconds = Number(
       details.match(/"retryDelay":"([\d.]+)s"/)?.[1] ?? message.match(/retry in ([\d.]+)s/)?.[1],
     );
-    return new IngestionError("יש כרגע עומס בשירות ה־AI החינמי.", "auto", {
-      cause,
-      reason: "quota",
-      retryAfterMs: (seconds || 20) * 1000,
-    });
+    return quotaError((seconds || 20) * 1000, cause);
   }
   if (httpStatus === 401 || httpStatus === 403 || details.includes("API_KEY_INVALID")) {
     return new IngestionError("מפתח ה־Gemini בשרת לא תקין או חסר הרשאה.", "manual", { cause });

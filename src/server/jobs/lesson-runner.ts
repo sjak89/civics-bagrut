@@ -4,6 +4,7 @@ import type { Database, Json } from "@/lib/supabase/database.types";
 import { createAdminClient, type AdminClient } from "@/lib/supabase/admin";
 import { unwrap } from "@/lib/supabase/result";
 import { askAi } from "@/server/ai/client";
+import { askForMaterial } from "@/server/daily-limit";
 import { IngestionError } from "@/server/ingestion/types";
 import { loadLessonSource } from "@/server/lessons/source";
 import { writeLesson, type LessonDraft } from "@/server/lessons/write";
@@ -63,7 +64,9 @@ async function runLesson(db: AdminClient, row: LessonRow, hasTime: () => boolean
           lease_until: new Date(Date.now() + LEASE_SECONDS * 1000).toISOString(),
         }),
       canStart: hasTime,
-      ask: (request) => askAi({ ...request, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) }),
+      ask: askForMaterial(db, row.user_id, (request) =>
+        askAi({ ...request, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) }),
+      ),
     });
     if (!content) {
       await release(db, row, { status: "waiting" });

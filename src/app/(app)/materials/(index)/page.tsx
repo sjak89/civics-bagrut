@@ -19,6 +19,7 @@ export default async function MaterialsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
+        inBar
         title="חומרי לימוד"
         description="סיכומים, מצגות וצילומי מחברת, במקום אחד."
         actions={

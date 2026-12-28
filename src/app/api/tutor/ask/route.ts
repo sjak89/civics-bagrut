@@ -5,6 +5,7 @@ import { ApiError, privateStream } from "@/lib/api/route";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { unwrap } from "@/lib/supabase/result";
 import { isAiConfigured } from "@/server/ai/client";
+import { countAction } from "@/server/daily-limit";
 import { IngestionError } from "@/server/ingestion/types";
 import { prepareSearch } from "@/server/tutor/prepare-search";
 import { ACTION_LABELS } from "@/server/tutor/prompt";
@@ -70,6 +71,7 @@ export const POST = privateStream(
     if (!allowed) {
       throw new ApiError(429, "daily_limit", "הגעת למספר השאלות היומי. אפשר להמשיך לשאול מחר.");
     }
+    await countAction(db, userId);
 
     const action = (unanswered ? unanswered.action : input.action) as TutorAction | null;
     const message = unanswered?.text ?? (input.message || ACTION_LABELS[input.action!]);
@@ -139,10 +141,6 @@ function toErrorEvent(error: unknown): TutorEvent {
   }
   console.error("The tutor got no answer:", error.message, error.cause ?? "");
   const message =
-    error.reason === "quota"
-      ? "המכסה החינמית של ה־AI מלאה כרגע. אפשר לנסות שוב בעוד כמה דקות."
-      : error.reason === "busy"
-        ? "שירות ה־AI עמוס כרגע. אפשר לנסות שוב בעוד רגע."
-        : error.message;
+    error.reason === "busy" ? "שירות ה־AI עמוס כרגע. אפשר לנסות שוב בעוד רגע." : error.message;
   return { type: "error", code: error.reason ?? "ai_failed", message };
 }

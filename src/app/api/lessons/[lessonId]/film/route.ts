@@ -2,6 +2,7 @@ import { after } from "next/server";
 
 import { filmRequestSchema } from "@/features/learn/schemas";
 import { ApiError, privateRoute } from "@/lib/api/route";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { countToday } from "@/server/daily-limit";
 import { IngestionError } from "@/server/ingestion/types";
 import { findFilm, makeFilm, prepareReadyFilms } from "@/server/lessons/films";
@@ -9,7 +10,6 @@ import { requireLesson } from "@/server/lessons/student-actions";
 
 export const maxDuration = 180;
 
-const FILMS_PER_DAY = 40;
 const PREPARE_MS = 60_000;
 
 /** The whole film of a lesson: one that is ready, or a new one. */
@@ -25,7 +25,7 @@ export const POST = privateRoute<typeof filmRequestSchema, { lessonId: string }>
       const { film, isUnseen, wantsNew } = await findFilm(supabase, place, input.seen);
       if (film && (isUnseen || input.want === "any")) return { film, wantsNew };
     }
-    countToday("films", userId, FILMS_PER_DAY);
+    await countToday(createAdminClient(), userId, "films");
     const making = makeFilm(place);
     // A student who closes the page still finds the film the next time.
     after(() => making.catch(() => {}));

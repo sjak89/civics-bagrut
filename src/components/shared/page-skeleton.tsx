@@ -25,10 +25,11 @@ export function SkeletonPage({
 }) {
   return (
     <div role="status" aria-label="העמוד נטען" className={cn("space-y-6", className)}>
-      {back && <Skeleton className="my-3 h-5 w-32" />}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      {back && <Skeleton className="my-3 h-5 w-32 max-lg:hidden" />}
+      {/* On a phone the top bar has the title already. */}
+      <div className="flex flex-col gap-4 max-lg:hidden sm:flex-row sm:items-end sm:justify-between">
         <div className="flex-1">
-          <Skeleton className="h-10 w-52 max-w-full sm:h-12 sm:w-72" />
+          <Skeleton className="h-12 w-72 max-w-full" />
           <Skeleton className="mt-3 h-4 w-80 max-w-[85%]" />
         </div>
         {action && <Skeleton className="h-11 w-40 rounded-md" />}

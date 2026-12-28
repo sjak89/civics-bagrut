@@ -12,7 +12,7 @@ export default async function OralExamPage() {
   const exams = await services.oralExam.getExams();
   return (
     <div className="space-y-8">
-      <PageHeader title="בחינה בעל פה" description="שיחה בקול מול בוחן, וציון תרגול בסוף." />
+      <PageHeader inBar title="בחינה בעל פה" description="שיחה בקול מול בוחן, וציון תרגול בסוף." />
       <ExamStart />
       <Section title="הבחינות שלי">
         <ExamHistory exams={exams} />

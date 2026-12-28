@@ -13,7 +13,22 @@ import { difficultyNames, roundTitle } from "@/features/practice/modes";
 import { QuestionCard } from "@/features/practice/question-card";
 import { RoundSummary } from "@/features/practice/round-summary";
 import { callApi } from "@/lib/api/client";
-import type { PracticeAnswer, PracticeResult, PracticeRound } from "@/types/domain";
+import type {
+  CardRating,
+  PracticeAnswer,
+  PracticeResult,
+  PracticeRound,
+  PracticeStep,
+} from "@/types/domain";
+
+/** What a rated card shows until the server says when it comes back. */
+const guess = (rating: CardRating): PracticeResult => ({
+  status: "graded",
+  score: null,
+  isCorrect: rating === "known",
+  solution: { type: "flashcard", due: "" },
+  sources: [],
+});
 
 /** Goes through a round. Every answer is saved at once, so the round can be continued later. */
 export function PracticeRoundView({ round }: { round: PracticeRound }) {
@@ -26,25 +41,55 @@ export function PracticeRoundView({ round }: { round: PracticeRound }) {
   const [isSaving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  /** The cards that are still being saved, one after the other. */
+  const cards = useRef(Promise.resolve());
+  /** The card that the round went back to, because it was not saved. */
+  const failed = useRef<number | null>(null);
   const step = steps[index];
+  /** A card that was not saved is answered again, and then the round goes on after the others. */
+  const nextOpen = steps.findIndex((item, place) => place !== index && item.result === null);
   const answered = steps.filter((item) => item.result !== null).length;
 
-  async function send(answer: PracticeAnswer) {
-    setSaving(true);
-    setError(null);
-    const response = await callApi<{ result: PracticeResult; gradingError: string | null }>(
-      `/api/practice/rounds/${round.id}/answers`,
-      { body: { position: step.position, answer } },
+  const keep = (position: number, change: Partial<PracticeStep>) =>
+    setSteps((current) =>
+      current.map((item) => (item.position === position ? { ...item, ...change } : item)),
     );
+  const save = (position: number, answer: PracticeAnswer) =>
+    callApi<{ result: PracticeResult; gradingError: string | null }>(
+      `/api/practice/rounds/${round.id}/answers`,
+      { body: { position, answer } },
+    );
+
+  /** The student rates a card alone, so the next one comes at once and the save follows. */
+  function rate(answer: Extract<PracticeAnswer, { type: "flashcard" }>) {
+    const { position } = step;
+    keep(position, { answer, result: guess(answer.rating) });
+    next();
+    cards.current = cards.current.then(async () => {
+      const response = await save(position, answer);
+      if (response.ok) return keep(position, { result: response.data.result });
+      failed.current = position;
+      keep(position, { answer: null, result: null });
+      setIndex(index);
+      setError(response.message);
+    });
+  }
+
+  async function send(answer: PracticeAnswer) {
+    setError(null);
+    if (failed.current === step.position) failed.current = null;
+    if (answer.type === "flashcard" && nextOpen !== -1) return rate(answer);
+    setSaving(true);
+    await cards.current;
+    if (failed.current !== null) return setSaving(false);
+    const response = await save(step.position, answer);
     setSaving(false);
     if (!response.ok) {
       setError(response.message);
       return;
     }
     const { result, gradingError } = response.data;
-    setSteps((current) =>
-      current.map((item) => (item.position === step.position ? { ...item, answer, result } : item)),
-    );
+    keep(step.position, { answer, result });
     setError(gradingError);
     // A card was already turned over, so there is nothing more to show.
     if (answer.type === "flashcard") next();
@@ -52,9 +97,9 @@ export function PracticeRoundView({ round }: { round: PracticeRound }) {
 
   function next() {
     setError(null);
-    setIndex((current) => current + 1);
+    setIndex(nextOpen === -1 ? steps.length : nextOpen);
     // The other pages show what this round changed, also when the student goes back to them.
-    if (index === steps.length - 1) router.refresh();
+    if (nextOpen === -1) router.refresh();
     window.scrollTo({ top: 0 });
     // Screen readers continue from the top of the new question.
     heading.current?.focus({ preventScroll: true });
@@ -96,7 +141,7 @@ export function PracticeRoundView({ round }: { round: PracticeRound }) {
             step={step}
             isSaving={isSaving}
             error={error}
-            isLast={index === steps.length - 1}
+            isLast={nextOpen === -1}
             onAnswer={send}
             onNext={next}
           />

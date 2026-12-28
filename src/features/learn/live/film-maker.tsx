@@ -54,7 +54,7 @@ export function FilmMaker({ userId }: { userId: string }) {
         look="teacher"
         mood="happy"
         isActive
-        className="absolute end-1 top-3 h-32 w-24 sm:end-8 sm:top-auto sm:-bottom-4 sm:h-[95%] sm:w-40"
+        className="absolute end-1 top-1.5 h-20 w-16 sm:end-8 sm:top-auto sm:-bottom-4 sm:h-32 sm:h-[95%] sm:w-40"
       />
       <div className="relative sm:max-w-[68%]">
         <h2
@@ -64,11 +64,11 @@ export function FilmMaker({ userId }: { userId: string }) {
           <Clapperboard className="size-6 shrink-0" aria-hidden />
           סרטון על כל נושא
         </h2>
-        <p className="mt-1.5 min-h-16 pe-24 leading-relaxed text-white/80 sm:min-h-0 sm:pe-0">
+        <p className="mt-1 min-h-10 pe-20 text-sm leading-snug text-white/80 sm:mt-1.5 sm:min-h-0 sm:pe-0 sm:text-base sm:leading-relaxed">
           כותבים מה לא ברור, והמורה מסביר בקול עם הדגמה מצוירת.
         </p>
         <form
-          className="mt-4 flex flex-col gap-2.5 sm:flex-row"
+          className="mt-3.5 flex gap-2 sm:mt-4 sm:gap-2.5"
           onSubmit={(event) => {
             event.preventDefault();
             if (words.length >= 2) show(words);
@@ -81,20 +81,25 @@ export function FilmMaker({ userId }: { userId: string }) {
             aria-label="הנושא של הסרטון"
             placeholder="למשל: מה זה פלורליזם?"
             enterKeyHint="go"
-            className="h-12 min-w-0 shrink-0 rounded-md bg-white px-4 text-base text-navy placeholder:text-[#636368] sm:flex-1"
+            className="h-12 min-w-0 flex-1 rounded-md bg-white px-4 text-base text-navy placeholder:text-[#636368]"
           />
-          <Button type="submit" variant="inverse" className="h-12" disabled={words.length < 2}>
+          <Button
+            type="submit"
+            variant="inverse"
+            className="h-12 max-sm:size-12 max-sm:p-0"
+            disabled={words.length < 2}
+          >
             <Sparkles aria-hidden />
-            יצירת סרטון
+            <span className="max-sm:sr-only">יצירת סרטון</span>
           </Button>
         </form>
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div className="-mx-5 mt-3 scrollbar-none flex gap-2 overflow-x-auto px-5 sm:mx-0 sm:flex-wrap sm:px-0">
           {(saved.length > 0 ? saved.slice(0, 6).map((film) => film.topic) : ideas).map((item) => (
             <button
               key={item}
               type="button"
               onClick={() => show(item)}
-              className="inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-full bg-black/25 px-3.5 text-sm font-medium transition-colors hover:bg-black/40"
+              className="inline-flex min-h-11 max-w-[16rem] shrink-0 items-center gap-1.5 rounded-full bg-black/25 px-3.5 text-sm font-medium transition-colors hover:bg-black/40"
             >
               <Play className="size-3.5 shrink-0 fill-current" aria-hidden />
               <span className="truncate">{item}</span>

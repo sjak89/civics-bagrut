@@ -55,7 +55,7 @@ export async function loadSources(factIds: string[]): Promise<Record<string, Kno
 const getLesson = cache<LessonsService["getLesson"]>(async (chapterId, lessonId) => {
   "use cache: private";
   keep();
-  const { supabase } = await requireSession();
+  const { supabase, userId } = await requireSession();
   const [{ chapters }, state, stored, marks, questions, progress] = await Promise.all([
     loadCourse(),
     supabase
@@ -106,6 +106,7 @@ const getLesson = cache<LessonsService["getLesson"]>(async (chapterId, lessonId)
   const index = course.findIndex((item) => item.lesson.id === lessonId);
   const later = course.slice(index + 1);
   return {
+    studentId: userId,
     lesson,
     chapter: { id: chapter.id, title: chapter.title },
     next: later.find((item) => item.lesson.state !== "no-material") ?? later[0] ?? null,

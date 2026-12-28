@@ -312,7 +312,12 @@ function Welcome({
           aria-hidden
           className="absolute size-64 rounded-full bg-[radial-gradient(closest-side,rgb(150_90_255/0.55),transparent)]"
         />
-        <Character look="teacher" mood="happy" isActive className="relative h-40 w-28 max-lg:h-28 max-lg:w-20" />
+        <Character
+          look="teacher"
+          mood="happy"
+          isActive
+          className="relative h-40 w-28 max-lg:h-28 max-lg:w-20"
+        />
       </div>
       <h2 className="mt-4 text-2xl font-bold tracking-tight max-lg:mt-2">מה נלמד עכשיו?</h2>
       {hasMaterial ? (
@@ -367,7 +372,7 @@ function Message({ message }: { message: TutorMessage }) {
   if (message.role === "student") {
     return (
       <div className="flex">
-        <div className="max-w-[88%] rounded-xl rounded-ss-sm bg-primary px-4 py-3 leading-relaxed break-words whitespace-pre-line text-primary-foreground sm:max-w-[78%]">
+        <div className="max-w-[88%] rounded-xl rounded-ss-sm bg-primary px-4 py-3 leading-relaxed break-words whitespace-pre-line text-primary-foreground selectable sm:max-w-[78%]">
           <span className="sr-only">ההודעה שלך: </span>
           {message.text}
         </div>
