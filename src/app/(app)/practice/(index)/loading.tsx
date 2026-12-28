@@ -7,10 +7,10 @@ import {
 
 export default function PracticeLoading() {
   return (
-    <SkeletonPage>
+    <SkeletonPage className="space-y-4 sm:space-y-6">
       <SkeletonGrid
         count={3}
-        className="md:grid-cols-3 [&>*]:grid [&>*]:min-h-28 [&>*]:items-center md:[&>*]:min-h-44"
+        className="md:grid-cols-3 [&>*]:grid [&>*]:min-h-18 [&>*]:items-center md:[&>*]:min-h-44"
       />
       <SkeletonHeading />
       <SkeletonForm />

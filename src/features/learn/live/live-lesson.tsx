@@ -67,7 +67,7 @@ export function LiveLesson({
       <Morph name={`film-${lesson.id}`}>
         <section
           aria-labelledby="live-lesson"
-          className="relative isolate flex aspect-[3/4] max-h-[38rem] w-full scroll-mt-24 flex-col justify-end overflow-hidden rounded-2xl bg-navy text-white shadow-lift min-[480px]:aspect-video"
+          className="relative isolate flex aspect-[3/4] max-h-[clamp(22rem,100svh-17.5rem,38rem)] w-full scroll-mt-24 flex-col justify-end overflow-hidden rounded-2xl bg-navy text-white shadow-lift min-[480px]:aspect-video"
         >
           <div aria-hidden className="absolute inset-0 -z-10">
             <Backdrop place="school" />

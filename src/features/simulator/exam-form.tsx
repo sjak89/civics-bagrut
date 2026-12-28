@@ -4,6 +4,7 @@ import { LoaderCircle, Sparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
 import * as React from "react";
 
+import { MoreOptions } from "@/components/shared/more-options";
 import { Notice } from "@/components/shared/notice";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -40,6 +41,10 @@ const timings: Option<ExamSettings["timing"]>[] = [
   { value: "none", title: "בלי שעון" },
 ];
 
+function titleOf<T extends string>(options: Option<T>[], value: T) {
+  return options.find((option) => option.value === value)!.title;
+}
+
 export function ExamForm({ chapters }: { chapters: ExamChapter[] }) {
   const router = useRouter();
   const hydrated = useHydrated();
@@ -74,9 +79,9 @@ export function ExamForm({ chapters }: { chapters: ExamChapter[] }) {
   }
 
   return (
-    <Card className="space-y-7 rounded-2xl p-5 sm:p-7">
+    <Card className="space-y-5 rounded-2xl p-4 sm:space-y-7 sm:p-7">
       <h2 className="text-xl font-semibold">בחינה חדשה</h2>
-      <div className="grid gap-7 lg:grid-cols-2">
+      <div className="grid gap-5 sm:gap-7 lg:grid-cols-2">
         <Choices
           legend="אורך"
           name="format"
@@ -91,73 +96,86 @@ export function ExamForm({ chapters }: { chapters: ExamChapter[] }) {
           value={settings.style}
           onChange={(style) => set({ style })}
         />
-        <Choices
-          legend="רמת קושי"
-          name="difficulty"
-          options={difficulties}
-          value={settings.difficulty}
-          onChange={(difficulty) => set({ difficulty })}
-        />
-        <Choices
-          legend="זמן"
-          name="timing"
-          options={timings}
-          value={settings.timing}
-          onChange={(timing) => set({ timing })}
-        />
       </div>
 
-      <div>
-        <Choices
-          legend="החומר"
-          name="scope"
-          options={[
-            { value: "all", title: "כל החומר" },
-            { value: "some", title: "נושאים מסוימים" },
-          ]}
-          value={isWhole ? "all" : "some"}
-          onChange={(value) => setIsWhole(value === "all")}
-        />
-        {!isWhole && (
-          <fieldset className="mt-4">
-            <legend className="sr-only">נושאים לבחינה</legend>
-            <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-              {available.map((chapter) => {
-                const checked = settings.chapterIds.includes(chapter.id);
-                return (
-                  <li key={chapter.id}>
-                    <label
-                      className={cn(
-                        "flex min-h-12 cursor-pointer items-center gap-3 rounded-md border px-3.5 py-2 leading-snug transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring",
-                        checked ? "border-primary bg-primary-soft" : "hover:bg-accent",
-                      )}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() =>
-                          set({
-                            chapterIds: checked
-                              ? settings.chapterIds.filter((id) => id !== chapter.id)
-                              : [...settings.chapterIds, chapter.id],
-                          })
-                        }
-                        className="size-4.5 shrink-0 accent-primary outline-none"
-                      />
-                      {chapter.title}
-                    </label>
-                  </li>
-                );
-              })}
-            </ul>
-            {available.length < chapters.length && (
-              <p className="mt-3 text-sm text-muted-foreground">
-                מופיעים רק נושאים שיש עליהם מידע בחומרים שלך.
-              </p>
+      <MoreOptions
+        title="רמה, זמן וחומר"
+        detail={[
+          `רמה ${titleOf(difficulties, settings.difficulty)}`,
+          titleOf(timings, settings.timing),
+          isWhole ? "כל החומר" : "נושאים מסוימים",
+        ].join(" · ")}
+      >
+        <div className="space-y-5 px-4 pt-2 pb-4 sm:space-y-7">
+          <div className="grid gap-5 sm:gap-7 lg:grid-cols-2">
+            <Choices
+              legend="רמת קושי"
+              name="difficulty"
+              options={difficulties}
+              value={settings.difficulty}
+              onChange={(difficulty) => set({ difficulty })}
+            />
+            <Choices
+              legend="זמן"
+              name="timing"
+              options={timings}
+              value={settings.timing}
+              onChange={(timing) => set({ timing })}
+            />
+          </div>
+          <div>
+            <Choices
+              legend="החומר"
+              name="scope"
+              options={[
+                { value: "all", title: "כל החומר" },
+                { value: "some", title: "נושאים מסוימים" },
+              ]}
+              value={isWhole ? "all" : "some"}
+              onChange={(value) => setIsWhole(value === "all")}
+            />
+            {!isWhole && (
+              <fieldset className="mt-4">
+                <legend className="sr-only">נושאים לבחינה</legend>
+                <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                  {available.map((chapter) => {
+                    const checked = settings.chapterIds.includes(chapter.id);
+                    return (
+                      <li key={chapter.id}>
+                        <label
+                          className={cn(
+                            "flex min-h-12 cursor-pointer items-center gap-3 rounded-md border px-3.5 py-2 leading-snug transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring",
+                            checked ? "border-primary bg-primary-soft" : "hover:bg-accent",
+                          )}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() =>
+                              set({
+                                chapterIds: checked
+                                  ? settings.chapterIds.filter((id) => id !== chapter.id)
+                                  : [...settings.chapterIds, chapter.id],
+                              })
+                            }
+                            className="size-4.5 shrink-0 accent-primary outline-none"
+                          />
+                          {chapter.title}
+                        </label>
+                      </li>
+                    );
+                  })}
+                </ul>
+                {available.length < chapters.length && (
+                  <p className="mt-3 text-sm text-muted-foreground">
+                    מופיעים רק נושאים שיש עליהם מידע בחומרים שלך.
+                  </p>
+                )}
+              </fieldset>
             )}
-          </fieldset>
-        )}
-      </div>
+          </div>
+        </div>
+      </MoreOptions>
 
       {error && (
         <Notice variant="error" role="alert">
@@ -178,6 +196,9 @@ export function ExamForm({ chapters }: { chapters: ExamChapter[] }) {
         )}
         יצירת בחינה
       </Button>
+      <p className="text-[0.8125rem] leading-relaxed text-muted-foreground lg:hidden">
+        השאלות נכתבות על ידי AI מהחומרים שלך. זאת בחינת תרגול, לא בחינה רשמית.
+      </p>
     </Card>
   );
 }
@@ -203,7 +224,7 @@ function Choices<T extends string>({
           <label
             key={option.value}
             className={cn(
-              "flex min-h-11 cursor-pointer flex-col justify-center rounded-md border px-4 py-2 transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring",
+              "flex min-h-11 cursor-pointer flex-col justify-center rounded-md border px-3.5 py-2 transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring sm:px-4",
               option.text && "min-w-[calc(50%-0.25rem)] flex-1",
               option.value === value
                 ? "border-primary bg-primary-soft text-primary"

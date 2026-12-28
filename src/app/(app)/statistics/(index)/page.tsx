@@ -45,7 +45,7 @@ export default async function StatisticsPage() {
   const notPracticed = chapters.length - practiced.length;
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6 sm:space-y-8">
       <div className="space-y-6">
         <PageHeader
           inBar
@@ -99,12 +99,7 @@ export default async function StatisticsPage() {
       </Section>
 
       <div className="space-y-3">
-        <Disclosure
-          icon={<Scale />}
-          title="מה חזק ומה צריך חיזוק"
-          detail="לפי נושא ולפי פרק"
-          isOpen
-        >
+        <Disclosure icon={<Scale />} title="מה חזק ומה צריך חיזוק" detail="לפי נושא ולפי פרק">
           <div className="rounded-b-xl bg-background/70 p-3 sm:p-4">
             <div className="grid items-start gap-4 lg:grid-cols-2 lg:gap-5">
               <TopicCard

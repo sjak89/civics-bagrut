@@ -13,36 +13,44 @@ import { cn } from "@/lib/utils";
 import { InstallGuide } from "./install-guide";
 import { closeOffer, finishInstall, useInstallState } from "./use-install-state";
 
-/** Only where a visit begins, so that it never covers a lesson or an exam. */
-const PLACES: string[] = [routes.dashboard, routes.login, routes.register];
+/** Where it floats. At home it is a part of the page, so that it covers nothing there. */
+const PLACES: string[] = [routes.login, routes.register];
 
 /** A small offer in the browser of a phone to put the app on the home screen, with a film. */
 export function InstallOffer() {
   return (
     <Suspense>
-      <Offer />
+      <FloatingOffer />
     </Suspense>
   );
 }
 
-function Offer() {
-  const pathname = usePathname();
+function FloatingOffer() {
+  return PLACES.includes(usePathname()) ? <Offer floats /> : null;
+}
+
+/** The same offer as a row of the home page. */
+export function InstallRow() {
+  return <Offer floats={false} />;
+}
+
+function Offer({ floats }: { floats: boolean }) {
   const state = useInstallState();
   const [isOpen, setIsOpen] = useState(false);
-  if (!state?.phone || state.isInstalled || !PLACES.includes(pathname)) return null;
+  if (!state?.phone || state.isInstalled) return null;
   if (!state.isOffered && !isOpen) return null;
 
   return (
     <>
-      {/* Room to scroll to what the offer would cover. At home the page already leaves enough. */}
-      {pathname !== routes.dashboard && <div aria-hidden className="h-20" />}
+      {/* Room to scroll to what the offer would cover. */}
+      {floats && <div aria-hidden className="h-20" />}
       <aside
         aria-label="התקנת האפליקציה"
         className={cn(
-          "fixed inset-x-3 z-30 mx-auto flex max-w-sm animate-in items-center gap-1 rounded-full p-1.5 glass-panel duration-500 fade-in-0 slide-in-from-bottom-6 in-data-[keyboard=open]:hidden",
-          pathname === routes.dashboard
-            ? "bottom-[calc(5.75rem+max(0.75rem,env(safe-area-inset-bottom)))] lg:bottom-6"
-            : "bottom-[max(0.75rem,env(safe-area-inset-bottom))]",
+          "flex items-center gap-1 rounded-full p-1.5",
+          floats
+            ? "fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 mx-auto max-w-sm animate-in glass-panel duration-500 fade-in-0 slide-in-from-bottom-6 in-data-[keyboard=open]:hidden"
+            : "bg-card/75 shadow-card",
         )}
       >
         <button

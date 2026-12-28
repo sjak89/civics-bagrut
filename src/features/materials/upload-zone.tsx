@@ -28,19 +28,19 @@ export function UploadZone({ onFiles }: { onFiles: (files: File[]) => void }) {
         onFiles([...event.dataTransfer.files]);
       }}
       className={cn(
-        "flex flex-col items-center rounded-2xl border-2 border-dashed bg-card px-6 py-10 text-center transition-colors duration-200 sm:py-14",
+        "flex flex-col items-center rounded-2xl border-2 border-dashed bg-card px-5 py-6 text-center transition-colors duration-200 sm:py-14",
         dragging ? "border-primary bg-primary-soft" : "border-input",
       )}
     >
       <span
         className={cn(
-          "grid size-16 place-items-center rounded-xl bg-primary-soft text-primary transition-transform duration-300 ease-out-soft",
+          "grid size-12 place-items-center rounded-xl bg-primary-soft text-primary transition-transform duration-300 ease-out-soft sm:size-16",
           dragging && "-translate-y-1",
         )}
       >
-        <CloudUpload className="size-8" strokeWidth={1.75} aria-hidden />
+        <CloudUpload className="size-6 sm:size-8" strokeWidth={1.75} aria-hidden />
       </span>
-      <p className="mt-4 text-lg font-semibold">
+      <p className="mt-3 text-lg font-semibold sm:mt-4">
         <span className="hidden sm:inline">
           {dragging ? "אפשר לשחרר כאן" : "גוררים קבצים לכאן"}
         </span>
@@ -61,7 +61,11 @@ export function UploadZone({ onFiles }: { onFiles: (files: File[]) => void }) {
           event.target.value = "";
         }}
       />
-      <Button className="mt-5" disabled={!hydrated} onClick={() => inputRef.current?.click()}>
+      <Button
+        className="mt-4 max-sm:w-full sm:mt-5"
+        disabled={!hydrated}
+        onClick={() => inputRef.current?.click()}
+      >
         בחירת קבצים
       </Button>
     </div>

@@ -13,10 +13,10 @@ export function Group({
   children: React.ReactNode;
 }) {
   return (
-    <Card className="px-5 pt-5 pb-2 sm:px-6 sm:pt-6">
+    <Card className="px-4 pt-4 pb-1 sm:px-6 sm:pt-6 sm:pb-2">
       <CardTitle>{title}</CardTitle>
       {description && <CardDescription>{description}</CardDescription>}
-      <div className="mt-2 divide-y">{children}</div>
+      <div className="mt-1 divide-y sm:mt-2">{children}</div>
     </Card>
   );
 }
@@ -33,14 +33,16 @@ export function Row({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-2 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+    <div className="flex items-center justify-between gap-4 py-3 sm:gap-6 sm:py-4">
       <div>
         <label htmlFor={htmlFor} className="font-medium">
           {label}
         </label>
         {hint && <p className="text-sm text-muted-foreground">{hint}</p>}
       </div>
-      <div className="w-full sm:w-64">{children}</div>
+      <div className="w-44 max-w-[62%] shrink-0 max-sm:*:px-3 sm:w-64 sm:max-w-none">
+        {children}
+      </div>
     </div>
   );
 }
@@ -61,7 +63,7 @@ export function ToggleRow({
   onChange: (checked: boolean) => void;
 }) {
   return (
-    <div className="flex items-center justify-between gap-6 py-4">
+    <div className="flex items-center justify-between gap-6 py-3 sm:py-4">
       <div>
         <label htmlFor={id} className="font-medium">
           {label}

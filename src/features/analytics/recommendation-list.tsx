@@ -14,6 +14,7 @@ import {
   TrendingUp,
   type LucideIcon,
 } from "lucide-react";
+import * as React from "react";
 
 import Link from "@/components/shared/link";
 import { Notice } from "@/components/shared/notice";
@@ -36,21 +37,28 @@ const icons: Record<RecommendationKind, LucideIcon> = {
   progress: TrendingUp,
 };
 
+/** On a phone the rest opens with a press. */
+const SHOWN = 3;
+
 /** What to do next, each with the saved results that it follows from. */
 export function RecommendationList({ items }: { items: Recommendation[] }) {
+  const [showsAll, setShowsAll] = React.useState(false);
   const { start, starting, isBusy, error } = useStartRound();
   return (
     <div className="space-y-3">
       <Card>
         <ul className="divide-y">
-          {items.map((item) => {
+          {items.map((item, index) => {
             const Icon = icons[item.kind];
             const { action } = item;
             const isStarting = starting === item.id;
             return (
               <li
                 key={item.id}
-                className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:gap-4 sm:px-6"
+                className={cn(
+                  "flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:gap-4 sm:px-6",
+                  index >= SHOWN && !showsAll && "max-sm:hidden",
+                )}
               >
                 <span className="flex min-w-0 flex-1 items-start gap-3.5">
                   <span
@@ -97,6 +105,15 @@ export function RecommendationList({ items }: { items: Recommendation[] }) {
             );
           })}
         </ul>
+        {items.length > SHOWN && !showsAll && (
+          <button
+            type="button"
+            onClick={() => setShowsAll(true)}
+            className="min-h-13 w-full border-t text-[0.9375rem] font-medium text-primary sm:hidden"
+          >
+            {items.length - SHOWN === 1 ? "עוד המלצה אחת" : `עוד ${items.length - SHOWN} המלצות`}
+          </button>
+        )}
       </Card>
       {error && (
         <Notice variant="error" role="alert">

@@ -184,13 +184,10 @@ test("a signed-in phone gets the offer at home only, and the installed app never
   const page = await phone.newPage();
   await page.goto("/");
   await expect(offerOn(page)).toBeVisible();
-  // It slides in from below, so its place counts only once it is there.
-  await offerOn(page).evaluate((offer) =>
-    Promise.all(offer.getAnimations().map((animation) => animation.finished)),
-  );
-  const offer = (await offerOn(page).boundingBox())!;
-  const bar = (await page.getByRole("navigation", { name: "ניווט תחתון" }).boundingBox())!;
-  expect(offer.y + offer.height).toBeLessThanOrEqual(bar.y);
+  // It is a row of the page there, so it covers neither the next lesson nor the bottom bar.
+  await expect(
+    page.getByRole("main").getByRole("complementary", { name: "התקנת האפליקציה" }),
+  ).toBeVisible();
   await page.goto("/learn");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(offerOn(page)).toBeHidden();
