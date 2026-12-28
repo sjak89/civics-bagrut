@@ -1,12 +1,13 @@
 "use client";
 
 import { ArrowLeft, CircleCheck, CircleX, LoaderCircle, RotateCcw } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Notice } from "@/components/shared/notice";
 import { Button } from "@/components/ui/button";
 import { callApi } from "@/lib/api/client";
 import { CHECK_POINTS, checkPoints } from "@/lib/points";
+import { showBelow } from "@/lib/show-below";
 import { cn } from "@/lib/utils";
 import type { LessonQuizQuestion } from "@/types/domain";
 
@@ -30,6 +31,12 @@ export function LessonQuiz({
   const question = questions[index];
   const chosen = answers.at(index) ?? null;
   const correct = questions.filter((item, place) => answers[place] === item.correctIndex).length;
+
+  const after = useRef<HTMLDivElement>(null);
+  const isAnswered = chosen !== null;
+  useEffect(() => {
+    if (isAnswered) showBelow(after.current);
+  }, [isAnswered, index]);
 
   async function save() {
     setSaving(true);
@@ -108,22 +115,27 @@ export function LessonQuiz({
               })}
             </div>
           </fieldset>
-          <div aria-live="polite">
+          <div
+            ref={after}
+            className="scroll-mt-20 scroll-mb-[calc(7.5rem+env(safe-area-inset-bottom))] lg:scroll-mb-8"
+          >
+            <div aria-live="polite">
+              {chosen !== null && (
+                <p className="mt-4 leading-relaxed">
+                  <strong className="font-semibold">
+                    {chosen === question.correctIndex ? "נכון! " : "לא בדיוק. "}
+                  </strong>
+                  <span className="text-muted-foreground">{question.explanation}</span>
+                </p>
+              )}
+            </div>
             {chosen !== null && (
-              <p className="mt-4 leading-relaxed">
-                <strong className="font-semibold">
-                  {chosen === question.correctIndex ? "נכון! " : "לא בדיוק. "}
-                </strong>
-                <span className="text-muted-foreground">{question.explanation}</span>
-              </p>
+              <Button className="mt-4 w-full sm:w-auto" onClick={goOn}>
+                {index === questions.length - 1 ? "לתוצאה" : "לשאלה הבאה"}
+                <ArrowLeft aria-hidden />
+              </Button>
             )}
           </div>
-          {chosen !== null && (
-            <Button className="mt-4 w-full sm:w-auto" onClick={goOn}>
-              {index === questions.length - 1 ? "לתוצאה" : "לשאלה הבאה"}
-              <ArrowLeft aria-hidden />
-            </Button>
-          )}
         </div>
       ) : (
         <div className="mt-6 animate-in text-center duration-300 zoom-in-95 fade-in">
