@@ -182,6 +182,10 @@ test("a film runs to its end without a tap", async ({ page }) => {
   );
   await isScene(page, "check");
   await expect(theatre(page).getByText("סיימת את השיעור!")).toBeVisible({ timeout: 60_000 });
+
+  // Another film starts from the beginning, though this one was at its last scene.
+  await theatre(page).getByRole("button", { name: "הסבר חדש עם דוגמאות אחרות" }).click();
+  await isScene(page, "story");
 });
 
 test("a lesson that is left during the summary is finished, and its topic says what is left", async ({
