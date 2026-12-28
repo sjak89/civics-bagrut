@@ -26,7 +26,7 @@ export function ResendButton({ email }: { email: string }) {
           type="button"
           onClick={resend}
           disabled={state === "pending"}
-          className="min-h-10 font-semibold underline underline-offset-4 disabled:opacity-50"
+          className="min-h-11 font-semibold underline underline-offset-4 disabled:opacity-50"
         >
           {state === "pending" ? "שולחים" : "שליחת המייל שוב"}
         </button>

@@ -70,7 +70,7 @@ export function Matching({
               aria-pressed={isActive}
               onClick={() => setActive(index)}
               className={cn(
-                "inline-flex min-h-10 items-center gap-2 rounded-full border px-3 text-sm font-semibold transition-colors sm:px-4 sm:text-[0.9375rem]",
+                "inline-flex min-h-11 items-center gap-2 rounded-full border px-3 text-sm font-semibold transition-colors sm:px-4 sm:text-[0.9375rem]",
                 isActive && "border-primary bg-primary text-primary-foreground",
                 !isActive && !solution && matches[index] !== null && "bg-secondary",
                 solution && isRight && "border-success bg-success-soft text-success",

@@ -375,7 +375,7 @@ function List({ items }: { items: string[] }) {
 function Transcript({ title, turns }: { title: string; turns: OralExamTurn[] }) {
   return (
     <details className="group">
-      <summary className="flex min-h-10 w-fit cursor-pointer list-none items-center gap-1.5 text-sm font-medium text-primary [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-1.5 text-sm font-medium text-primary [&::-webkit-details-marker]:hidden">
         <ChevronDown className="size-4 transition-transform group-open:rotate-180" aria-hidden />
         {title}
       </summary>

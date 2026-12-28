@@ -68,8 +68,10 @@ function SourceNumber({ source }: { source: TutorSource }) {
       >
         {source.number}
       </PopoverTrigger>
-      <PopoverContent align="center" className="max-h-80 overflow-y-auto p-4">
-        <SourcePlaces source={source} />
+      <PopoverContent align="center" className="overflow-hidden">
+        <div className="max-h-80 overflow-y-auto p-4 pe-13">
+          <SourcePlaces source={source} />
+        </div>
       </PopoverContent>
     </Popover>
   );
@@ -98,7 +100,7 @@ export function SourceList({ sources, className }: { sources: TutorSource[]; cla
   if (sources.length === 0) return null;
   return (
     <details className={cn("text-sm", className)}>
-      <summary className="inline-flex min-h-10 cursor-pointer list-none items-center rounded-md font-medium text-primary underline-offset-4 hover:underline [&::-webkit-details-marker]:hidden">
+      <summary className="inline-flex min-h-11 cursor-pointer list-none items-center rounded-md font-medium text-primary underline-offset-4 hover:underline [&::-webkit-details-marker]:hidden">
         {sources.length === 1 ? "מקור אחד בחומרים שלך" : `${sources.length} מקורות בחומרים שלך`}
       </summary>
       <ol className="space-y-3 pt-1">

@@ -4,6 +4,7 @@ import { Highlighter, MessageCircleQuestion } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { CloseButton } from "@/components/ui/close-button";
 
 import { useLesson } from "./lesson-context";
 import { MAX_MARK_LENGTH } from "./schemas";
@@ -93,6 +94,7 @@ export function SelectionBar() {
         <MessageCircleQuestion aria-hidden />
         שאלה ל־AI
       </Button>
+      <CloseButton aria-label="ביטול הבחירה" onClick={finish} />
     </div>
   );
 }

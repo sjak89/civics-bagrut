@@ -32,6 +32,30 @@ test("sidebar sits on the right and reaches all nine pages", async ({ page }) =>
   }
 });
 
+test("everything that opens has an X in the same corner, also after scrolling", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 400 });
+  await page.goto("/");
+  for (const name of [/^התראות/, "תפריט פרופיל", "עוד"]) {
+    await page.getByRole("button", { name }).click();
+    const opened = page.getByRole("dialog");
+    const close = opened.getByRole("button", { name: "סגירה" });
+    await opened.evaluate((element) => {
+      (element.querySelector("[data-scroller]") ?? element).scrollTop = 500;
+    });
+    await expect(async () => {
+      const [box, corner] = [(await close.boundingBox())!, (await opened.boundingBox())!];
+      expect(box.width).toBeGreaterThanOrEqual(43.5);
+      expect(box.height).toBeGreaterThanOrEqual(43.5);
+      expect(box.x - corner.x).toBeLessThan(16);
+      expect(box.y - corner.y).toBeLessThan(16);
+    }).toPass();
+    await close.click();
+    await expect(opened).toHaveCount(0);
+  }
+});
+
 test("bottom bar and its menu reach the other pages on a phone", async ({ page }) => {
   await page.setViewportSize(phone);
   await page.goto("/");

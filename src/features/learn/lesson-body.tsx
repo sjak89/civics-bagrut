@@ -202,7 +202,7 @@ function ContinueReading({ details }: { details: LessonDetails }) {
       <History className="size-[1.125rem] shrink-0 text-primary" aria-hidden />
       <button
         type="button"
-        className="min-h-10 flex-1 text-start text-[0.9375rem] font-medium text-primary"
+        className="min-h-11 flex-1 text-start text-[0.9375rem] font-medium text-primary"
         onClick={() => {
           const root = lessonRoot(lesson.id);
           const block = root?.querySelector(`#${CSS.escape(lastBlockId)}`);
@@ -221,7 +221,7 @@ function ContinueReading({ details }: { details: LessonDetails }) {
         type="button"
         aria-label="סגירה"
         onClick={() => setDismissed(true)}
-        className="grid size-10 place-items-center rounded-md text-primary hover:bg-card"
+        className="grid size-11 place-items-center rounded-md text-primary hover:bg-card"
       >
         <X className="size-4" aria-hidden />
       </button>
@@ -349,7 +349,7 @@ function lessonParts(
                 {item.lessonId && chapterId ? (
                   <Link
                     href={routes.lesson(chapterId, item.lessonId)}
-                    className="inline-flex min-h-10 items-center gap-1.5 text-primary hover:underline"
+                    className="inline-flex min-h-11 items-center gap-1.5 text-primary hover:underline"
                   >
                     {item.concept}
                     <ArrowLeft className="size-4" aria-hidden />
@@ -436,7 +436,7 @@ function lessonParts(
 function Reveal({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <details className="mt-2">
-      <summary className="inline-flex min-h-10 cursor-pointer list-none items-center rounded-md text-[0.9375rem] font-medium text-primary underline-offset-4 hover:underline [&::-webkit-details-marker]:hidden">
+      <summary className="inline-flex min-h-11 cursor-pointer list-none items-center rounded-md text-[0.9375rem] font-medium text-primary underline-offset-4 hover:underline [&::-webkit-details-marker]:hidden">
         {label}
       </summary>
       <div className="rounded-md bg-secondary p-4 leading-relaxed">{children}</div>

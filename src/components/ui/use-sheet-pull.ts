@@ -63,7 +63,8 @@ export function useSheetPull(isSheet: boolean) {
         if (event.button !== 0 || element.dataset.state !== "open") return;
         // A long list scrolls under the finger, so only the top of its sheet pulls.
         const isTop = event.clientY - element.getBoundingClientRect().top < 64;
-        if (!isTop || element.scrollTop > 0) return;
+        const isScrolled = (element.querySelector("[data-scroller]")?.scrollTop ?? 0) > 0;
+        if (!isTop || isScrolled) return;
         stopFrames.current?.();
         const from = new DOMMatrix(getComputedStyle(element).transform).m42;
         element.style.animation = "none";

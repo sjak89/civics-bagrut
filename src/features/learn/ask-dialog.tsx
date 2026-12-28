@@ -19,7 +19,7 @@ export function AskDialog() {
   return (
     <Dialog open={asking !== null} onOpenChange={(open) => !open && setAsking(null)}>
       {asking && (
-        <DialogContent className="max-w-xl max-sm:top-auto max-sm:bottom-0 max-sm:w-full max-sm:max-w-none max-sm:translate-y-0 max-sm:rounded-b-none max-sm:pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
+        <DialogContent className="max-w-xl max-sm:top-auto max-sm:bottom-0 max-sm:w-full max-sm:max-w-none max-sm:translate-y-0 max-sm:rounded-b-none">
           <AskPanel key={asking.blockId + (asking.quote ?? "")} target={asking} />
         </DialogContent>
       )}
@@ -46,7 +46,7 @@ function AskPanel({ target }: { target: AskTarget }) {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-sm:pb-[env(safe-area-inset-bottom)]">
       <div>
         <DialogTitle>שאלה על הפסקה</DialogTitle>
         <DialogDescription className="line-clamp-3 border-s-2 border-input ps-3 text-sm">

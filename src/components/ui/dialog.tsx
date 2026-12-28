@@ -1,9 +1,9 @@
 "use client";
 
 import * as React from "react";
-import { X } from "lucide-react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 
+import { CloseButton } from "@/components/ui/close-button";
 import { useSheetPull } from "@/components/ui/use-sheet-pull";
 import { cn } from "@/lib/utils";
 
@@ -11,13 +11,21 @@ const Dialog = DialogPrimitive.Root;
 const DialogTrigger = DialogPrimitive.Trigger;
 const DialogClose = DialogPrimitive.Close;
 
-/** `side="bottom"` renders the same dialog as a mobile sheet, which a finger can pull down to close. */
+/**
+ * `side="bottom"` renders the same dialog as a mobile sheet, which a finger can pull down to close.
+ * The X stays in its corner while the content scrolls. `canClose={false}` is for a dialog that
+ * cannot be left, and then it has no X.
+ */
 function DialogContent({
   className,
   children,
   side = "center",
+  canClose = true,
   ...props
-}: React.ComponentProps<typeof DialogPrimitive.Content> & { side?: "center" | "bottom" }) {
+}: React.ComponentProps<typeof DialogPrimitive.Content> & {
+  side?: "center" | "bottom";
+  canClose?: boolean;
+}) {
   const isSheet = side === "bottom";
   const { sheet, shade, close, handlers } = useSheetPull(isSheet);
   return (
@@ -30,31 +38,37 @@ function DialogContent({
         ref={sheet}
         {...handlers}
         className={cn(
-          "fixed z-50 glass-panel transition-none duration-300 ease-out-soft outline-none data-[state=closed]:animate-out data-[state=open]:animate-in",
+          "fixed z-50 flex max-h-[85dvh] flex-col overflow-hidden glass-panel transition-none duration-300 ease-out-soft outline-none data-[state=closed]:animate-out data-[state=open]:animate-in",
           side === "center" &&
-            "top-1/2 left-1/2 max-h-[85dvh] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl p-6 data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-97 data-[state=open]:fade-in-0 data-[state=open]:zoom-in-97",
+            "top-1/2 left-1/2 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-2xl data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-97 data-[state=open]:fade-in-0 data-[state=open]:zoom-in-97",
           side === "bottom" &&
-            "inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto overscroll-contain rounded-t-2xl p-5 pt-8 pb-[calc(1.25rem+env(safe-area-inset-bottom))] data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom",
+            "inset-x-0 bottom-0 rounded-t-2xl data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom",
           className,
         )}
         {...props}
       >
-        {isSheet && (
-          <span
-            aria-hidden
-            className="absolute inset-x-0 top-0 grid h-16 touch-none justify-center pt-2.5"
-          >
-            <span className="h-1.25 w-10 rounded-full bg-white/30" />
-          </span>
-        )}
-        {children}
-        <DialogPrimitive.Close
-          ref={close}
-          aria-label="סגירה"
-          className="absolute end-3 top-3 z-1 grid size-11 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+        <div
+          data-scroller
+          className={cn(
+            "relative min-h-0 overflow-y-auto overscroll-contain",
+            isSheet ? "p-5 pt-8 pb-[calc(1.25rem+env(safe-area-inset-bottom))]" : "p-6",
+          )}
         >
-          <X className="size-5" />
-        </DialogPrimitive.Close>
+          {isSheet && (
+            <span
+              aria-hidden
+              className="absolute inset-x-0 top-0 grid h-16 touch-none justify-center pt-2.5"
+            >
+              <span className="h-1.25 w-10 rounded-full bg-white/30" />
+            </span>
+          )}
+          {children}
+        </div>
+        {canClose && (
+          <DialogPrimitive.Close asChild>
+            <CloseButton ref={close} className="absolute end-2.5 top-2.5 z-1" />
+          </DialogPrimitive.Close>
+        )}
       </DialogPrimitive.Content>
     </DialogPrimitive.Portal>
   );

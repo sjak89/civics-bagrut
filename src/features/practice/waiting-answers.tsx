@@ -32,7 +32,7 @@ export function WaitingAnswers({ count }: { count: number }) {
         type="button"
         disabled={isBusy}
         onClick={grade}
-        className="min-h-10 font-semibold underline underline-offset-4 disabled:opacity-60"
+        className="min-h-11 font-semibold underline underline-offset-4 disabled:opacity-60"
       >
         {isBusy ? "בודקים" : "לבדוק עכשיו"}
       </button>
