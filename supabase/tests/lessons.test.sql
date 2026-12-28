@@ -119,6 +119,7 @@ select is_empty('select 1 from public.lesson_sources where user_id = ''00000000-
   'without documents a lesson has no material');
 
 -- ---------- Films ----------
+delete from public.lesson_films;
 insert into public.lesson_films (user_id, lesson_key, parts) values
   (null, 'shared', '[]'),
   ('00000000-0000-4000-8000-00000000000a', 'own-a', '[]'),

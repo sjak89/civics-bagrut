@@ -33,16 +33,16 @@ export async function expectFits(page: Page) {
       ]
         .filter((element) => {
           const box = element.getBoundingClientRect();
-          // A target of 40px measures 39.99 when it starts at a fraction of a pixel.
+          // A target of 44px measures 39.99 when it starts at a fraction of a pixel.
           return (
             box.width > 1 &&
-            (box.height < 39.5 || box.width < 24) &&
+            (box.height < 43.5 || box.width < 24) &&
             element.getAttribute("role") !== "switch"
           );
         })
         .map((element) => `${element.textContent} ${element.getAttribute("aria-label")}`),
     );
-    expect(small, "touch targets under 40px").toEqual([]);
+    expect(small, "touch targets under 44px").toEqual([]);
   }
 }
 
