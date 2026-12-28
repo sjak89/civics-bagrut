@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Notice } from "@/components/shared/notice";
 import { Badge } from "@/components/ui/badge";
@@ -46,6 +46,15 @@ export function PracticeRoundView({ round }: { round: PracticeRound }) {
   /** The card that the round went back to, because it was not saved. */
   const failed = useRef<number | null>(null);
   const step = steps[index];
+  const shown = useRef(index);
+  useEffect(() => {
+    if (shown.current === index) return;
+    shown.current = index;
+    // Only after the new question is there, because the one before had another height.
+    window.scrollTo({ top: 0, behavior: "instant" });
+    // Screen readers continue from the top of the new question.
+    heading.current?.focus({ preventScroll: true });
+  }, [index]);
   /** A card that was not saved is answered again, and then the round goes on after the others. */
   const nextOpen = steps.findIndex((item, place) => place !== index && item.result === null);
   const answered = steps.filter((item) => item.result !== null).length;
@@ -100,9 +109,6 @@ export function PracticeRoundView({ round }: { round: PracticeRound }) {
     setIndex(nextOpen === -1 ? steps.length : nextOpen);
     // The other pages show what this round changed, also when the student goes back to them.
     if (nextOpen === -1) router.refresh();
-    window.scrollTo({ top: 0 });
-    // Screen readers continue from the top of the new question.
-    heading.current?.focus({ preventScroll: true });
   }
 
   return (

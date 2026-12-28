@@ -133,7 +133,7 @@ export class LiveVoice implements Voice {
     if (typeof AudioContext === "undefined" || typeof WebSocket === "undefined") return null;
     setSession("playback");
     const context = new AudioContext();
-    void context.resume();
+    void context.resume().catch(() => {});
     const voice = new LiveVoice(context, subject, onInterrupted);
     // The connection takes a moment, so it starts before there is something to say.
     voice.connect().catch(() => {});
@@ -390,7 +390,7 @@ export class LiveVoice implements Voice {
     this.microphone.close();
     this.microphone = null;
     setSession("playback");
-    if (!this.isPaused) void this.context.resume();
+    if (!this.isPaused) void this.context.resume().catch(() => {});
   }
 
   private onAudio(pcm: Int16Array) {
@@ -498,11 +498,11 @@ export class LiveVoice implements Voice {
 
   pause() {
     this.isPaused = true;
-    void this.context.suspend();
+    void this.context.suspend().catch(() => {});
   }
   resume() {
     this.isPaused = false;
-    void this.context.resume();
+    void this.context.resume().catch(() => {});
   }
   stop() {
     this.listening++;
@@ -518,7 +518,7 @@ export class LiveVoice implements Voice {
     window.clearInterval(this.timer);
     this.stop();
     this.disconnect();
-    void this.context.close();
+    void this.context.close().catch(() => {});
     setSession("auto");
   }
 }

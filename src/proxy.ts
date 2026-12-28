@@ -65,6 +65,12 @@ export async function proxy(request: NextRequest) {
   if (signedIn && guestPages.includes(pathname) && !request.nextUrl.searchParams.has("error")) {
     return finish(redirectTo(routes.dashboard));
   }
+  // The host lets browsers keep pages. After signing out, the Back button would then show the
+  // page of the student before, without asking the server. Only for whole pages: what the app
+  // fetches while it is open stays as fast as it was.
+  if (signedIn && request.headers.get("sec-fetch-mode") === "navigate") {
+    response.headers.set("Cache-Control", "private, no-store");
+  }
   return response;
 
   function redirectTo(path: string) {
