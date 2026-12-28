@@ -198,13 +198,15 @@ function StartChoice({
 }) {
   return (
     <>
-      <h2 className="text-2xl font-bold">{isResumed ? "ממשיכים מאותו מקום?" : "מוכנים להתחיל?"}</h2>
+      <h2 className="text-xl font-bold sm:text-2xl">
+        {isResumed ? "ממשיכים מאותו מקום?" : "מוכנים להתחיל?"}
+      </h2>
       <p className="mx-auto mt-2 max-w-[44ch] leading-relaxed text-muted-foreground">
         {isResumed
           ? "כל מה שנאמר עד עכשיו שמור."
           : "כדאי לשבת במקום שקט. הדפדפן יבקש רשות למיקרופון, והשעון יתחיל כשהבוחן יתחבר."}
       </p>
-      <div className="mt-6 flex flex-wrap justify-center gap-3">
+      <div className="mt-5 flex flex-wrap justify-center gap-3 max-sm:*:w-full sm:mt-6">
         <Button variant="ai" size="lg" onClick={onVoice} disabled={disabled}>
           <Mic aria-hidden />
           {isResumed ? "המשך בקול" : "התחלה בקול"}

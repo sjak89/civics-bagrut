@@ -148,7 +148,7 @@ export function Sources({ sources }: { sources: KnowledgeSource[] }) {
 export function NextButton({ isLast, onNext }: { isLast: boolean; onNext: () => void }) {
   return (
     // On a phone it stays above the bottom bar, however long the explanation is.
-    <div className="sticky bottom-[calc(6.5rem+env(safe-area-inset-bottom))] mt-6 flex justify-end lg:static">
+    <div className="sticky bottom-(--above-nav) mt-6 flex justify-end lg:static">
       <Button size="lg" className="w-full shadow-lift sm:w-auto" onClick={onNext}>
         {isLast ? "לסיכום" : "המשך"}
         <ArrowLeft aria-hidden />

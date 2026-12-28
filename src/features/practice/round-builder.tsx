@@ -198,7 +198,7 @@ export function RoundBuilder({
             {isBusy ? (
               <LoaderCircle className="animate-spin" aria-hidden />
             ) : (
-              <Play className="-scale-x-100" aria-hidden />
+              <Play className="fill-current" aria-hidden />
             )}
             {isBusy ? "מכינים את התרגול" : "התחלת התרגול"}
           </Button>

@@ -35,9 +35,8 @@ function innerScreen(pathname: string): Screen | undefined {
     return page
       ? { title: "לפרק", back: routes.chapter(id) }
       : { title: "הפרקים", back: routes.learn };
-  // A round and an oral exam have an X of their own, which asks before it leaves.
-  if (part === "practice") return { title: "תרגול" };
-  if (part === "oral-exam") return { title: "בחינה בעל פה" };
+  if (part === "practice") return { title: "תרגול", back: routes.practice };
+  if (part === "oral-exam") return { title: "בחינה בעל פה", back: routes.oralExam };
   if (part === "simulator") return { title: "סימולטור בגרות", back: routes.simulator };
   if (part === "materials") {
     if (id === "knowledge") return { title: "בסיס הידע שלי", back: routes.knowledge };
