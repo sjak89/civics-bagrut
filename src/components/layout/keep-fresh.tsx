@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useEffectEvent } from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
 
 import { onLateSave, takeSaves } from "@/lib/api/saves";
 
@@ -9,6 +9,7 @@ import { onLateSave, takeSaves } from "@/lib/api/saves";
 const AWAY_MS = 5 * 60_000;
 /** The page moves in first, and its new numbers follow. */
 const SETTLE_MS = 350;
+const ASK_MS = 8000;
 
 /**
  * Pages open at once from what the browser keeps. This loads them again in the background when
@@ -17,10 +18,32 @@ const SETTLE_MS = 350;
 export function KeepFresh() {
   const router = useRouter();
   const pathname = usePathname();
-  const refresh = useEffectEvent(() => router.refresh());
+  const load = useEffectEvent(() => router.refresh());
+  const waiting = useRef(false);
+
+  /**
+   * Without a connection Next.js would leave the page and load it whole, and what the student
+   * was writing there would be gone. So the server is asked first, and otherwise this waits.
+   */
+  const refresh = useEffectEvent(async () => {
+    waiting.current = false;
+    try {
+      const signal = AbortSignal.timeout(ASK_MS);
+      await fetch("/api/version", { cache: "no-store", signal });
+      load();
+    } catch {
+      waiting.current = true;
+    }
+  });
 
   useEffect(() => {
-    const timer = window.setTimeout(() => takeSaves() && refresh(), SETTLE_MS);
+    const retry = () => void (waiting.current && refresh());
+    window.addEventListener("online", retry);
+    return () => window.removeEventListener("online", retry);
+  }, []);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => (takeSaves() || waiting.current) && refresh(), SETTLE_MS);
     return () => window.clearTimeout(timer);
   }, [pathname]);
 
@@ -30,7 +53,7 @@ export function KeepFresh() {
     let left = Date.now();
     const change = () => {
       if (document.visibilityState === "hidden") left = Date.now();
-      else if (Date.now() - left > AWAY_MS) refresh();
+      else if (Date.now() - left > AWAY_MS) void refresh();
     };
     document.addEventListener("visibilitychange", change);
     return () => document.removeEventListener("visibilitychange", change);
