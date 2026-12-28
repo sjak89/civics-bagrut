@@ -1,6 +1,5 @@
 import type { Page } from "@playwright/test";
 
-import { card, textFile, upload } from "./materials";
 import { writeSpeech } from "./speech";
 import { expect, test } from "./student";
 import { admin, directClient, openAs } from "./support";
@@ -24,17 +23,54 @@ test.use({
 });
 test.describe.configure({ timeout: 120_000 });
 
-const rule = "שלטון החוק הוא העיקרון שלפיו כל האזרחים וכל הרשויות כפופים לחוק באופן שווה.";
+/** Two questions of every kind, in the place of those from real examinations. */
+const kinds = ["definition", "concept", "example", "comparison", "scenario", "application"];
+const bank = kinds.flatMap((skill, kind) =>
+  [1, 2].map((place) => ({
+    id: `test-${skill}-${place}`,
+    source: `של שרת הבדיקות, שאלה ${kind * 2 + place}`,
+    key_url: "https://example.com/key.pdf",
+    topic: `נושא ${kind * 2 + place}`,
+    chapter_id: "rule-of-law",
+    lesson_id: `rule-of-law-${place}`,
+    skill,
+    difficulty: place + 1,
+    passage: kind > 3 ? "העירייה סגרה את הכיכר בפני מפגינים." : null,
+    prompt: `הסבירו את שלטון החוק, שאלת בדיקה ${skill} ${place}.`,
+    criteria: [
+      { text: "הצגת המושג", points: 60, kind: "knowledge" },
+      { text: "הסבר של המושג", points: 40, kind: "application" },
+    ],
+    model_answer: "התשובה המלאה של המחוון.",
+    explanation: "הסבר קצר: כולם כפופים לחוק.",
+  })),
+);
+test.beforeAll(async () => {
+  const { error } = await admin.from("bagrut_questions").upsert(bank);
+  if (error) throw error;
+});
 
-async function prepare(page: Page, text = rule) {
-  await upload(page, textFile("חומר.txt", text));
-  await expect(card(page, "חומר.txt")).toContainText("הושלם", { timeout: 30_000 });
+async function prepare(page: Page, { withHelp = false, marker = "" } = {}) {
   await page.goto("/oral-exam");
   await page.getByText("בחינה קצרה").click();
+  if (withHelp) await page.getByText("עם עזרת תשובות").click();
   await page.getByRole("button", { name: "הכנת הבחינה" }).click();
   await expect(page).toHaveURL(/\/oral-exam\/[0-9a-f-]{36}$/, { timeout: 30_000 });
   await expect(page.getByRole("timer")).toHaveText("07:00");
-  return page.url().split("/").at(-1)!;
+  const examId = page.url().split("/").at(-1)!;
+  if (marker) await mark(examId, marker);
+  return examId;
+}
+
+/** Puts a word that the stand-in reacts to into the secret part of an examination. */
+async function mark(examId: string, marker: string) {
+  const plans = admin.from("examination_plans");
+  const { data } = await plans.select("questions").eq("examination_id", examId).single();
+  for (const question of data!.questions) question.criteria[0].text += ` ${marker}`;
+  await admin
+    .from("examination_plans")
+    .update({ questions: data!.questions })
+    .eq("examination_id", examId);
 }
 
 const log = (page: Page) => page.getByRole("log");
@@ -50,7 +86,7 @@ async function type(page: Page, text: string) {
 test("a whole spoken examination, from the welcome to the report", async ({ page }) => {
   const examId = await prepare(page);
   await page.getByRole("button", { name: "התחלה בקול" }).click();
-  await expect(examiner(page).first()).toContainText("שלום. נתחיל בשאלת פתיחה");
+  await expect(examiner(page).first()).toContainText("שלום. הסבירו את שלטון החוק");
   await expect(page.getByRole("img", { name: "המיקרופון פתוח" })).toBeVisible();
   await expect(student(page).first()).toContainText("זאת תשובה קולית מספר 1", { timeout: 15_000 });
   // The second answer is only partly right, so the examiner asks for more about it.
@@ -62,12 +98,27 @@ test("a whole spoken examination, from the welcome to the report", async ({ page
   await expect(page.getByRole("heading", { name: "דוח הבחינה" })).toBeVisible({ timeout: 90_000 });
   await expect(page.getByRole("img", { name: /ציון הבחינה: \d+%/ })).toBeVisible();
   await expect(page.getByText("זה לא ציון רשמי של משרד החינוך")).toBeVisible();
+  await page.getByText("ציון לפי תחום").click();
   for (const name of ["ידע", "הבנה", "דיוק", "שימוש במושגים", "יישום", "שלמות התשובה", "בהירות"]) {
     await expect(page.getByRole("progressbar", { name, exact: true })).toBeVisible();
   }
   await expect(page.getByRole("article")).toHaveCount(6);
+  // What to study comes first, with what was missing and the way to the lesson.
+  const study = page.getByRole("region", { name: "מה ללמוד עכשיו" });
+  await expect(study.getByRole("link", { name: "לשיעור" }).first()).toBeVisible();
   const first = page.getByRole("article").first();
-  for (const part of ["התשובה שלך", "הערכה", "מה היה חסר", "תשובה מלאה לדוגמה", "איך לשפר"]) {
+  await first.locator("summary").first().click();
+  // The points are those of the answer key, and nothing is taken off for the wording.
+  await expect(first).toContainText("60 מתוך 60");
+  await expect(first).toContainText("20 מתוך 40");
+  await expect(first).toContainText("מתוך בגרות של שרת הבדיקות");
+  for (const part of [
+    "התשובה שלך",
+    "הנקודות לפי המחוון",
+    "הערכה",
+    "תשובה מלאה לדוגמה",
+    "איך לשפר",
+  ]) {
     await expect(first.getByRole("heading", { name: part })).toBeVisible();
   }
   await first.getByText("התמלול המלא").click();
@@ -80,15 +131,11 @@ test("a whole spoken examination, from the welcome to the report", async ({ page
     .eq("examination_id", examId)
     .order("position")
     .order("number", { referencedTable: "examination_turns" });
-  expect(questions!.map((question) => question.skill)).toEqual([
-    "intro",
-    "definition",
-    "concept",
-    "example",
-    "comparison",
-    "scenario",
-    "application",
-  ]);
+  expect(questions!.map((question) => question.skill)).toEqual(kinds);
+  // Nothing but questions of the bank was asked.
+  for (const { prompt } of questions!) {
+    expect(bank.map((item) => item.prompt)).toContain(prompt.split("\n").at(-1));
+  }
   for (const question of questions!) {
     const said = question.turns.map((turn) => turn.role);
     expect(said).toContain("student");
@@ -99,6 +146,26 @@ test("a whole spoken examination, from the welcome to the report", async ({ page
 
   await page.goto("/oral-exam");
   await expect(page.getByRole("link", { name: /בחינה קצרה.*ציון \d+/ })).toBeVisible();
+});
+
+test("with help the examiner explains an answer, and the report says so", async ({ page }) => {
+  await prepare(page, { withHelp: true });
+  await page.getByRole("button", { name: "התחלה בקול" }).click();
+  await expect(page.getByRole("img", { name: "המיקרופון פתוח" })).toBeVisible();
+  await expect(page.getByText("התשובה המלאה של המחוון.")).toHaveCount(0);
+  await page.getByRole("button", { name: "הסבר לי את התשובה" }).click();
+  await expect(page.getByRole("region", { name: "הסבר התשובה" })).toContainText(
+    "התשובה המלאה של המחוון.",
+  );
+  await expect(examiner(page).filter({ hasText: "הסבר: הסבר קצר" })).toBeVisible();
+  await expect(student(page).first()).toBeVisible({ timeout: 20_000 });
+  // The next question starts without its answer.
+  await expect(page.getByRole("button", { name: "הסבר לי את התשובה" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "הסבר התשובה" })).toHaveCount(0);
+  await page.getByRole("button", { name: "סיום הבחינה" }).click();
+  await page.getByRole("button", { name: "סיום וקבלת ציון" }).click();
+  await expect(page.getByRole("heading", { name: "דוח הבחינה" })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole("article").first()).toContainText("אחרי הסבר");
 });
 
 test("goes on after the page was closed in the middle", async ({ page }) => {
@@ -116,7 +183,7 @@ test("goes on after the page was closed in the middle", async ({ page }) => {
 });
 
 test("connects again by itself when the connection breaks", async ({ page }) => {
-  await prepare(page, `# חיבורלאיציב\n${rule}`);
+  await prepare(page, { marker: "חיבורלאיציב" });
   await page.getByRole("button", { name: "התחלה בקול" }).click();
   await expect(examiner(page).filter({ hasText: "ממשיכים." }).nth(1)).toBeVisible({
     timeout: 30_000,
@@ -125,7 +192,7 @@ test("connects again by itself when the connection breaks", async ({ page }) => 
 });
 
 test("replaces a connection that ends soon, and the student does not notice", async ({ page }) => {
-  await prepare(page, `# חיבורמתחלף\n${rule}`);
+  await prepare(page, { marker: "חיבורמתחלף" });
   let connections = 0;
   page.on("request", (request) => {
     if (request.url().endsWith("/connect")) connections++;
@@ -168,12 +235,10 @@ test.describe("without permission for the microphone", () => {
     await expect(page.getByText("אין הרשאה למיקרופון")).toBeVisible();
     await page.getByRole("button", { name: "בחינה בכתב" }).click();
 
-    await type(page, "שלטון החוק, כי הוא שומר על כולם.");
-    await expect(examiner(page)).toHaveCount(2);
     await type(page, "אפשר לחזור על השאלה?");
     await expect(examiner(page).last()).toContainText("השאלה היא:");
     await type(page, "תשובה חלקית על שלטון החוק");
-    await expect(examiner(page).last()).toContainText("תוכלו להרחיב על זה?");
+    await expect(examiner(page).last()).toContainText("תרצו להוסיף משהו לתשובה");
     for (let i = 0; i < 8; i++) {
       if (!(await answerBox(page).isVisible())) break;
       await expect(page.getByText("אפשר לכתוב את התשובה")).toBeVisible();
@@ -181,7 +246,7 @@ test.describe("without permission for the microphone", () => {
       await expect(
         student(page)
           .or(page.getByRole("article"))
-          .nth(i + 3),
+          .nth(i + 2),
       ).toBeVisible();
       await expect(
         page
@@ -220,13 +285,20 @@ test("keeps the questions secret, and an examination private", async ({
   // Neither the prepared questions nor their answers can be read before the end.
   expect((await direct.from("examination_plans").select("*")).error).not.toBeNull();
   expect((await direct.from("examination_questions").select("skill")).data).toEqual([
-    { skill: "intro" },
+    { skill: "definition" },
   ]);
   const connected = await page.request.post(`/api/oral-exam/${examId}/connect`, {
     headers: { Origin: baseURL! },
     data: { attempt: 0 },
   });
   expect(await connected.text()).not.toContain("הצגת המושג");
+  // This examination was started without help.
+  const help = await page.request.post(`/api/oral-exam/${examId}/help`, {
+    headers: { Origin: baseURL! },
+    data: { step: 0 },
+  });
+  expect(help.status()).toBe(403);
+  expect((await direct.from("bagrut_questions").select("id")).error).not.toBeNull();
   // Students cannot write their own grade.
   const forged = await direct
     .from("examination_reports")
@@ -234,7 +306,7 @@ test("keeps the questions secret, and an examination private", async ({
   expect(forged.error).not.toBeNull();
 
   const other = await openAs(browser, baseURL!);
-  for (const action of ["connect", "note", "answer", "finish", "status", "turns"]) {
+  for (const action of ["connect", "note", "answer", "finish", "status", "turns", "help"]) {
     const response = await other.context.request.post(`/api/oral-exam/${examId}/${action}`, {
       headers: { Origin: baseURL! },
       data: {

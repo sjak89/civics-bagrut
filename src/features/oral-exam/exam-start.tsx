@@ -1,6 +1,6 @@
 "use client";
 
-import { Clock, LoaderCircle, Mic } from "lucide-react";
+import { Clock, GraduationCap, Lightbulb, LoaderCircle, Mic } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -14,17 +14,35 @@ import { callApi } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
 import type { OralExamMode } from "@/types/domain";
 
-/** Chooses the length of a new examination, and has its questions prepared. */
-export function ExamStart({ hasMaterial }: { hasMaterial: boolean }) {
+const helpOptions = [
+  {
+    withHelp: false,
+    icon: GraduationCap,
+    title: "בלי עזרת תשובות",
+    description: "כמו בבחינה אמיתית. את התשובות רואים רק בדוח שבסוף.",
+  },
+  {
+    withHelp: true,
+    icon: Lightbulb,
+    title: "עם עזרת תשובות",
+    description: "ליד כל שאלה יש כפתור ״הסבר לי את התשובה״, למי שלומד תוך כדי.",
+  },
+];
+
+/** Chooses the length of a new examination and whether it has help, and opens it. */
+export function ExamStart() {
   const router = useRouter();
   const [mode, setMode] = useState<OralExamMode>("standard");
+  const [withHelp, setWithHelp] = useState(false);
   const [isPreparing, setIsPreparing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function start() {
     setError(null);
     setIsPreparing(true);
-    const result = await callApi<{ id: string }>("/api/oral-exam", { body: { mode } });
+    const result = await callApi<{ id: string }>("/api/oral-exam", {
+      body: { mode, withHelp },
+    });
     if (result.ok) {
       router.push(routes.oralExamination(result.data.id));
       return;
@@ -40,8 +58,8 @@ export function ExamStart({ hasMaterial }: { hasMaterial: boolean }) {
         <div>
           <h2 className="text-2xl font-bold">בחינה חדשה</h2>
           <p className="mt-2 max-w-[58ch] leading-relaxed text-muted-foreground">
-            הבוחן שואל בקול, ועונים לו בקול במיקרופון. השאלות נכתבות מהחומרים שלך ומשתנות לפי
-            התשובות. בסוף מקבלים ציון תרגול ודוח מפורט. אפשר גם לענות בכתב.
+            כל השאלות לקוחות מבחינות בגרות קודמות באזרחות. הבוחן שואל בקול, ועונים לו בקול או בכתב.
+            הציון נקבע לפי נקודות המחוון של משרד החינוך, ובסוף מקבלים דוח מפורט.
           </p>
         </div>
       </div>
@@ -78,13 +96,45 @@ export function ExamStart({ hasMaterial }: { hasMaterial: boolean }) {
         </div>
       </fieldset>
 
+      <fieldset className="mt-6" disabled={isPreparing}>
+        <legend className="font-semibold">עזרה בזמן הבחינה</legend>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          {helpOptions.map(({ icon: Icon, ...option }) => (
+            <label
+              key={option.title}
+              className={cn(
+                "flex cursor-pointer gap-3 rounded-lg border-2 p-4 transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring",
+                withHelp === option.withHelp
+                  ? "border-ai bg-ai-soft"
+                  : "border-border hover:bg-accent",
+              )}
+            >
+              <input
+                type="radio"
+                name="help"
+                checked={withHelp === option.withHelp}
+                onChange={() => setWithHelp(option.withHelp)}
+                className="sr-only"
+              />
+              <Icon className="mt-0.5 size-5 shrink-0 text-ai" aria-hidden />
+              <span>
+                <span className="font-semibold">{option.title}</span>
+                <span className="mt-1 block text-sm leading-relaxed text-muted-foreground">
+                  {option.description}
+                </span>
+              </span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
       {error && (
         <Notice variant="error" role="alert" className="mt-5">
           {error}
         </Notice>
       )}
       <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
-        <Button variant="ai" size="lg" onClick={start} disabled={isPreparing || !hasMaterial}>
+        <Button variant="ai" size="lg" onClick={start} disabled={isPreparing}>
           {isPreparing ? (
             <LoaderCircle className="animate-spin" aria-hidden />
           ) : (
@@ -94,7 +144,7 @@ export function ExamStart({ hasMaterial }: { hasMaterial: boolean }) {
         </Button>
         <p role="status" className="text-sm text-muted-foreground">
           {isPreparing
-            ? "השאלות נכתבות מהחומרים שלך. זה לוקח עד דקה או שתיים."
+            ? "בוחרים שאלות מבחינות קודמות."
             : "השעון יתחיל רק אחרי לחיצה נוספת, במסך הבחינה."}
         </p>
       </div>

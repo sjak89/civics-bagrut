@@ -574,6 +574,10 @@ export interface OralExamState {
   position: number;
   /** The question that is being asked now. */
   prompt: string;
+  /** The Bagrut examination that it was asked in. Empty in examinations from before that. */
+  source: string;
+  /** The student chose to be able to ask for an explanation of the answer. */
+  withHelp: boolean;
   elapsedSeconds: number;
   /** The examiner has asked everything. Only the goodbye is left. */
   isFinished: boolean;
@@ -597,7 +601,11 @@ export interface OralExamResult {
   position: number;
   prompt: string;
   topic: string;
+  source: string;
   skill: OralExamSkill;
+  lesson: OralExamLesson | null;
+  /** The answer was explained to the student during the examination. */
+  helped: boolean;
   /** What the student said, without the examiner. */
   answer: string;
   turns: OralExamTurn[];
@@ -608,11 +616,24 @@ export interface OralExamResult {
 export interface OralExamEvaluation {
   score: number;
   feedback: string;
-  criteria: { text: string; met: "full" | "partial" | "none"; evidence: string; note: string }[];
+  criteria: {
+    text: string;
+    met: "full" | "partial" | "none";
+    evidence: string;
+    note: string;
+    /** Out of 100. Missing in examinations from before the official answer keys. */
+    points?: number;
+  }[];
   mistakes: { quote: string; correction: string }[];
   missing: string[];
   improvements: string[];
   correctAnswer: string;
+}
+
+export interface OralExamLesson {
+  id: string;
+  chapterId: string;
+  title: string;
 }
 
 export interface OralExamReport {
@@ -623,7 +644,7 @@ export interface OralExamReport {
   weaknesses: string[];
   recommendations: string[];
   practice: string[];
-  lessons: { id: string; chapterId: string; title: string }[];
+  lessons: OralExamLesson[];
   questionCount: number;
 }
 
@@ -633,6 +654,7 @@ export interface OralExamDetails {
   status: OralExamStatus;
   startedAt: string;
   minutes: number;
+  withHelp: boolean;
   /** Set while the student can still answer. */
   session: OralExamSession | null;
   gradingError: string | null;

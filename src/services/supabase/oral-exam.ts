@@ -58,7 +58,7 @@ export const oralExamService: OralExamService = {
       supabase
         .from("examination_questions")
         .select(
-          "position, prompt, topic, skill, answer:examination_answers(transcript, evaluation)",
+          "position, prompt, topic, source, skill, helped, lesson:lessons(id, title, chapter_id), answer:examination_answers(transcript, evaluation)",
         )
         .eq("examination_id", id)
         .order("position")
@@ -83,6 +83,7 @@ export const oralExamService: OralExamService = {
       status: exam.status as OralExamStatus,
       startedAt: exam.started_at,
       minutes: minutesOf(exam.elapsed_seconds),
+      withHelp: exam.with_help,
       session:
         exam.status === "in_progress"
           ? {
@@ -91,6 +92,8 @@ export const oralExamService: OralExamService = {
               step: exam.step,
               position: current.position,
               prompt: current.prompt,
+              source: current.source,
+              withHelp: exam.with_help,
               elapsedSeconds: exam.elapsed_seconds,
               isFinished: exam.is_finished,
               turns,
@@ -122,7 +125,14 @@ export const oralExamService: OralExamService = {
           position: question.position,
           prompt: question.prompt,
           topic: question.topic,
+          source: question.source,
           skill: question.skill as OralExamSkill,
+          lesson: question.lesson && {
+            id: question.lesson.id,
+            chapterId: question.lesson.chapter_id,
+            title: question.lesson.title,
+          },
+          helped: question.helped,
           answer:
             answer?.transcript ??
             own

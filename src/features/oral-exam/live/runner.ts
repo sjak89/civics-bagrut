@@ -33,6 +33,15 @@ export interface ExamSnapshot {
   secondsLeft: number;
   isMuted: boolean;
   problem: ExamProblem | null;
+  /** The explanation that the student asked for. */
+  help: ExamHelp | null;
+}
+
+export interface ExamHelp {
+  /** The question that it belongs to. */
+  position: number;
+  explanation: string;
+  answer: string;
 }
 
 interface Turn extends OralExamTurn {
@@ -125,6 +134,7 @@ export class ExamRunner {
       secondsLeft: 0,
       isMuted: false,
       problem: null,
+      help: null,
     };
     this.snapshot.secondsLeft = this.secondsLeft();
   }
@@ -261,6 +271,25 @@ export class ExamRunner {
     this.endedByHand = true;
     this.lastSound = Date.now();
     this.update({ phase: "thinking" });
+  }
+
+  /** Shows the explanation of the answer. In a spoken examination the examiner also says it. */
+  async explain() {
+    const { position, step, withHelp } = this.state;
+    if (!withHelp || this.phase !== "listening") return;
+    const result = await callApi<ExamHelp>(this.path("help"), { body: { step } });
+    if (this.state.position !== position) return;
+    if (!result.ok) {
+      this.update({ problem: { kind: "request", message: result.message } });
+      return;
+    }
+    this.update({ help: result.data, problem: null });
+    // The student may have answered meanwhile. The explanation is then only shown.
+    if ((this.phase as ExamPhase) !== "listening" || !this.live) return;
+    this.lastExaminer = Date.now();
+    this.hasSpoken = false;
+    this.update({ phase: "thinking", interim: "" });
+    this.live.sendCue(`[explain] ${result.data.explanation}`);
   }
 
   async finish() {

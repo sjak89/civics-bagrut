@@ -9,7 +9,7 @@ export interface OralExamModeConfig {
   maxMinutes: number;
   /** Questions with a score. The clock may end the examination before all were asked. */
   questions: number;
-  /** Prepared questions. The ones above `questions` let the examiner change the level. */
+  /** Chosen questions. The ones above `questions` let the examiner change the level. */
   prepared: number;
   followUps: number;
 }
@@ -29,7 +29,7 @@ export const oralExamModes: Record<OralExamMode, OralExamModeConfig> = {
     id: "standard",
     title: "בחינה רגילה",
     length: "15–20 דקות",
-    description: "כעשר שאלות עם שאלות המשך, מההגדרות ועד ליישום.",
+    description: "כעשר שאלות, מההגדרות ועד ליישום.",
     maxMinutes: 20,
     questions: 11,
     prepared: 18,
@@ -39,11 +39,11 @@ export const oralExamModes: Record<OralExamMode, OralExamModeConfig> = {
     id: "full",
     title: "בחינה מלאה",
     length: "30–40 דקות",
-    description: "כעשרים שאלות מכל החומר שלך, עם העמקה.",
+    description: "כעשרים שאלות מכל נושאי הבחינה.",
     maxMinutes: 40,
     questions: 20,
     prepared: 30,
-    followUps: 2,
+    followUps: 1,
   },
 };
 
@@ -69,4 +69,4 @@ export const dimensionLabels: Record<ExamDimension, string> = {
 
 /** What the examiner writes first when the student types. The live examiner says it freely. */
 export const writtenOpening = (mode: OralExamMode, question: string) =>
-  `שלום וברוכים הבאים לבחינה באזרחות. זו בחינת תרגול ולא בחינה רשמית, והיא נמשכת עד ${oralExamModes[mode].maxMinutes} דקות. אשאל שאלות ואמשיך הלאה בלי לומר אם התשובה נכונה. אפשר לקחת זמן לחשוב, ובסוף יוצג דוח מפורט. ${question}`;
+  `שלום וברוכים הבאים לבחינה באזרחות. זו בחינת תרגול ולא בחינה רשמית, והיא נמשכת עד ${oralExamModes[mode].maxMinutes} דקות. אשאל שאלות מבחינות בגרות קודמות ואמשיך הלאה בלי לומר אם התשובה נכונה. אפשר לקחת זמן לחשוב, ובסוף יוצג דוח מפורט. השאלה הראשונה:\n${question}`;
