@@ -24,10 +24,11 @@ export const askSchema = z
     message: "צריך לכתוב שאלה.",
   });
 
-/** Which part of the lesson the scenes are for, from 0, and how many the student's page counts. */
-export const scenesSchema = z.object({
-  part: z.number().int().min(0).max(20),
-  of: z.number().int().min(1).max(20),
+/** `any` takes a ready film, `unseen` only one that the student did not see, `new` makes one. */
+export const filmRequestSchema = z.object({
+  want: z.enum(["any", "unseen", "new"]),
+  /** The films that the student saw, the last one first. */
+  seen: z.array(z.uuid()).max(20),
 });
 
 export const MAX_TOPIC_LENGTH = 200;

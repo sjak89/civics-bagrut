@@ -13,12 +13,12 @@ import {
   Sparkles,
   Square,
   Volume2,
-  X,
 } from "lucide-react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import * as React from "react";
 
 import { Button } from "@/components/ui/button";
+import { CloseButton } from "@/components/ui/close-button";
 import { cn } from "@/lib/utils";
 
 import { MAX_QUESTION_LENGTH } from "../schemas";
@@ -74,7 +74,7 @@ function Theatre({
     player.getSnapshot,
     player.getSnapshot,
   );
-  const { phase, scenes, isWhole, index, beat, voice, notice, choice } = state;
+  const { phase, scenes, isWhole, index, beat, voice, notice, choice, isTimeUp } = state;
   const scene = scenes[index];
   const isTalking = phase === "speaking";
   const isAsking = ["asking", "listening", "thinking", "answering"].includes(phase);
@@ -82,9 +82,11 @@ function Theatre({
     scene.kind === "check"
       ? choice === null
         ? "מה דעתכם? אפשר לבחור גם לפני שאני מסיים לדבר."
-        : choice === scene.correctIndex
-          ? "נכון מאוד!"
-          : "לא בדיוק. הנה ההסבר."
+        : isTimeUp
+          ? "זאת התשובה הנכונה. הנה ההסבר."
+          : choice === scene.correctIndex
+            ? "נכון מאוד!"
+            : "לא בדיוק. הנה ההסבר."
       : (scene.beats[beat]?.say ?? "");
 
   return (
@@ -116,8 +118,8 @@ function Theatre({
             {!isWhole && <span className="h-1.5 flex-[6] animate-pulse rounded-full bg-white/20" />}
           </div>
         </div>
-        <DialogPrimitive.Close aria-label="יציאה מהשיעור" className={cn(round, "size-11")}>
-          <X className="size-5" aria-hidden />
+        <DialogPrimitive.Close asChild>
+          <CloseButton aria-label="יציאה מהשיעור" className="text-white" />
         </DialogPrimitive.Close>
       </header>
 
@@ -142,7 +144,7 @@ function Theatre({
             className="absolute inset-x-4 bottom-4 mx-auto flex w-fit items-center gap-2.5 rounded-full bg-white px-5 py-3 text-[0.9375rem] font-medium shadow-pop"
           >
             <LoaderCircle className="size-5 animate-spin text-primary" aria-hidden />
-            המורה מכין עכשיו את ההדגמות
+            המורה מכין את הסרטון
           </p>
         )}
         {phase === "paused" && (
@@ -187,11 +189,11 @@ function Theatre({
               <Sparkles aria-hidden />
               הסבר חדש עם דוגמאות אחרות
             </Button>
-            <Button className="bg-white/10 hover:bg-white/20" onClick={player.restart}>
+            <Button className="bg-white/10 text-white hover:bg-white/20" onClick={player.restart}>
               <RotateCcw aria-hidden />
               מההתחלה
             </Button>
-            <Button className="bg-white/10 hover:bg-white/20" onClick={player.stopToAsk}>
+            <Button className="bg-white/10 text-white hover:bg-white/20" onClick={player.stopToAsk}>
               <MessageCircleQuestionMark aria-hidden />
               יש לי שאלה
             </Button>
@@ -289,7 +291,15 @@ function Question({ player, state }: { player: LessonPlayer; state: LessonSnapsh
   }
 
   return (
-    <section aria-label="שאלה למורה" className="space-y-3 p-4 sm:p-5">
+    <section aria-label="שאלה למורה" className="space-y-3 p-4 pt-2 sm:p-5 sm:pt-3">
+      <div className="flex items-center justify-between gap-3">
+        <p className="font-semibold">שאלה למורה</p>
+        <CloseButton
+          aria-label="חזרה לסרטון"
+          className="-me-2 text-white"
+          onClick={player.continueLesson}
+        />
+      </div>
       {(question || answer) && (
         <div className="max-h-[32dvh] space-y-2 overflow-y-auto leading-relaxed">
           {question && <p className="text-white/70">{question}</p>}
@@ -322,7 +332,7 @@ function Question({ player, state }: { player: LessonPlayer; state: LessonSnapsh
         </p>
       ) : (
         <>
-          {!answer && <p className="font-semibold">השיעור נעצר. מה לא ברור?</p>}
+          {!answer && <p className="text-white/80">הסרטון מחכה. מה לא ברור?</p>}
           <form onSubmit={send} className="flex gap-2">
             {voice === "live" && (
               <Button variant="ai" className="px-4" onClick={() => void player.askAloud()}>
@@ -355,12 +365,13 @@ function Question({ player, state }: { player: LessonPlayer; state: LessonSnapsh
           )}
         </>
       )}
-      {phase !== "listening" && (
-        <Button className="w-full bg-white/10 hover:bg-white/20" onClick={player.continueLesson}>
-          <Play aria-hidden className="fill-current" />
-          ממשיכים בשיעור
-        </Button>
-      )}
+      <Button
+        className="w-full bg-white/15 text-white hover:bg-white/25"
+        onClick={player.continueLesson}
+      >
+        <Play aria-hidden className="fill-current" />
+        ממשיכים בשיעור
+      </Button>
     </section>
   );
 }

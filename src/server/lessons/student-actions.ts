@@ -22,7 +22,7 @@ export async function requireLesson(supabase: StudentClient, lessonId: string) {
       .then(unwrap),
     supabase
       .from("lesson_contents")
-      .select("status, content, source_key, last_error, next_attempt_at, lease_until")
+      .select("status, content, is_starter, source_key, last_error, next_attempt_at, lease_until")
       .eq("lesson_id", lessonId)
       .maybeSingle()
       .then(unwrap),

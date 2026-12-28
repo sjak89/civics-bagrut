@@ -13,6 +13,8 @@ export interface Voice {
    * `stop` was called. Rejects when this voice does not work.
    */
   speak(parts: string[], onPart: (index: number) => void): Promise<void>;
+  /** What comes after this, in order, so that it can be made ready while something is heard. */
+  prepare(next: string[][]): void;
   pause(): void;
   resume(): void;
   stop(): void;
@@ -22,7 +24,12 @@ export interface Voice {
 /** Hebrew speech, in letters per second. Used only until the real length is known. */
 const LETTERS_PER_SECOND = 13;
 const TICK_MS = 100;
-const NO_SOUND_MS = 14_000;
+const NO_SOUND_MS = 10_000;
+/** The device may take the sound for a moment. After this the student has to start it again. */
+const NO_DEVICE_MS = 1500;
+const RETRY_MS = 2000;
+/** Sound that was made stays for a while, so that going back is quick. */
+const KEPT_TAKES = 8;
 const MODELS = 2;
 
 const setSession = (type: "playback" | "auto") => {
@@ -45,17 +52,25 @@ export function partAt(parts: string[], share: number) {
 /** What the teacher knows when the student asks: a lesson, or a topic of a film. */
 export type VoiceSubject = { lessonId: string } | { topic: string } | null;
 
-interface Turn {
+/** The sound of something that is said word for word. It is made much quicker than it is heard. */
+interface Take {
   parts: string[];
+  sound: Int16Array[];
+  seconds: number;
+  complete: boolean;
+}
+
+interface Turn {
+  /** Null for an answer, whose words are not known before. */
+  take: Take | null;
   onPart(index: number): void;
-  /** For an answer, whose words are not known before. */
   onText?(text: string): void;
   onStudentText?(text: string): void;
   onSound?(): void;
   text: string;
   studentText: string;
   part: number;
-  /** Seconds of sound that arrived. */
+  /** Seconds of sound that were given to the player. */
   received: number;
   complete: boolean;
   lastEvent: number;
@@ -75,6 +90,17 @@ export class LiveVoice implements Voice {
   private opening: Promise<LiveConnection> | null = null;
   private microphone: ExamAudio | null = null;
   private turn: Turn | null = null;
+  private takes = new Map<string, Take>();
+  private wanted: string[][] = [];
+  /** What the AI is saying now. It may be ahead of what is heard. */
+  private making: Take | null = null;
+  private lastSound = 0;
+  private failures = 0;
+  private retryAt = 0;
+  /** Turns whose sound is all here, while the AI still counts the time until they were heard. */
+  private unended = 0;
+  private listening = 0;
+  private silentSince = 0;
   private closesSoon = false;
   private isPaused = false;
   private closed = false;
@@ -90,7 +116,10 @@ export class LiveVoice implements Voice {
     this.player = new PcmPlayer(context, () => this.onQuiet());
     this.timer = window.setInterval(() => this.tick(), TICK_MS);
     context.addEventListener("statechange", () => {
-      if (!this.closed && !this.isPaused && context.state !== "running") this.onInterrupted();
+      // Often it comes back by itself. If not, `tick` tells the caller.
+      if (!this.closed && !this.isPaused && context.state !== "running") {
+        void context.resume().catch(() => {});
+      }
     });
   }
 
@@ -108,10 +137,25 @@ export class LiveVoice implements Voice {
 
   private connect() {
     if (this.connection && !this.closesSoon) return Promise.resolve(this.connection);
-    this.connection?.close();
-    this.connection = null;
+    this.disconnect();
     this.opening ??= this.open().finally(() => (this.opening = null));
     return this.opening;
+  }
+
+  private disconnect() {
+    this.connection?.close();
+    this.connection = null;
+    this.unended = 0;
+  }
+  /** Leaves what the AI is saying, so that it does not mix with what comes next. */
+  private dropMaking() {
+    if (!this.making) return;
+    this.forget(this.making);
+    this.making = null;
+    this.disconnect();
+  }
+  private forget(take: Take) {
+    Object.assign(take, { sound: [], seconds: 0, complete: false });
   }
 
   private async open() {
@@ -134,12 +178,23 @@ export class LiveVoice implements Voice {
             onExaminerText: (text) => this.onText(text),
             onStudentText: (text, isInterim) => !isInterim && this.onStudentText(text),
             onToolCall: () => {},
-            onTurnComplete: () => this.onTurnComplete(),
+            onGenerated: () => {
+              this.unended++;
+              this.onMade();
+            },
+            onTurnComplete: () => {
+              if (this.unended > 0) this.unended--;
+              else this.onMade();
+            },
             onGoAway: () => (this.closesSoon = true),
             onClose: (reason) => {
               if (this.connection !== connection) return;
               this.connection = null;
-              if (this.turn && !this.turn.complete) this.fail(`closed: ${reason}`);
+              this.unended = 0;
+              if (this.making) this.failMaking(`closed: ${reason}`);
+              else if (this.turn && !this.turn.take && !this.turn.complete) {
+                this.fail(`closed: ${reason}`);
+              }
             },
           },
         );
@@ -168,15 +223,15 @@ export class LiveVoice implements Voice {
     }
   }
 
-  private begin(
-    parts: string[],
+  private newTurn(
+    take: Take | null,
     onPart: (index: number) => void,
-    send: (live: LiveConnection) => void,
-    more: Partial<Turn> = {},
+    more: Partial<Turn>,
+    start: (turn: Turn) => void,
   ) {
     return new Promise<void>((resolve, reject) => {
-      const turn: Turn = {
-        parts,
+      this.turn = {
+        take,
         onPart,
         text: "",
         studentText: "",
@@ -189,32 +244,88 @@ export class LiveVoice implements Voice {
         reject,
         ...more,
       };
-      this.turn = turn;
-      this.connect().then(
-        (live) => {
-          if (this.turn !== turn) return;
-          turn.lastEvent = Date.now();
-          send(live);
-        },
-        (error: Error) => this.turn === turn && this.fail(error.message),
-      );
+      start(this.turn);
     });
+  }
+
+  /** Something that is not known before: an answer. */
+  private answer(send: (live: LiveConnection) => void, more: Partial<Turn>) {
+    return this.newTurn(
+      null,
+      () => {},
+      more,
+      (turn) =>
+        this.connect().then(
+          (live) => {
+            if (this.turn !== turn) return;
+            turn.lastEvent = Date.now();
+            send(live);
+          },
+          (error: Error) => this.turn === turn && this.fail(error.message),
+        ),
+    );
+  }
+
+  private takeOf(parts: string[]) {
+    const key = parts.join("\n");
+    const take = this.takes.get(key) ?? { parts, sound: [], seconds: 0, complete: false };
+    // The last used one is the last in the map.
+    this.takes.delete(key);
+    this.takes.set(key, take);
+    return take;
   }
 
   speak(parts: string[], onPart: (index: number) => void) {
     this.stop();
-    return this.begin(parts, onPart, (live) => live.sendCue(`[say]\n${parts.join("\n")}`));
+    return this.newTurn(this.takeOf(parts), onPart, {}, (turn) => {
+      const take = turn.take!;
+      take.sound.forEach((pcm) => this.playIn(turn, pcm));
+      turn.complete = take.complete;
+      this.makeNext();
+    });
+  }
+
+  prepare(next: string[][]) {
+    this.wanted = next;
+    const kept = new Set<Take | null | undefined>([
+      ...next.map((parts) => this.takeOf(parts)),
+      this.turn?.take,
+      this.making,
+    ]);
+    for (const [key, take] of this.takes) {
+      if (this.takes.size <= KEPT_TAKES) break;
+      if (!kept.has(take)) this.takes.delete(key);
+    }
+    this.makeNext();
+  }
+
+  /** Lets the AI say the next thing that has no sound yet: first of all what is waited for. */
+  private makeNext() {
+    if (this.closed || this.making || (this.turn && !this.turn.take && !this.turn.complete)) return;
+    const now = this.turn?.take;
+    const isNeeded = now && !now.complete;
+    if (!isNeeded && Date.now() < this.retryAt) return;
+    const take = isNeeded
+      ? now
+      : this.wanted.map((parts) => this.takeOf(parts)).find((item) => !item.complete);
+    if (!take) return;
+    this.making = take;
+    this.lastSound = Date.now();
+    this.connect().then(
+      (live) => {
+        if (this.making !== take) return;
+        this.lastSound = Date.now();
+        live.sendCue(`[say]\n${take.parts.join("\n")}`);
+      },
+      (error: Error) => this.making === take && this.failMaking(error.message),
+    );
   }
 
   /** Answers a typed question aloud. */
   ask(question: string, handlers: AnswerHandlers) {
     this.stop();
-    return this.begin(
-      [],
-      () => {},
-      (live) => live.sendCue(`[question]\n${question}`),
-      handlers,
-    );
+    this.dropMaking();
+    return this.answer((live) => live.sendCue(`[question]\n${question}`), handlers);
   }
 
   /**
@@ -223,6 +334,10 @@ export class LiveVoice implements Voice {
    */
   async listen(handlers: AnswerHandlers, ready: (level: () => number) => void) {
     this.stop();
+    this.dropMaking();
+    // The AI does not listen while it counts the time of what it said before.
+    if (this.unended > 0) this.disconnect();
+    const listening = ++this.listening;
     let level = 0;
     const waiting: Int16Array[] = [];
     let live: LiveConnection | null = null;
@@ -235,18 +350,19 @@ export class LiveVoice implements Voice {
       onQuiet: () => {},
       onLost: () => this.fail("The microphone was taken away."),
     });
-    if (this.closed) return microphone.close();
+    // The student may have gone back to the lesson before the microphone opened.
+    if (this.closed || listening !== this.listening) return microphone.close();
     this.microphone = microphone;
     ready(() => level);
-    await this.begin(
-      [],
-      () => {},
+    await this.answer(
       (connection) => {
         waiting.forEach((frame) => connection.sendAudio(frame));
         live = connection;
       },
       { ...handlers, isListening: true },
-    ).finally(() => this.closeMicrophone());
+    ).finally(() => {
+      if (this.microphone === microphone) this.closeMicrophone();
+    });
   }
 
   /** The student finished the question, so there is no need to wait for silence. */
@@ -268,13 +384,22 @@ export class LiveVoice implements Voice {
   }
 
   private onAudio(pcm: Int16Array) {
-    const { turn } = this;
-    if (!turn) return;
-    if (turn.received === 0) {
-      turn.isListening = false;
-      this.closeMicrophone();
-      turn.onSound?.();
+    const { turn, making } = this;
+    this.lastSound = Date.now();
+    if (making) {
+      making.sound.push(pcm);
+      making.seconds += pcm.length / VOICE_RATE;
+      if (turn?.take === making) this.playIn(turn, pcm);
+    } else if (turn && !turn.take) {
+      if (turn.received === 0) {
+        turn.isListening = false;
+        this.closeMicrophone();
+        turn.onSound?.();
+      }
+      this.playIn(turn, pcm);
     }
+  }
+  private playIn(turn: Turn, pcm: Int16Array) {
     turn.lastEvent = Date.now();
     turn.received += pcm.length / VOICE_RATE;
     this.player.play(pcm);
@@ -289,10 +414,23 @@ export class LiveVoice implements Voice {
     this.turn.studentText = joinTranscript(this.turn.studentText, piece);
     this.turn.onStudentText(this.turn.studentText);
   }
-  private onTurnComplete() {
-    if (!this.turn) return;
-    if (this.turn.received === 0) return this.fail("The turn had no sound.");
-    this.turn.complete = true;
+  /** The AI said everything. The student may still be hearing it. */
+  private onMade() {
+    const { making, turn } = this;
+    if (making) {
+      if (making.seconds === 0) return this.failMaking("The turn had no sound.");
+      making.complete = true;
+      this.making = null;
+      this.failures = 0;
+      if (turn?.take === making) this.completeTurn(turn);
+    } else if (turn && !turn.take && !turn.isListening) {
+      if (turn.received === 0) return this.fail("The turn had no sound.");
+      this.completeTurn(turn);
+    }
+    this.makeNext();
+  }
+  private completeTurn(turn: Turn) {
+    turn.complete = true;
     if (!this.player.isPlaying) this.finish();
   }
   private onQuiet() {
@@ -300,16 +438,28 @@ export class LiveVoice implements Voice {
   }
 
   private tick() {
-    const { turn } = this;
-    if (!turn) return;
-    if (this.isPaused || turn.isListening || this.player.isPlaying) turn.lastEvent = Date.now();
-    else if (Date.now() - turn.lastEvent > NO_SOUND_MS) return this.fail("No sound arrived.");
-    if (turn.received === 0 || turn.parts.length === 0) return;
-    const letters = turn.parts.reduce((sum, part) => sum + part.length, 0);
-    const length = turn.complete
-      ? turn.received
-      : Math.max(turn.received, letters / LETTERS_PER_SECOND);
-    const part = partAt(turn.parts, (turn.received - this.player.remaining) / length);
+    const { turn, context } = this;
+    if (this.making && !this.opening && Date.now() - this.lastSound > NO_SOUND_MS) {
+      this.failMaking("No sound arrived.");
+    }
+    this.makeNext();
+    if (!turn || turn !== this.turn) return;
+    if (this.isPaused || turn.isListening || context.state === "running") this.silentSince = 0;
+    else {
+      this.silentSince ||= Date.now();
+      if (Date.now() - this.silentSince > NO_DEVICE_MS) {
+        this.silentSince = 0;
+        return this.onInterrupted();
+      }
+    }
+    if (this.isPaused || turn.isListening || turn.take || this.player.isPlaying) {
+      turn.lastEvent = Date.now();
+    } else if (Date.now() - turn.lastEvent > NO_SOUND_MS) return this.fail("No sound arrived.");
+    if (turn.received === 0 || !turn.take) return;
+    const { parts, complete, seconds } = turn.take;
+    const letters = parts.reduce((sum, part) => sum + part.length, 0);
+    const length = complete ? seconds : Math.max(turn.received, letters / LETTERS_PER_SECOND);
+    const part = partAt(parts, (turn.received - this.player.remaining) / length);
     if (part > turn.part) turn.onPart((turn.part = part));
   }
 
@@ -318,13 +468,21 @@ export class LiveVoice implements Voice {
     this.turn = null;
     turn?.resolve();
   }
+  /** What was made ahead is tried again. Only what the student waits for is a failure. */
+  private failMaking(reason: string) {
+    const { making, turn } = this;
+    if (!making) return;
+    this.dropMaking();
+    this.retryAt = Date.now() + RETRY_MS * 2 ** Math.min(4, this.failures++);
+    if (turn?.take === making) this.fail(reason);
+  }
   private fail(reason: string) {
     const { turn } = this;
     this.turn = null;
     this.player.stop();
     this.closeMicrophone();
-    this.connection?.close();
-    this.connection = null;
+    this.dropMaking();
+    this.disconnect();
     turn?.reject(new Error(reason));
   }
 
@@ -337,14 +495,11 @@ export class LiveVoice implements Voice {
     void this.context.resume();
   }
   stop() {
+    this.listening++;
     this.closeMicrophone();
     this.player.stop();
-    if (this.turn && !this.turn.complete && !this.opening) {
-      // The rest of a sentence that is still being made would mix with the next one.
-      this.connection?.close();
-      this.connection = null;
-      if (!this.closed) this.connect().catch(() => {});
-    }
+    // The rest of an answer that is still being made would mix with what comes next.
+    if (this.turn && !this.turn.take && !this.turn.complete) this.disconnect();
     this.finish();
     if (this.isPaused) this.resume();
   }
@@ -352,8 +507,7 @@ export class LiveVoice implements Voice {
     this.closed = true;
     window.clearInterval(this.timer);
     this.stop();
-    this.connection?.close();
-    this.connection = null;
+    this.disconnect();
     void this.context.close();
     setSession("auto");
   }
@@ -381,6 +535,7 @@ abstract class PartVoice implements Voice {
       if (isDone) index++;
     }
   }
+  prepare() {}
   pause() {
     if (this.gate) return;
     let open = () => {};

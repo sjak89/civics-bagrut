@@ -9,6 +9,7 @@ import {
 } from "@/features/learn/live/scenes";
 import { toSpeech } from "@/features/voice/read-aloud";
 import { partAt } from "@/features/voice/voices";
+import { chooseFilm } from "@/server/lessons/films";
 import {
   checkScene,
   inOwnWords,
@@ -149,6 +150,14 @@ it("knows which paragraphs were already told", () => {
     item("יחס שונה בלי סיבה רלוונטית נקרא אפליה"),
   ];
   expect(toldBefore(items)).toEqual([null, null, 0]);
+});
+
+it("gives another film each time, as long as there is one", () => {
+  expect(chooseFilm(["new", "old"], [])).toEqual({ id: "new", isUnseen: true, others: 1 });
+  expect(chooseFilm(["new", "old"], ["new"])).toEqual({ id: "old", isUnseen: true, others: 0 });
+  // All were seen: the one from the longest ago.
+  expect(chooseFilm(["new", "old"], ["old", "new"]).id).toBe("new");
+  expect(chooseFilm([], ["old"])).toEqual({ id: null, isUnseen: false, others: 0 });
 });
 
 it("cuts a long lesson into parts without losing a paragraph", () => {

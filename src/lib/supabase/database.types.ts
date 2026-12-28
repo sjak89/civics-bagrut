@@ -1320,6 +1320,39 @@ export type Database = {
           },
         ];
       };
+      lesson_films: {
+        Row: {
+          created_at: string;
+          id: string;
+          lesson_key: string;
+          parts: NonNullable<Json>;
+          user_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          lesson_key: string;
+          parts: NonNullable<Json>;
+          user_id?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          lesson_key?: string;
+          parts?: NonNullable<Json>;
+          user_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "lesson_films_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       lesson_marks: {
         Row: {
           block_id: string;

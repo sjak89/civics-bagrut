@@ -94,7 +94,7 @@ export function FilmMaker({ userId }: { userId: string }) {
               key={item}
               type="button"
               onClick={() => show(item)}
-              className="inline-flex min-h-10 max-w-full items-center gap-1.5 rounded-full bg-black/25 px-3.5 text-sm font-medium transition-colors hover:bg-black/40"
+              className="inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-full bg-black/25 px-3.5 text-sm font-medium transition-colors hover:bg-black/40"
             >
               <Play className="size-3.5 shrink-0 fill-current" aria-hidden />
               <span className="truncate">{item}</span>

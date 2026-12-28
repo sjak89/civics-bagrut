@@ -118,5 +118,19 @@ delete from public.uploaded_documents where user_id = '00000000-0000-4000-8000-0
 select is_empty('select 1 from public.lesson_sources where user_id = ''00000000-0000-4000-8000-00000000000a''',
   'without documents a lesson has no material');
 
+-- ---------- Films ----------
+delete from public.lesson_films;
+insert into public.lesson_films (user_id, lesson_key, parts) values
+  (null, 'shared', '[]'),
+  ('00000000-0000-4000-8000-00000000000a', 'own-a', '[]'),
+  ('00000000-0000-4000-8000-00000000000b', 'own-b', '[]');
+set local role authenticated;
+set local request.jwt.claims = '{"sub": "00000000-0000-4000-8000-00000000000a", "role": "authenticated"}';
+select results_eq('select lesson_key from public.lesson_films order by 1', array['own-a', 'shared'],
+  'a student sees their own films and the shared ones');
+select throws_ok('insert into public.lesson_films (user_id, lesson_key, parts) values (null, ''x'', ''[]'')',
+  '42501', null, 'only the server adds films');
+reset role;
+
 select * from finish();
 rollback;
