@@ -110,6 +110,7 @@ const loadSource = async (lessonIds: string[]): Promise<QuestionSource> => ({
     chapterId: "rule-of-law",
     lessonId: id,
     lessonTitle: "שיעור",
+    isDefined: true,
     statements: [
       { text: "שלטון החוק חל על כולם באופן שווה.", quotes: [], factIds: [`fact-${id}`] },
     ],
@@ -163,6 +164,32 @@ describe("writing an exam", () => {
       expect(question.type).toBe("open");
       expect(question.passage !== null).toBe(slot.kind === "event" || slot.kind === "text");
     }
+  });
+
+  it("asks to present only what the material defines, from different lessons", async () => {
+    const ai = writer();
+    const concept = (lessonId: string, name: string, isDefined: boolean) => ({
+      id: `${lessonId}-${name}`,
+      name: `${name} ${lessonId}`,
+      chapterId: "rule-of-law",
+      lessonId,
+      lessonTitle: "שיעור",
+      isDefined,
+      statements: [{ text: `${name} חל על כולם.`, quotes: [], factIds: [`${lessonId}-${name}`] }],
+    });
+    await compose({
+      ask: ai.ask,
+      loadSource: async (ids) => ({
+        concepts: ids.flatMap((id) => [
+          concept(id, "כותרת", false),
+          concept(id, "ראשון", true),
+          concept(id, "שני", true),
+        ]),
+      }),
+    });
+    const orders = ai.texts[0].split("Orders:\n")[1];
+    expect(orders).not.toContain("כותרת");
+    expect(orders.match(/ראשון lesson-\d/g)).toHaveLength(3);
   });
 
   it("always asks for both sides of a dispute", async () => {

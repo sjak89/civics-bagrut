@@ -15,6 +15,8 @@ export interface QuestionConcept {
   lessonId: string;
   lessonTitle: string;
   statements: LessonStatement[];
+  /** Whether the material says what it is, so that a student can be asked to present it. */
+  isDefined: boolean;
 }
 
 export interface QuestionSource {

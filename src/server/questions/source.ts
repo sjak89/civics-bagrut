@@ -2,7 +2,7 @@ import "server-only";
 
 import type { AdminClient } from "@/lib/supabase/admin";
 import { fetchAll } from "@/lib/supabase/fetch-all";
-import { STATEMENT_COLUMNS, toStatements } from "@/server/lessons/source";
+import { isDefined, STATEMENT_COLUMNS, toStatements } from "@/server/lessons/source";
 
 import { shuffle } from "./generate";
 import type { QuestionConcept, QuestionSource } from "./types";
@@ -17,7 +17,7 @@ export interface SourceFilter {
   conceptIds?: string[];
 }
 
-export type ConceptPlace = Omit<QuestionConcept, "statements">;
+export type ConceptPlace = Omit<QuestionConcept, "statements" | "isDefined">;
 
 /** Every concept of the student's documents that fits the filter, and where it is taught. */
 export async function listConcepts(
@@ -80,10 +80,17 @@ export async function loadQuestionSource(
       ),
     ),
   );
-  const statements = new Map(rows.flat().map((row) => [row.id, toStatements(row)]));
+  const known = new Map(
+    rows
+      .flat()
+      .map((row) => [row.id, { statements: toStatements(row), isDefined: isDefined(row) }]),
+  );
   return {
     concepts: places
-      .map((place) => ({ ...place, statements: statements.get(place.id) ?? [] }))
+      .map((place) => ({
+        ...place,
+        ...(known.get(place.id) ?? { statements: [], isDefined: false }),
+      }))
       .filter((concept) => concept.statements.length > 0),
   };
 }

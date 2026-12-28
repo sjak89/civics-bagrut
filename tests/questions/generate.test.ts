@@ -10,6 +10,7 @@ const concept = (id: string, name: string, text: string) => ({
   chapterId: "democracy",
   lessonId: "democracy-3",
   lessonTitle: "פלורליזם וסובלנות",
+  isDefined: true,
   statements: [{ text, quotes: [text], factIds: [`fact-${id}`] }],
 });
 const source: QuestionSource = {

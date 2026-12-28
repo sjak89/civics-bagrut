@@ -1,5 +1,7 @@
 import "server-only";
 
+import { after } from "next/server";
+
 import type { Json } from "@/lib/supabase/database.types";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { unwrap } from "@/lib/supabase/result";
@@ -36,10 +38,12 @@ export async function addStarterMaterial(userId: string): Promise<boolean> {
     }),
   );
   if (!added) return false;
-  // Only the button that opens the original file needs it.
-  const { error } = await db.storage
-    .from(DOCUMENTS_BUCKET)
-    .upload(storagePath, new Blob([text], { type: "text/plain" }), { contentType: "text/plain" });
-  if (error) console.error("The file of the starter material was not saved", error);
+  // Only the button that opens the original file needs it, so the student does not wait for it.
+  after(async () => {
+    const { error } = await db.storage
+      .from(DOCUMENTS_BUCKET)
+      .upload(storagePath, new Blob([text], { type: "text/plain" }), { contentType: "text/plain" });
+    if (error) console.error("The file of the starter material was not saved", error);
+  });
   return true;
 }
