@@ -546,6 +546,8 @@ let tokenCount = 0;
 const UNSTABLE = "חיבורלאיציב";
 /** With this word, every connection says after 2 seconds that it ends soon, as real ones do. */
 const SHORT = "חיבורמתחלף";
+/** With this word the examiner once asks a question of its own, without reporting the answer. */
+const ALONE = "בוחןעצמאי";
 const SPEECH = 0.03;
 
 /** Half a second of a tone, in the format of the Live API. */
@@ -597,6 +599,12 @@ function liveExaminer(socket, setup) {
     for (const text of [words.slice(0, 12), words.slice(12)]) {
       send({ serverContent: { inputTranscription: { text } } });
     }
+    if (answers === 1 && instructions.includes(ALONE)) {
+      return say("תודה, נמשיך. הציגו את תפקידי נשיא המדינה.");
+    }
+    report();
+  }
+  function report() {
     const coverage = answers % 3 === 2 ? "partial" : "full";
     send({
       toolCall: {
@@ -626,6 +634,9 @@ function liveExaminer(socket, setup) {
     } else if (cue === "[go on]" && skipped) {
       say(skipped);
       skipped = null;
+    } else if (cue === "[note]") {
+      isWaiting = true;
+      report();
     } else if (cue === "[resume]") {
       say(`ממשיכים. ${instructions.match(/belongs to the current question: "([\s\S]*?)"\n/)[1]}`);
     }

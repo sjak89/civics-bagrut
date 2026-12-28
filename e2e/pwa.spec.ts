@@ -410,3 +410,13 @@ test("an app that stayed open loads a new version when the student returns to it
   await comeBack();
   await expect.poll(isOldCopy).toBe(false);
 });
+
+test("a lost connection is said at once, over the page that is open", async ({ page, context }) => {
+  await page.goto("/login");
+  const notice = page.getByText("אין אינטרנט. ממשיכים כשהחיבור יחזור.");
+  await expect(notice).toBeHidden();
+  await context.setOffline(true);
+  await expect(notice).toBeVisible();
+  await context.setOffline(false);
+  await expect(notice).toBeHidden();
+});

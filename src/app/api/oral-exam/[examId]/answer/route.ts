@@ -10,7 +10,7 @@ import type { OralExamTurn } from "@/types/domain";
 export const maxDuration = 60;
 
 /** The clock is running, so an AI that is busy must not hold up the examination. */
-const READ_MS = 20_000;
+const READ_MS = 9000;
 
 /** A typed answer: saves it, and returns what the examiner says next. */
 export const POST = privateRoute<typeof answerSchema, { examId: string }>(

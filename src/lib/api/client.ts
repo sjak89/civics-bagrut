@@ -3,13 +3,22 @@ import { reportSave } from "@/lib/api/saves";
 export type ApiResult<T = unknown> =
   { ok: true; data: T } | { ok: false; status: number; code: string; message: string };
 
+const SAVE_MS = 20_000;
+
 /** Calls one of this app's API routes. Never throws; failures come back in Hebrew. */
 export async function callApi<T = unknown>(
   path: string,
   {
     method = "POST",
     body = {},
-  }: { method?: "POST" | "PUT" | "PATCH" | "DELETE"; body?: unknown } = {},
+    // PUT and PATCH only save, so a connection that hangs is given up and the student is told.
+    timeoutMs = method === "PUT" || method === "PATCH" ? SAVE_MS : undefined,
+  }: {
+    method?: "POST" | "PUT" | "PATCH" | "DELETE";
+    body?: unknown;
+    /** Gives up after this time, for a request that somebody waits for. */
+    timeoutMs?: number;
+  } = {},
 ): Promise<ApiResult<T>> {
   const from = window.location.pathname;
   try {
@@ -19,6 +28,7 @@ export async function callApi<T = unknown>(
       body: JSON.stringify(body),
       // Lets a save finish when the student leaves the page.
       keepalive: true,
+      signal: timeoutMs ? AbortSignal.timeout(timeoutMs) : undefined,
     });
     const payload = await response.json();
     if (response.ok) {
@@ -26,12 +36,15 @@ export async function callApi<T = unknown>(
       return { ok: true, data: payload.data as T };
     }
     return { ok: false, status: response.status, ...payload.error };
-  } catch {
+  } catch (error) {
+    const isSlow = error instanceof DOMException && error.name === "TimeoutError";
     return {
       ok: false,
       status: 0,
-      code: "network",
-      message: "אין חיבור לשרת. כדאי לבדוק את האינטרנט ולנסות שוב.",
+      code: isSlow ? "slow" : "network",
+      message: isSlow
+        ? "החיבור איטי מדי כרגע. אפשר לנסות שוב."
+        : "אין חיבור לשרת. כדאי לבדוק את האינטרנט ולנסות שוב.",
     };
   }
 }

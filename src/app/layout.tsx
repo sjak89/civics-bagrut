@@ -3,6 +3,7 @@ import "./globals.css";
 
 import type { Metadata, Viewport } from "next";
 
+import { ConnectionNotice } from "@/components/layout/connection-notice";
 import { DeviceSetup } from "@/components/layout/device-setup";
 import { Opening } from "@/components/layout/opening";
 import { Providers } from "@/components/layout/providers";
@@ -60,6 +61,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           {children}
           <InstallOffer />
         </Providers>
+        <ConnectionNotice />
         <DeviceSetup />
       </body>
     </html>
