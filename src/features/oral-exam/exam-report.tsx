@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { routes } from "@/config/navigation";
 import { dimensionLabels, skillLabels } from "@/features/oral-exam/modes";
+import { AnswerSteps } from "@/features/oral-exam/answer-steps";
 import { splitQuestion } from "@/features/oral-exam/question-text";
 import { countLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -301,9 +302,9 @@ function ResultCard({ result, number }: { result: OralExamResult; number: number
               </Part>
             )}
             <Part title="תשובה מלאה לדוגמה">
-              <p className="rounded-md bg-success-soft p-3.5 leading-relaxed whitespace-pre-line">
-                {evaluation.correctAnswer}
-              </p>
+              <div className="rounded-md bg-success-soft p-3.5">
+                <AnswerSteps answer={evaluation.correctAnswer} />
+              </div>
             </Part>
             {evaluation.improvements.length > 0 && (
               <Part title="איך לשפר">

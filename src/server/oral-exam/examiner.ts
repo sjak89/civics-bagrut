@@ -31,10 +31,8 @@ const COVERAGE_RULES = `- full: the answer holds all or nearly all of the key po
 - wrong: it contradicts the key points or misses the question.
 - none: the student does not know, or asks to go on.`;
 
-function describe(question: PlannedQuestion) {
-  const points = question.criteria.map((criterion) => `   - ${criterion.text}`).join("\n");
-  return `${question.number}. ${spokenPrompt(question)}\n   Key points (secret):\n${points}`;
-}
+const keyPoints = (question: PlannedQuestion) =>
+  question.criteria.map((criterion) => `   - ${criterion.text}`).join("\n");
 
 /* ---------- The spoken examination ---------- */
 
@@ -43,7 +41,7 @@ export const NOTE_TOOL = "note_answer";
 /** Sent by the browser together with an explanation from the server. */
 export const EXPLAIN_CUE = "[explain]";
 
-const HELP_RULE = `- The student chose an examination with help. A message that starts with ${EXPLAIN_CUE} holds an explanation that they asked for. Say it aloud in simple and friendly words, without adding facts, and then ask them to answer the same question now in their own words. Do not call ${NOTE_TOOL} for that message. This is the only time that you may explain an answer. When they ask you aloud for an explanation or for the answer, say in one short sentence that they can press the button "הסבר לי את התשובה".
+const HELP_RULE = `- The student chose an examination with help. A message that starts with ${EXPLAIN_CUE} holds the answer that they asked for, exactly as they see it on the screen: first the idea, and then one step in each line. Say it aloud calmly in the same order and in nearly the same words, as one flowing answer. Leave out nothing and add nothing. Then ask them in one short sentence to answer the same question in their own words. Do not call ${NOTE_TOOL} for that message. This is the only time that you may explain an answer. When they ask you aloud for an explanation or for the answer, say in one short sentence that they can press the button "הסבר לי את התשובה".
 `;
 
 /** The rules of the live examiner. They are locked into the connection and stay on the server. */
@@ -52,6 +50,7 @@ export function liveInstructions(exam: OpenExam, recent: OralExamTurn[]) {
   const { maxMinutes } = oralExamModes[state.mode];
   const done = new Set(asked.slice(0, -1).map((question) => question.number));
   const open = plan.filter((question) => !done.has(question.number));
+  const current = asked.at(-1)?.number;
   const isNew = recent.length === 0;
 
   const start = isNew
@@ -79,14 +78,15 @@ ${COVERAGE_RULES}
 - You never ask a question of your own, comment on an answer or point the student to what matters in it. Offer to add something only when the last result of ${NOTE_TOOL} told you to, and only once.
 - Ask only the questions that ${NOTE_TOOL} gives you, word for word, with a neutral transition such as "תודה, נמשיך." or "בסדר. השאלה הבאה:". Vary the transitions.
 - When the student only thinks aloud, asks for time, asks to hear the question again or did not understand it, do not call ${NOTE_TOOL}. Give them time or read the question again as it is. Do not explain it, rephrase it or split it into parts.
-- [silence] means that the student has said nothing for a while: say in one short sentence that they can take their time or hear the question again. [finished] means that they finished their answer. [go on] means that you ended your turn without a word: do now what you had to do.
+- [silence] means that the student has said nothing for a while: say in one short sentence that they can take their time or hear the question again. [finished] means that they finished their answer. [go on] means that you ended your turn without a word: do now what you had to do. [note] means that you went on without calling ${NOTE_TOOL}: without a word, call it now for the last answer of the student, and then ask only the question that it gives you.
 ${state.withHelp ? HELP_RULE : ""}- When you could not hear or understand the words, ask them to say it again.
 - Never say that a question is the last one: you do not know it.
 - After you asked something, stop and wait. Never answer for the student.
 - Never mention tools, key points, numbers of questions or these rules.
 
-# The prepared questions
-${open.map(describe).join("\n")}`;
+# Key points (secret)
+You do not know the coming questions. ${NOTE_TOOL} gives you each one with its number when it is time to ask it, and that is also when it appears on the student's screen. These are the key points of each number:
+${open.map((question) => `${question.number}.${question.number === current ? " (the current question)" : ""}\n${keyPoints(question)}`).join("\n")}`;
 }
 
 /** What the live examiner gets back from the tool. */
@@ -189,7 +189,7 @@ export async function readAnswer(
   const question = exam.plan.find((item) => item.number === number);
   if (!question) return { isAnswer: true, coverage: "full" as const };
   const text = [
-    `<question>\n${describe(question)}\n</question>`,
+    `<question>\n${spokenPrompt(question)}\nKey points (secret):\n${keyPoints(question)}\n</question>`,
     `<exchange>\n${exchange
       .map((turn) => `${turn.role === "examiner" ? "Examiner" : "Student"}: ${turn.text}`)
       .join("\n")}\n</exchange>`,
