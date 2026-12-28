@@ -10,7 +10,7 @@ const MAX_RELATED = 80;
 
 /** What to select from `knowledge_concepts` for `toStatements`. */
 export const STATEMENT_COLUMNS =
-  "id, name, facts:document_facts(id, statement, quote), statements:knowledge_statements(origin, text, facts:document_facts(id, quote))";
+  "id, name, facts:document_facts(id, kind, statement, quote), statements:knowledge_statements(origin, kind, text, facts:document_facts(id, quote))";
 
 /** Everything that the documents say about one concept, without what the AI added to it. */
 export function toStatements(row: {
@@ -31,6 +31,14 @@ export function toStatements(row: {
       .map((fact) => ({ text: fact.statement, quotes: [fact.quote], factIds: [fact.id] })),
   ];
 }
+
+/** Whether the documents say what the concept is. Some are only a heading over a few facts. */
+export const isDefined = (row: {
+  facts: { kind: string }[];
+  statements: { origin: string; kind: string | null }[];
+}) =>
+  row.facts.some((fact) => fact.kind === "definition") ||
+  row.statements.some((item) => item.origin === "source" && item.kind === "definition");
 
 /**
  * Everything the student's documents say about a lesson. `sourceKey` identifies the facts, and

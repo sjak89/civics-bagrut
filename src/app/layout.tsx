@@ -6,10 +6,21 @@ import type { Metadata, Viewport } from "next";
 import { DeviceSetup } from "@/components/layout/device-setup";
 import { Providers } from "@/components/layout/providers";
 import { siteConfig } from "@/config/site";
+import { env } from "@/lib/env";
 import { splashFile, splashScreens } from "@/config/splash";
 import { InstallOffer } from "@/features/install/install-offer";
 
+const share = {
+  title: siteConfig.name,
+  description: siteConfig.tagline,
+  images: [{ url: "/icons/share.jpg", width: 1200, height: 630, alt: siteConfig.name }],
+};
+
 export const metadata: Metadata = {
+  metadataBase: new URL(env.siteUrl),
+  // What WhatsApp and others show for a link to the app.
+  openGraph: { ...share, type: "website", locale: "he_IL", siteName: siteConfig.name },
+  twitter: { ...share, card: "summary_large_image" },
   title: {
     default: `${siteConfig.name} | ${siteConfig.tagline}`,
     template: `%s | ${siteConfig.name}`,

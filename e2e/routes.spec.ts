@@ -80,3 +80,15 @@ test("unknown addresses show the Hebrew 404", async ({ page }) => {
     await expect(page.getByRole("heading", { name: "העמוד לא נמצא" })).toBeVisible();
   }
 });
+
+test.describe("a link that is sent to a friend", () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+  test("shows the name and a picture of the app", async ({ request, baseURL }) => {
+    const html = await (await request.get("/")).text();
+    expect(html).toContain('property="og:title" content="אזרחות בגרות"');
+    const image = html.match(/property="og:image" content="([^"]+)"/)![1];
+    expect(image.startsWith(baseURL!)).toBe(true);
+    const picture = await request.get(image);
+    expect(picture.headers()["content-type"]).toBe("image/jpeg");
+  });
+});

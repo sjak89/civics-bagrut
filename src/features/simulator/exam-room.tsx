@@ -301,7 +301,9 @@ export function ExamRoom({ exam }: { exam: WrittenExam }) {
               : `${
                   done === required
                     ? "ענית על כל מה שנדרש."
-                    : `חסרות עוד ${countLabel(required - done, "תשובה אחת", "תשובות")}, ועליהן לא יינתן ניקוד.`
+                    : required - done === 1
+                      ? "חסרה עוד תשובה אחת, ועליה לא יינתן ניקוד."
+                      : `חסרות עוד ${required - done} תשובות, ועליהן לא יינתן ניקוד.`
                 } אחרי ההגשה אי אפשר לחזור ולערוך.`}
           </DialogDescription>
           {error && (

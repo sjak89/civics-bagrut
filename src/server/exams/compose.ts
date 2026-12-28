@@ -6,6 +6,7 @@ import { generateQuestions } from "@/server/questions/generate";
 import type {
   GeneratedMultipleChoice,
   GeneratedOpen,
+  QuestionConcept,
   QuestionSource,
   QuestionSpec,
 } from "@/server/questions/types";
@@ -176,6 +177,27 @@ function missingSlots(draft: ExamDraft, batch: ExamBatch, parts: WrittenExamPart
 }
 
 /**
+ * Chooses a concept for each question. A student can only present what the material defines, so
+ * that comes first. Then a lesson that this part did not ask about, and concepts with more to
+ * say. The order is random otherwise.
+ */
+function conceptPicker(source: QuestionSource, used: { concepts: string[]; lessons: string[] }) {
+  const lessons = new Set(used.lessons);
+  let left = source.concepts.filter((concept) => !used.concepts.includes(concept.id));
+  return (kind: SlotKind) => {
+    const score = (concept: QuestionConcept) =>
+      (kind !== "closed" && concept.isDefined ? 4 : 0) +
+      (lessons.has(concept.lessonId) ? 0 : 2) +
+      (concept.statements.length > 1 ? 1 : 0);
+    const best = left.toSorted((a, b) => score(b) - score(a))[0];
+    if (!best) return undefined;
+    left = left.filter((concept) => concept !== best);
+    lessons.add(best.lessonId);
+    return best.id;
+  };
+}
+
+/**
  * Writes the questions. `save` is called after every answer of the AI, and `draft` is what an
  * earlier run saved. Returns null when `canStart` stopped the work before the end.
  */
@@ -228,17 +250,16 @@ export async function composeExam({
       if (!canStart()) return null;
       const written = Object.values(draft.questions ?? {});
       const source = await loadSource(batch.lessonIds);
-      const used = new Set(written.map((question) => question.conceptId));
-      // Concepts with more to say first. The order is random otherwise.
-      const fresh = source.concepts
-        .filter((concept) => !used.has(concept.id))
-        .sort((a, b) => Number(b.statements.length > 1) - Number(a.statements.length > 1));
+      const pick = conceptPicker(source, {
+        concepts: written.map((question) => question.conceptId),
+        lessons: batch.slots.flatMap((slot) => draft.questions?.[slot]?.lessonId ?? []),
+      });
       const answers = await generateQuestions(
         {
           source,
           specs: missing.map((index) => {
             const slot = draft.slots[index];
-            return toSpec(slot, FREE_CHOICE.includes(slot.kind) ? undefined : fresh.shift()?.id);
+            return toSpec(slot, FREE_CHOICE.includes(slot.kind) ? undefined : pick(slot.kind));
           }),
           avoid: [...written.map((question) => question.prompt), ...avoid],
           style,
