@@ -7,13 +7,22 @@ import { appVersion } from "@/config/version";
 /** A reload here would stop an exam, a round or a film. */
 const busyPaths = ["/take", "/rounds/", "/oral-exam/"];
 
+/** Fields the student wrote in. React keeps `defaultValue` equal to `value`, so that says nothing. */
+const typedIn = new Set<HTMLInputElement | HTMLTextAreaElement>();
+function remember({ target }: Event) {
+  const isText =
+    target instanceof HTMLTextAreaElement ||
+    (target instanceof HTMLInputElement && !["checkbox", "radio", "file"].includes(target.type));
+  if (!isText) return;
+  typedIn.forEach((field) => !field.isConnected && typedIn.delete(field));
+  typedIn.add(target);
+}
+
 function isBusy() {
   return (
     busyPaths.some((path) => window.location.pathname.includes(path)) ||
     document.querySelector("[role=dialog]") !== null ||
-    [...document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input, textarea")].some(
-      (field) => field.value !== field.defaultValue,
-    )
+    [...typedIn].some((field) => field.isConnected && field.value !== "")
   );
 }
 
@@ -36,6 +45,10 @@ export function useFreshVersion() {
       }
     };
     document.addEventListener("visibilitychange", check);
-    return () => document.removeEventListener("visibilitychange", check);
+    document.addEventListener("input", remember);
+    return () => {
+      document.removeEventListener("visibilitychange", check);
+      document.removeEventListener("input", remember);
+    };
   }, []);
 }
