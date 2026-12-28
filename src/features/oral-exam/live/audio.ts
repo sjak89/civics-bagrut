@@ -92,7 +92,7 @@ export class ExamAudio {
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
       });
     } catch (error) {
-      void context.close();
+      void context.close().catch(() => {});
       throw new MicrophoneError(microphoneProblem((error as Error).name));
     }
     const audio = new ExamAudio(context, stream, handlers);
@@ -148,7 +148,7 @@ export class ExamAudio {
     this.stopPlaying();
     this.closed = true;
     this.stream.getTracks().forEach((track) => track.stop());
-    void this.context.close();
+    void this.context.close().catch(() => {});
   }
 }
 
