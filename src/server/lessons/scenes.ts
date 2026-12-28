@@ -245,8 +245,7 @@ export async function* streamLessonScenes(
     const drafts = readScenes(
       lessonScene,
       {
-        // Nothing is shown yet, and the student waits. For later parts there is time.
-        task: again ? "missing_scenes" : part === 0 ? "first_scenes" : "scenes",
+        task: again ? "missing_scenes" : "scenes",
         instructions: `${RULES}\n\n${LESSON_TASK}\n${isLast && !again ? LAST_PART : OTHER_PART}`,
         text,
         schema: lessonSchema,
@@ -359,7 +358,7 @@ export async function* streamFilm(
     material.slice(0, MAX_FILM_MATERIAL) || "Nothing was found."
   }\n</material>`;
   const request = {
-    task: "first_scenes",
+    task: "scenes",
     instructions: `${RULES}\n\n${FILM_TASK}`,
     text,
     schema: filmSchema,

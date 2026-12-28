@@ -43,19 +43,11 @@ const TASKS = {
     thinking: "low",
     firstWaitMs: 15_000,
   },
-  /** Writing the animated explanation of a lesson, while the teacher already speaks. */
+  /**
+   * Writing animated scenes, while the student waits or already watches the scenes before. The
+   * larger models took 40 seconds and more for a part of a lesson, and it was not better.
+   */
   scenes: {
-    models: [
-      "gemini-3.6-flash",
-      "gemini-3.8-flash",
-      "gemini-3.5-flash-lite",
-      "gemini-3.1-flash-lite",
-    ],
-    thinking: "low",
-    firstWaitMs: 25_000,
-  },
-  /** Scenes that a student is waiting for right now, so the quickest model writes them. */
-  first_scenes: {
     models: ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash"],
     thinking: "low",
     firstWaitMs: 15_000,
