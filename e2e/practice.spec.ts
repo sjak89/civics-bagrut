@@ -175,8 +175,12 @@ test("open questions: the full feedback is shown, saved and still there later", 
 
   // An answer that is not about the question earns nothing, however long it is.
   await box.fill("הכנסת אישרה את התקציב. ".repeat(20));
+  // On a phone the grade comes up to the top, out from behind the button that goes on.
+  await page.setViewportSize({ width: 390, height: 660 });
   await button(page, "שליחה לבדיקה").click();
   await expect(main(page).getByRole("img", { name: /הציון/ })).toContainText("0");
+  const grade = main(page).getByRole("img", { name: /הציון/ });
+  await expect.poll(async () => (await grade.boundingBox())?.y).toBeLessThan(200);
 
   const answers = await savedAnswers(student.id);
   expect(answers.map(({ score, is_correct, status }) => [score, is_correct, status])).toEqual([
