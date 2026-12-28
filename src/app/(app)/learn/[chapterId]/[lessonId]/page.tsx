@@ -90,7 +90,7 @@ export default async function LessonPage({ params }: Props) {
           <CompleteLesson lessonId={lesson.id} completed={lesson.completed} />
           {next && (
             <Button asChild variant="secondary" className="max-w-full">
-              <Link href={routes.lesson(next.chapterId, next.lesson.id)}>
+              <Link href={routes.lesson(next.chapterId, next.lesson.id)} prefetch>
                 <span className="truncate">השיעור הבא: {next.lesson.title}</span>
                 <ArrowLeft aria-hidden />
               </Link>

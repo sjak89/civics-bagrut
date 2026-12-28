@@ -5,7 +5,7 @@
 
 /** Calls that change nothing a page shows, or that repeat all the time. */
 const quiet =
-  /\/(study-time|position|status|turns|messages|note|connect|help|voice|films?|reminders|auth\/\w+)$/;
+  /\/(study-time|status|turns|messages|note|connect|help|voice|films?|reminders|auth\/\w+)$/;
 
 let isOld = false;
 const listeners = new Set<() => void>();
