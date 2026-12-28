@@ -1,6 +1,16 @@
 "use client";
 
-import { Check, Clock, Keyboard, LoaderCircle, Mic, MicOff, PhoneOff, Send } from "lucide-react";
+import {
+  Check,
+  Clock,
+  Keyboard,
+  Lightbulb,
+  LoaderCircle,
+  Mic,
+  MicOff,
+  PhoneOff,
+  Send,
+} from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 
@@ -18,6 +28,7 @@ import { ExaminerAvatar } from "@/features/oral-exam/examiner-avatar";
 import { ExamRunner, type ExamSnapshot } from "@/features/oral-exam/live/runner";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { formatClock } from "@/lib/format";
+import { splitQuestion } from "@/features/oral-exam/question-text";
 import { cn } from "@/lib/utils";
 import type { OralExamSession } from "@/types/domain";
 
@@ -113,9 +124,13 @@ export function OralExamRoom({ session }: { session: OralExamSession }) {
           {isRunning && isResumed && (
             <div className="mt-5 min-h-28">
               <h2 className="sr-only">השאלה הנוכחית</h2>
-              <p className="max-w-[40ch] text-lg leading-relaxed font-semibold whitespace-pre-line sm:text-xl sm:leading-relaxed">
-                {exam.state.isFinished ? "כל השאלות נשאלו." : exam.state.prompt}
-              </p>
+              <Question text={exam.state.isFinished ? "כל השאלות נשאלו." : exam.state.prompt} />
+              {!exam.state.isFinished && exam.state.source && (
+                <p className="mt-2 text-sm text-muted-foreground">מתוך בגרות {exam.state.source}</p>
+              )}
+              {!exam.state.isFinished && exam.state.withHelp && (
+                <AnswerHelp key={exam.state.position} runner={runner} exam={exam} />
+              )}
             </div>
           )}
 
@@ -175,6 +190,74 @@ function StartChoice({
         </Button>
       </div>
     </>
+  );
+}
+
+function Question({ text }: { text: string }) {
+  const { passage, question } = splitQuestion(text);
+  return (
+    <>
+      {passage && (
+        <p className="mb-4 max-w-[60ch] rounded-lg bg-secondary/70 p-4 text-start leading-relaxed whitespace-pre-line">
+          {passage}
+        </p>
+      )}
+      <p
+        className={cn(
+          "mx-auto text-lg leading-relaxed font-semibold sm:text-xl sm:leading-relaxed",
+          passage ? "max-w-[54ch] text-start" : "max-w-[40ch]",
+        )}
+      >
+        {question}
+      </p>
+    </>
+  );
+}
+
+/** The answer stays hidden until the student asks for it. */
+function AnswerHelp({ runner, exam }: { runner: ExamRunner; exam: ExamSnapshot }) {
+  const [isLoading, setIsLoading] = useState(false);
+  const [isHidden, setIsHidden] = useState(false);
+  const help = exam.help?.position === exam.state.position ? exam.help : null;
+
+  async function show() {
+    if (help) return setIsHidden(!isHidden);
+    setIsLoading(true);
+    await runner.explain();
+    setIsLoading(false);
+  }
+
+  return (
+    <div className="mt-4">
+      <Button
+        variant="secondary"
+        onClick={show}
+        disabled={isLoading || (!help && exam.phase !== "listening")}
+        aria-expanded={Boolean(help) && !isHidden}
+      >
+        {isLoading ? (
+          <LoaderCircle className="animate-spin" aria-hidden />
+        ) : (
+          <Lightbulb aria-hidden />
+        )}
+        {help ? (isHidden ? "הצגת ההסבר" : "הסתרת ההסבר") : "הסבר לי את התשובה"}
+      </Button>
+      {help && !isHidden && (
+        <section
+          aria-label="הסבר התשובה"
+          className="mt-3 max-w-[60ch] space-y-3 rounded-lg bg-ai-soft p-4 text-start leading-relaxed"
+        >
+          <p>{help.explanation}</p>
+          <div>
+            <h3 className="text-sm font-semibold text-ai">תשובה מלאה לפי המחוון</h3>
+            <p className="mt-1 whitespace-pre-line">{help.answer}</p>
+          </div>
+          <p className="text-sm text-muted-foreground">
+            עכשיו כדאי לענות במילים שלך. בדוח יצוין שנעזרת בהסבר.
+          </p>
+        </section>
+      )}
+    </div>
   );
 }
 

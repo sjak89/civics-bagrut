@@ -16,7 +16,10 @@ export const turnsSchema = z
 
 const elapsedSeconds = z.number().int().min(0).max(14_400);
 
-export const createExamSchema = z.object({ mode: z.enum(["short", "standard", "full"]) });
+export const createExamSchema = z.object({
+  mode: z.enum(["short", "standard", "full"]),
+  withHelp: z.boolean().default(false),
+});
 export const connectSchema = z.object({ attempt: z.number().int().min(0).max(20) });
 export const saveTurnsSchema = z.object({ turns: turnsSchema });
 export const noteSchema = z.object({
@@ -33,4 +36,5 @@ export const answerSchema = z.object({
   elapsedSeconds,
   turns: turnsSchema,
 });
+export const helpSchema = z.object({ step: z.number().int().min(0) });
 export const finishSchema = z.object({ elapsedSeconds, turns: turnsSchema });

@@ -23,7 +23,10 @@ export default async function OralExaminationPage({ params }: PageProps<"/oral-e
   if (exam.session) {
     return (
       <div className="space-y-5">
-        <PageHeader title={title} description="בחינת תרגול באזרחות, מהחומרים שלך." />
+        <PageHeader
+          title={title}
+          description={`שאלות מבחינות בגרות קודמות באזרחות, ${exam.withHelp ? "עם" : "בלי"} עזרת תשובות.`}
+        />
         <OralExamRoom key={exam.id} session={exam.session} />
       </div>
     );
@@ -33,7 +36,7 @@ export default async function OralExaminationPage({ params }: PageProps<"/oral-e
       <BackLink href={routes.oralExam}>לכל הבחינות</BackLink>
       <PageHeader
         title={exam.report ? "דוח הבחינה" : title}
-        description={`${title} · ${formatDate(exam.startedAt)} · ${countLabel(exam.minutes, "דקה אחת", "דקות")}`}
+        description={`${title} · ${formatDate(exam.startedAt)} · ${countLabel(exam.minutes, "דקה אחת", "דקות")}${exam.withHelp ? " · עם עזרת תשובות" : ""}`}
       />
       {exam.status === "grading" && <ExamGrading examId={exam.id} error={exam.gradingError} />}
       {exam.status === "abandoned" && (

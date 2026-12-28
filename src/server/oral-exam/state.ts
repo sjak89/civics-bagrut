@@ -31,7 +31,7 @@ export async function requireExam(supabase: StudentClient, examId: string) {
     ? await supabase
         .from("oral_examinations")
         .select(
-          "id, status, mode, step, elapsed_seconds, is_finished, started_at, grading_until, grading_error",
+          "id, status, mode, step, elapsed_seconds, is_finished, with_help, started_at, grading_until, grading_error",
         )
         .eq("id", examId)
         .maybeSingle()
@@ -54,7 +54,7 @@ export async function requireOpenExam(
   const [questions, stored] = await Promise.all([
     supabase
       .from("examination_questions")
-      .select("position, prompt, plan_number, follow_ups")
+      .select("position, prompt, source, plan_number, follow_ups")
       .eq("examination_id", examId)
       .order("position")
       .then(unwrap),
@@ -74,6 +74,8 @@ export async function requireOpenExam(
       step: exam.step,
       position: current.position,
       prompt: current.prompt,
+      source: current.source,
+      withHelp: exam.with_help,
       elapsedSeconds: exam.elapsed_seconds,
       isFinished: exam.is_finished,
     },

@@ -16,7 +16,8 @@ import type { AnswerGrade, AnswerToGrade } from "./types";
  * 1. Points come only from the criteria of the question. "full" earns all of a criterion's
  *    points and "partial" half of them, and both need words from the answer as evidence. Code
  *    looks the words up in the answer. A long answer that says nothing relevant earns nothing.
- * 2. The quality of the answer can only lower the score, by the shares in QUALITY.
+ * 2. The quality of the answer can only lower the score, by the shares in QUALITY. The oral exam
+ *    leaves this out, because the official answer keys give points for their parts alone.
  * 3. The AI judges each part against fixed anchors. The score itself is computed here.
  */
 const SHARE = { full: 1, partial: 0.5, none: 0 };
@@ -113,10 +114,13 @@ export async function gradeAnswers(
   {
     signal,
     extraDimensions = [],
+    onlyCriteria = false,
   }: {
     signal?: AbortSignal;
     /** Judged on the same scale, for a report. They never change the score. */
     extraDimensions?: { id: string; description: string }[];
+    /** The score is the points of the criteria, without a deduction for quality. */
+    onlyCriteria?: boolean;
   } = {},
 ): Promise<({ id: string } & AnswerGrade)[]> {
   const grades = new Map<string, AnswerGrade>();
@@ -138,7 +142,7 @@ export async function gradeAnswers(
     open.forEach((item, index) => {
       const raw = answers.find((answer) => answer.answer === index + 1);
       if (!raw) return;
-      const { grade, isSupported } = checkGrade(item, raw, extraDimensions);
+      const { grade, isSupported } = checkGrade(item, raw, extraDimensions, onlyCriteria);
       if (grade && (isSupported || isLast)) grades.set(item.id, grade);
     });
   }
@@ -192,6 +196,7 @@ function checkGrade(
   item: AnswerToGrade,
   raw: RawGrade,
   extraDimensions: { id: string }[],
+  onlyCriteria: boolean,
 ): { grade: AnswerGrade | null; isSupported: boolean } {
   // The model saw the answer with other brackets, and copies those.
   const answer = asContent(wholeAnswer(item));
@@ -261,7 +266,9 @@ function checkGrade(
     terminology: percent(raw.terminology),
     relevance: irrelevant.length === 0 ? 100 : percent(raw.relevance),
   };
-  const lost = QUALITIES.reduce((sum, id) => sum + QUALITY[id] * (1 - quality[id] / 100), 0);
+  const lost = onlyCriteria
+    ? 0
+    : QUALITIES.reduce((sum, id) => sum + QUALITY[id] * (1 - quality[id] / 100), 0);
 
   return {
     isSupported,

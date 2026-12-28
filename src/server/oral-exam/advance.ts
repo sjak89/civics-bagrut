@@ -5,6 +5,7 @@ import type { AdminClient } from "@/lib/supabase/admin";
 import { unwrap } from "@/lib/supabase/result";
 import type { OralExamState } from "@/types/domain";
 
+import type { PlannedQuestion } from "./plan";
 import type { OpenExam } from "./state";
 import { decide, type Coverage, type Decision } from "./steps";
 
@@ -25,7 +26,7 @@ export async function advance(
   const decision = decide({ mode: state.mode, plan, asked, coverage, elapsedSeconds });
   const next =
     decision.type === "ask" ? plan.find((question) => question.number === decision.number)! : null;
-  const isFollowUp = decision.type === "clarify" || decision.type === "deepen";
+  const isFollowUp = decision.type === "clarify";
   const prompt = next && spokenPrompt(next);
 
   const moved = unwrap(
@@ -35,15 +36,7 @@ export async function advance(
       p_elapsed: elapsedSeconds,
       // Null for a follow-up: the question stays open.
       p_coverage: (isFollowUp ? null : coverage) as string,
-      p_question: next && {
-        number: next.number,
-        prompt,
-        skill: next.skill,
-        difficulty: next.difficulty,
-        topic: next.topic,
-        chapterId: next.chapterId,
-        lessonId: next.lessonId,
-      },
+      p_question: next && toRow(next),
       p_finished: decision.type === "finish",
     }),
   );
@@ -58,10 +51,23 @@ export async function advance(
       elapsedSeconds,
       position: state.position + (next ? 1 : 0),
       prompt: prompt ?? state.prompt,
+      source: next?.source ?? state.source,
       isFinished: decision.type === "finish",
     },
   };
 }
+
+/** What the student may see of a question while it is asked. */
+export const toRow = (question: PlannedQuestion) => ({
+  number: question.number,
+  prompt: spokenPrompt(question),
+  skill: question.skill,
+  difficulty: question.difficulty,
+  topic: question.topic,
+  chapterId: question.chapterId,
+  lessonId: question.lessonId,
+  source: question.source,
+});
 
 /** A case is read aloud before its question. */
 export const spokenPrompt = (question: { passage?: string | null; prompt: string }) =>

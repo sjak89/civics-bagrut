@@ -61,10 +61,7 @@ export const POST = privateRoute<typeof answerSchema, { examId: string }>(
       elapsedSeconds,
       allowFollowUp: read !== null,
     });
-    const turn = reply(
-      writtenReply(decision, state.prompt, read?.followUp ?? "", exam.state.step),
-      state.position,
-    );
+    const turn = reply(writtenReply(decision, state.prompt, exam.state.step), state.position);
     await saveTurns(db, params.examId, [turn]);
     return { state, turns: [turn] };
   },

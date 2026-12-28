@@ -64,7 +64,7 @@ export function toExchange(turns: OralExamTurn[]) {
   return { answer: parts[0]?.answer ?? "", followUps: parts.slice(1) };
 }
 
-/** Grades every answer by the rubric that the practice and the written exam use too. */
+/** Grades every answer by the parts of its answer key and by nothing else, as an examiner does. */
 export async function gradeQuestions(
   asked: AnsweredQuestion[],
   ask: AskAi,
@@ -85,7 +85,9 @@ export async function gradeQuestions(
   );
   const grades = (
     await Promise.all(
-      groups.map((group) => gradeAnswers(group, ask, { signal, extraDimensions: [CLARITY] })),
+      groups.map((group) =>
+        gradeAnswers(group, ask, { signal, extraDimensions: [CLARITY], onlyCriteria: true }),
+      ),
     )
   ).flat();
   return asked.map((entry, index) => {
@@ -105,8 +107,10 @@ function toEvaluation(
   grade: AnswerGrade,
   transcript: string,
 ): OralExamEvaluation {
+  const total = question.criteria.reduce((sum, criterion) => sum + criterion.points, 0);
   const criteria = question.criteria.map((criterion, index) => ({
     text: criterion.text,
+    points: Math.round((100 * criterion.points) / total),
     met: grade.criteria[index].met,
     evidence: grade.criteria[index].evidence,
     note: transcript ? grade.criteria[index].note : "",
