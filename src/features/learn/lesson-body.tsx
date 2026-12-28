@@ -1,10 +1,10 @@
 "use client";
 
 import { ArrowLeft, BookOpen, Check, ChevronDown, History, TriangleAlert, X } from "lucide-react";
-import Link from "next/link";
 import * as React from "react";
 
 import { Disclosure } from "@/components/shared/disclosure";
+import Link from "@/components/shared/link";
 import { Notice } from "@/components/shared/notice";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -153,7 +153,7 @@ function Reader({ details, chapterOf }: React.ComponentProps<typeof LessonBody>)
         <Notice
           variant="error"
           role="alert"
-          className="sticky bottom-[calc(6rem+env(safe-area-inset-bottom))] z-30 lg:bottom-6"
+          className="sticky bottom-[calc(6.75rem+env(safe-area-inset-bottom))] z-30 lg:bottom-6"
         >
           הסימון לא נשמר. {markError}
         </Notice>

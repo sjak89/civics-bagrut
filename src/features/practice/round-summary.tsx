@@ -1,9 +1,10 @@
 "use client";
 
 import { ChevronDown, LoaderCircle, RotateCcw } from "lucide-react";
-import Link from "next/link";
 
 import { ProgressRing } from "@/components/charts/progress-ring";
+import { Burst } from "@/components/shared/burst";
+import Link from "@/components/shared/link";
 import { Notice } from "@/components/shared/notice";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -31,6 +32,7 @@ export function RoundSummary({ round, steps }: { round: PracticeRound; steps: Pr
 
   return (
     <div className="space-y-6">
+      {(onlyCards ? wrong === 0 : (average ?? 0) >= 80) && <Burst />}
       <Card className="p-6 sm:p-10">
         <div className="flex flex-col items-center text-center">
           {onlyCards ? (

@@ -1,1 +1,1 @@
-export { PageSkeleton as default } from "@/components/shared/page-skeleton";
+export { LearnLoading as default } from "@/features/learn/learn-loading";

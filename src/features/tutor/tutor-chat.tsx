@@ -1,9 +1,9 @@
 "use client";
 
 import { ArrowUp, GraduationCap, MessagesSquare, Plus, RotateCw, Square } from "lucide-react";
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
+import Link from "@/components/shared/link";
 import { Notice } from "@/components/shared/notice";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { Skeleton } from "@/components/ui/skeleton";
 import { routes } from "@/config/navigation";
 import { ReadAloud } from "@/features/voice/read-aloud";
+import { Character } from "@/features/learn/live/character";
 import { cn } from "@/lib/utils";
 import type { TutorAction, TutorConversation, TutorMessage } from "@/types/domain";
 
@@ -306,8 +307,14 @@ function Welcome({
 }) {
   return (
     <div className="flex min-h-full flex-col items-center justify-center text-center">
-      <TutorAvatar className="size-16 [&>svg]:size-8" />
-      <h2 className="mt-4 text-xl font-semibold">מה נלמד עכשיו?</h2>
+      <div className="relative grid place-items-center">
+        <span
+          aria-hidden
+          className="absolute size-64 rounded-full bg-[radial-gradient(closest-side,rgb(150_90_255/0.55),transparent)]"
+        />
+        <Character look="teacher" mood="happy" isActive className="relative h-40 w-28" />
+      </div>
+      <h2 className="mt-4 text-2xl font-bold tracking-tight">מה נלמד עכשיו?</h2>
       {hasMaterial ? (
         <p className="mt-1 max-w-[42ch] leading-relaxed text-muted-foreground">
           אפשר לשאול כל שאלה באזרחות. התשובות נשענות על החומרים שלך, ומה שלא כתוב בהם מסומן.
@@ -360,7 +367,7 @@ function Message({ message }: { message: TutorMessage }) {
   if (message.role === "student") {
     return (
       <div className="flex">
-        <div className="max-w-[88%] rounded-xl rounded-ss-sm bg-primary px-4 py-3 leading-relaxed break-words whitespace-pre-line text-white sm:max-w-[78%]">
+        <div className="max-w-[88%] rounded-xl rounded-ss-sm bg-primary px-4 py-3 leading-relaxed break-words whitespace-pre-line text-primary-foreground sm:max-w-[78%]">
           <span className="sr-only">ההודעה שלך: </span>
           {message.text}
         </div>

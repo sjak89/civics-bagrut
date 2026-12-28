@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-
+import Link from "@/components/shared/link";
 import { routes } from "@/config/navigation";
 import { AuthForm } from "@/features/auth/auth-form";
 import { Field } from "@/features/auth/field";

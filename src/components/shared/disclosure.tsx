@@ -26,7 +26,7 @@ export function Disclosure({
     <details
       id={id}
       open={isOpen}
-      className={cn("group/box scroll-mt-24 rounded-xl bg-card shadow-card", className)}
+      className={cn("group/box scroll-mt-24 rounded-xl bg-card/75 shadow-card", className)}
     >
       <summary className="flex min-h-16 cursor-pointer list-none items-center gap-3.5 rounded-xl px-4 py-3 transition-colors hover:bg-accent sm:px-5 [&::-webkit-details-marker]:hidden">
         {icon && (

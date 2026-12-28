@@ -1,7 +1,7 @@
 import { Library } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 
+import Link from "@/components/shared/link";
 import { Notice } from "@/components/shared/notice";
 import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";

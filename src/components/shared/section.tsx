@@ -1,7 +1,7 @@
 import * as React from "react";
 import { ChevronLeft } from "lucide-react";
-import Link from "next/link";
 
+import Link from "@/components/shared/link";
 import { cn } from "@/lib/utils";
 
 export function Section({
@@ -16,9 +16,9 @@ export function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section className={cn("space-y-4", className)}>
+    <section className={cn("space-y-3", className)}>
       <div className="flex items-center justify-between gap-4">
-        <h2 className="text-xl font-semibold">{title}</h2>
+        <h2 className="text-2xl font-bold tracking-tight">{title}</h2>
         {link && (
           <Link
             href={link.href}

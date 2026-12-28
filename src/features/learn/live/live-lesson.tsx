@@ -3,6 +3,7 @@
 import { Play, Sparkles } from "lucide-react";
 import * as React from "react";
 
+import { Morph } from "@/components/layout/page-motion";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { LessonContent, LessonDetails } from "@/types/domain";
@@ -57,54 +58,63 @@ export function LiveLesson({
   const close = () => setPlayer(null);
   return (
     <>
-      <section
-        aria-labelledby="live-lesson"
-        className="relative isolate flex aspect-[4/5] max-h-[34rem] w-full scroll-mt-24 flex-col justify-end overflow-hidden rounded-2xl bg-navy text-white shadow-lift min-[480px]:aspect-video"
-      >
-        <div aria-hidden className="absolute inset-0 -z-10">
-          <Backdrop place="school" />
-          <Character
-            look="teacher"
-            mood="happy"
-            isActive
-            className="absolute inset-x-0 bottom-[33%] mx-auto h-[54%] min-[480px]:bottom-[6%] min-[480px]:h-[74%]"
-          />
-          <div className="absolute inset-0 bg-linear-to-t from-black from-20% via-black/60 via-42% to-transparent to-65% min-[480px]:from-black/90 min-[480px]:from-0% min-[480px]:via-black/45" />
-        </div>
-        <div className="p-5 sm:p-7">
-          <h2 id="live-lesson" className="scroll-mt-24 text-xl leading-snug font-bold sm:text-2xl">
-            {place > 0 ? "ממשיכים בסרטון" : "הסרטון של השיעור"}
-          </h2>
-          <p className="mt-1 text-[0.9375rem] leading-snug text-white/85">
-            המורה מסביר הכול בקול ובאנימציה. אפשר לעצור ולשאול.
-          </p>
-          <div className="mt-4 flex flex-wrap gap-2.5">
-            {place > 0 && (
+      <Morph name={`film-${lesson.id}`}>
+        <section
+          aria-labelledby="live-lesson"
+          className="relative isolate flex aspect-[3/4] max-h-[38rem] w-full scroll-mt-24 flex-col justify-end overflow-hidden rounded-2xl bg-navy text-white shadow-lift min-[480px]:aspect-video"
+        >
+          <div aria-hidden className="absolute inset-0 -z-10">
+            <Backdrop place="school" />
+            <Character
+              look="teacher"
+              mood="happy"
+              isActive
+              className="absolute inset-x-0 bottom-[33%] mx-auto h-[54%] min-[480px]:bottom-[6%] min-[480px]:h-[74%]"
+            />
+            <div className="absolute inset-0 bg-linear-to-t from-black from-20% via-black/60 via-42% to-transparent to-65% min-[480px]:from-black/90 min-[480px]:from-0% min-[480px]:via-black/45" />
+          </div>
+          <div className="p-5 sm:p-7">
+            <h2
+              id="live-lesson"
+              className="scroll-mt-24 text-2xl leading-snug font-bold sm:text-3xl"
+            >
+              {place > 0 ? "ממשיכים בסרטון" : "הסרטון של השיעור"}
+            </h2>
+            <p className="mt-1 text-[0.9375rem] leading-snug text-white/85">
+              המורה מסביר הכול בקול ובאנימציה. אפשר לעצור ולשאול.
+            </p>
+            <div className="mt-4 flex flex-wrap gap-2.5">
+              {place > 0 && (
+                <Button
+                  variant="inverse"
+                  size="lg"
+                  className="h-14 grow rounded-full px-8 text-lg font-semibold sm:grow-0"
+                  onClick={() => start(true)}
+                >
+                  <Play aria-hidden className="fill-current" />
+                  המשך מאיפה שעצרת
+                </Button>
+              )}
               <Button
                 variant="inverse"
                 size="lg"
-                className="grow px-6 sm:grow-0"
-                onClick={() => start(true)}
+                className={cn(
+                  "h-14 grow rounded-full px-8 text-lg font-semibold sm:grow-0",
+                  place > 0 && "bg-white/20 text-white backdrop-blur-md hover:bg-white/30",
+                )}
+                onClick={() => start(false)}
               >
-                <Play aria-hidden className="fill-current" />
-                המשך מאיפה שעצרת
+                {place > 0 ? (
+                  <Sparkles aria-hidden />
+                ) : (
+                  <Play aria-hidden className="fill-current" />
+                )}
+                {place > 0 ? "סרטון חדש" : "התחלת השיעור"}
               </Button>
-            )}
-            <Button
-              variant="inverse"
-              size="lg"
-              className={cn(
-                "grow px-6 sm:grow-0",
-                place > 0 && "bg-white/20 text-white backdrop-blur-md hover:bg-white/30",
-              )}
-              onClick={() => start(false)}
-            >
-              {place > 0 ? <Sparkles aria-hidden /> : <Play aria-hidden className="fill-current" />}
-              {place > 0 ? "סרטון חדש" : "התחלת השיעור"}
-            </Button>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      </Morph>
       <TheatreDialog
         player={player}
         title={lesson.title}

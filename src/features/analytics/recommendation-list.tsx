@@ -14,8 +14,8 @@ import {
   TrendingUp,
   type LucideIcon,
 } from "lucide-react";
-import Link from "next/link";
 
+import Link from "@/components/shared/link";
 import { Notice } from "@/components/shared/notice";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";

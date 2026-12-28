@@ -4,7 +4,7 @@
  * never kept, because they are private and belong to whoever is signed in.
  * After a change of offline.html, raise the number in the name of the cache.
  */
-const CACHE = "offline-1";
+const CACHE = "offline-2";
 const OFFLINE_PAGE = "/offline.html";
 
 self.addEventListener("install", (event) => {

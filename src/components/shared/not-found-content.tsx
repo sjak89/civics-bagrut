@@ -1,5 +1,4 @@
-import Link from "next/link";
-
+import Link from "@/components/shared/link";
 import { Button } from "@/components/ui/button";
 
 export function NotFoundContent() {
