@@ -18,12 +18,12 @@ import { TheatreDialog } from "./theatre";
 /** The main way to study a lesson: the teacher speaks, shows it and can be stopped. */
 export function LiveLesson({
   details,
-  onFinished,
+  onSeen,
   ending,
 }: {
   details: LessonDetails & { content: LessonContent };
-  /** The student watched the film to its end. */
-  onFinished?: () => void;
+  /** The student saw all that the film explains and asks. */
+  onSeen?: () => void;
   /** What the end of the film shows. `close` leaves the film. */
   ending?: (close: () => void) => React.ReactNode;
 }) {
@@ -53,7 +53,7 @@ export function LiveLesson({
               : { ok: false, status: 0, code: "empty", message: "אי אפשר לשאול על השיעור הזה." },
           goesOn,
         ),
-        onEnd: onFinished,
+        onSeen,
       }),
     );
   }

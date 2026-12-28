@@ -79,7 +79,7 @@ function Reader({ details, chapterOf }: React.ComponentProps<typeof LessonBody>)
     <div data-lesson={lesson.id} className="space-y-4 sm:space-y-5">
       <LiveLesson
         details={details}
-        onFinished={() => void result.setCompleted(true)}
+        onSeen={() => void result.setCompleted(true)}
         ending={(close) => (
           <LessonEnding
             result={result}

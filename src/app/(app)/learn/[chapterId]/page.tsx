@@ -17,7 +17,7 @@ import { LessonToggle } from "@/features/learn/lesson-toggle";
 import { chapterHue } from "@/lib/chapter-hue";
 import { countLabel, formatDuration, formatPercent } from "@/lib/format";
 import { lessonPoints } from "@/lib/points";
-import { chapterProgress, nextLessonOf, splitByMaterial } from "@/lib/progress";
+import { chapterProgress, leftOfChapter, nextLessonOf, splitByMaterial } from "@/lib/progress";
 import { cn } from "@/lib/utils";
 import { services } from "@/services";
 import type { Lesson } from "@/types/domain";
@@ -38,7 +38,9 @@ export default async function ChapterPage({ params }: PageProps<"/learn/[chapter
   const chapter = hasMaterial ? open : whole;
   const hidden = hasMaterial ? waiting : [];
 
-  const { completed, total, percent, status } = chapterProgress(chapter);
+  const progress = chapterProgress(chapter);
+  const { completed, total, percent, status } = progress;
+  const left = leftOfChapter(progress);
   const next = nextLessonOf(chapter);
 
   return (
@@ -95,7 +97,8 @@ export default async function ChapterPage({ params }: PageProps<"/learn/[chapter
               <span className="text-2xl font-bold">{formatPercent(percent)}</span>
             </ProgressRing>
             <p className="text-sm text-white/85">
-              {completed} מתוך {total} שיעורים
+              {completed} מתוך {countLabel(total, "שיעור אחד", "שיעורים")}
+              {left && <strong className="block text-base font-semibold text-white">{left}</strong>}
               {chapter.mastery !== null && (
                 <span className="block">
                   ציון ממוצע:{" "}
@@ -189,6 +192,7 @@ function LessonInfo({ lesson }: { lesson: Lesson }) {
           {state === "unwritten" && <span>ייכתב בפתיחה</span>}
           {state === "writing" && <span className="text-ai">בכתיבה</span>}
           {state === "failed" && <span className="text-destructive">הכתיבה נכשלה</span>}
+          {lesson.completed && <span className="font-medium text-success">השיעור הושלם</span>}
           {started && <span>נקרא {formatPercent(lesson.position)}</span>}
           {lessonPoints(lesson) > 0 && (
             <span className="inline-flex items-center gap-1 font-medium text-foreground">

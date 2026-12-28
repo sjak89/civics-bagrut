@@ -184,6 +184,38 @@ test("a film runs to its end without a tap", async ({ page }) => {
   await expect(theatre(page).getByText("סיימת את השיעור!")).toBeVisible({ timeout: 60_000 });
 });
 
+test("a lesson that is left during the summary is finished, and its topic says what is left", async ({
+  page,
+  student,
+}) => {
+  // The network is lost for a moment, just when the lesson is saved.
+  let lost = 1;
+  await page.route("**/api/lessons/*/progress", (route) =>
+    lost-- > 0 ? route.abort() : route.continue(),
+  );
+  await openLesson(page);
+  await start(page);
+  await isScene(page, "story");
+  const status = async () => {
+    const rows = await admin.from("learning_progress").select("status").eq("user_id", student.id);
+    return rows.data?.[0]?.status;
+  };
+  const goodbye = theatre(page).getByRole("heading", { name: "סיימנו!" });
+  for (let scenes = 0; scenes < 40 && !(await goodbye.isVisible()); scenes++) {
+    await theatre(page).getByRole("button", { name: "הקטע הבא" }).click();
+    await page.waitForTimeout(100);
+  }
+  await expect(goodbye).toBeVisible();
+  await theatre(page).getByRole("button", { name: "יציאה מהשיעור" }).click();
+  await expect(page.getByRole("heading", { name: "סיימת את השיעור!" })).toBeVisible();
+  await page.getByRole("main").getByRole("link", { name: "שלטון החוק" }).first().click();
+  await page.waitForURL(/\/learn\/rule-of-law$/);
+  await expect.poll(status, { timeout: 15_000 }).toBe("completed");
+  await expect(page.getByText(/^1 מתוך /)).toBeVisible();
+  await expect(page.getByText(/נשארו עוד \d+%|סיימת את כל הפרק/)).toBeVisible();
+  await expect(page.getByRole("checkbox", { checked: true })).toHaveCount(1);
+});
+
 test("without the voice and without the AI the lesson still runs", async ({ page }) => {
   const failure = { status: 503, json: { error: { code: "voice_off", message: "אין קול." } } };
   await page.route("**/api/voice", (route) => route.fulfill(failure));
