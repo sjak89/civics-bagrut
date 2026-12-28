@@ -64,7 +64,7 @@ export function SelectionBar() {
       role="toolbar"
       aria-label="הטקסט שנבחר"
       onPointerDown={(event) => event.preventDefault()}
-      className="fixed inset-x-0 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-40 mx-auto flex w-fit gap-1.5 rounded-lg border bg-card p-1.5 shadow-pop lg:bottom-6"
+      className="fixed inset-x-0 bottom-[calc(6.5rem+env(safe-area-inset-bottom))] z-40 mx-auto flex w-fit gap-1.5 rounded-lg border bg-card p-1.5 shadow-pop lg:bottom-6"
     >
       <Button
         size="sm"

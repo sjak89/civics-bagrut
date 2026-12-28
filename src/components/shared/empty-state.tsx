@@ -1,6 +1,6 @@
 import { Inbox } from "lucide-react";
-import Link from "next/link";
 
+import Link from "@/components/shared/link";
 import { Button } from "@/components/ui/button";
 
 /** Says what will appear here, and how to make it appear. */

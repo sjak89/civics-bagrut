@@ -1,10 +1,10 @@
 "use client";
 
 import { ChevronLeft, Ellipsis } from "lucide-react";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useState } from "react";
 
+import Link from "@/components/shared/link";
 import {
   Dialog,
   DialogContent,
@@ -16,7 +16,7 @@ import { isActivePath, mobileMoreNav, mobilePrimaryNav } from "@/config/navigati
 import { cn } from "@/lib/utils";
 
 const itemStyles =
-  "flex h-16 w-full flex-col items-center justify-center gap-1 text-[0.6875rem] font-medium transition-colors focus-visible:-outline-offset-4";
+  "relative flex h-16 w-full flex-col items-center justify-center gap-1 rounded-full text-[0.6875rem] font-medium transition-[color,scale] duration-300 ease-spring focus-visible:-outline-offset-4 active:scale-90";
 
 export function MobileNav() {
   return (
@@ -34,17 +34,30 @@ function MobileNavBar({ pathname }: { pathname: string | null }) {
   const [open, setOpen] = useState(false);
   const isActive = (href: string) => pathname !== null && isActivePath(pathname, href);
   const moreActive = mobileMoreNav.some((item) => isActive(item.href));
+  const primaryIndex = mobilePrimaryNav.findIndex((item) => isActive(item.href));
+  const place = primaryIndex >= 0 ? primaryIndex : moreActive ? mobilePrimaryNav.length : null;
 
   return (
     <nav
       aria-label="ניווט תחתון"
-      className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/92 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl in-data-[keyboard=open]:hidden lg:hidden"
+      style={{ viewTransitionName: "app-nav" }}
+      className="app-bar fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 mx-auto max-w-md rounded-full bg-[#1d1d28]/75 p-1 shadow-pop ring-1 ring-white/10 backdrop-blur-2xl backdrop-saturate-150 in-data-[keyboard=open]:hidden lg:hidden"
     >
-      <ul className="mx-auto grid max-w-xl grid-cols-5">
+      <ul className="relative grid grid-cols-5">
+        {/* The light under the chosen item slides from one to the next, from right to left. */}
+        <li
+          aria-hidden
+          className={cn(
+            "absolute inset-y-0 start-0 w-1/5 rounded-full bg-white/12 transition-[translate,opacity] duration-500 ease-spring",
+            place === null && "opacity-0",
+          )}
+          style={{ translate: `${(place ?? 0) * -100}% 0` }}
+        />
         {mobilePrimaryNav.map(({ href, label, shortLabel, icon: Icon }) => (
           <li key={href}>
             <Link
               href={href}
+              move="go-tab"
               aria-current={isActive(href) ? "page" : undefined}
               className={cn(itemStyles, isActive(href) ? "text-primary" : "text-muted-foreground")}
             >

@@ -19,7 +19,7 @@ export function VisualFigure({ visual }: { visual: LessonVisual }) {
               )}
               <span
                 aria-hidden
-                className="grid size-9 shrink-0 place-items-center rounded-full bg-primary text-sm font-semibold text-white"
+                className="grid size-9 shrink-0 place-items-center rounded-full bg-primary text-sm font-semibold text-primary-foreground"
               >
                 {index + 1}
               </span>

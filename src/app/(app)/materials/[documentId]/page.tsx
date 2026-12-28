@@ -1,9 +1,9 @@
 import { Download, FileText } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { BackLink } from "@/components/shared/back-link";
+import Link from "@/components/shared/link";
 import { Notice } from "@/components/shared/notice";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";

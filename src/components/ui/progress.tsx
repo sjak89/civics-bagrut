@@ -28,8 +28,8 @@ function Progress({
     >
       <div
         className={cn(
-          "h-full rounded-full bg-primary transition-[width] duration-700 ease-out-soft",
-          indicatorClassName,
+          "h-full bar-fill rounded-full transition-[width] duration-700 ease-out-soft",
+          indicatorClassName ?? "bg-linear-to-l from-primary to-ai",
         )}
         style={{ width: `${clamped}%` }}
       />

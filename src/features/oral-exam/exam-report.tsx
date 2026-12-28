@@ -1,7 +1,7 @@
 import { BookOpen, Check, ChevronDown, ChevronLeft, CircleDashed, X } from "lucide-react";
-import Link from "next/link";
 
 import { ProgressRing } from "@/components/charts/progress-ring";
+import Link from "@/components/shared/link";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";

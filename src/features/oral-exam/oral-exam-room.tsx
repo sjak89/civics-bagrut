@@ -312,7 +312,7 @@ function Microphone({ runner, isOpen }: { runner: ExamRunner; isOpen: boolean })
       aria-label={isOpen ? "המיקרופון פתוח" : "המיקרופון סגור"}
       className={cn(
         "flex h-16 items-center gap-4 rounded-full px-7 transition-colors duration-300",
-        isOpen ? "bg-ai text-white" : "bg-secondary text-muted-foreground",
+        isOpen ? "bg-ai text-primary-foreground" : "bg-secondary text-muted-foreground",
       )}
     >
       {isOpen ? <Mic className="size-6" aria-hidden /> : <MicOff className="size-6" aria-hidden />}

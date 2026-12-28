@@ -32,6 +32,12 @@ const icons: Record<ChapterIconName, LucideIcon> = {
   layers: Layers,
 };
 
+/** The bare drawing, for a poster. */
+export function ChapterGlyph({ name, className }: { name: ChapterIconName; className?: string }) {
+  const Icon = icons[name];
+  return <Icon className={className} strokeWidth={1.25} aria-hidden />;
+}
+
 export function ChapterIcon({ name, className }: { name: ChapterIconName; className?: string }) {
   const Icon = icons[name];
   return (

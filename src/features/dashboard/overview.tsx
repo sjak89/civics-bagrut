@@ -1,7 +1,7 @@
 import { BookOpenCheck, ChevronLeft, Clock, Flame, Target } from "lucide-react";
-import Link from "next/link";
 
 import { ProgressRing } from "@/components/charts/progress-ring";
+import Link from "@/components/shared/link";
 import { StatCard } from "@/components/shared/stat-card";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
@@ -38,24 +38,28 @@ export function Overview({
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:gap-5">
         <StatCard
           icon={BookOpenCheck}
+          hue={250}
           label="שיעורים שהושלמו"
           value={String(summary.lessonsCompleted)}
           detail={`מתוך ${summary.lessonsTotal}`}
         />
         <StatCard
           icon={Target}
+          hue={345}
           label="ציון ממוצע"
           value={summary.averageGrade === null ? "אין עדיין" : String(summary.averageGrade)}
           detail={summary.averageGrade === null ? "יחושב אחרי תרגול" : "בתרגול ובבחינות"}
         />
         <StatCard
           icon={Clock}
+          hue={295}
           label="זמן למידה"
           value={formatDurationShort(summary.studyMinutesThisWeek)}
           detail="השבוע"
         />
         <StatCard
           icon={Flame}
+          hue={35}
           label="רצף למידה"
           value={countLabel(summary.streakDays, "יום אחד", "ימים")}
           detail="ברצף"

@@ -1,10 +1,10 @@
 "use client";
 
 import { CircleAlert, Clock, CloudCheck, CloudOff, Flag, LoaderCircle } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
+import Link from "@/components/shared/link";
 import { Notice } from "@/components/shared/notice";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -207,7 +207,7 @@ export function ExamRoom({ exam }: { exam: WrittenExam }) {
           <ul className="mt-5 hidden space-y-1.5 border-t pt-4 text-[0.8125rem] text-muted-foreground lg:block">
             {[
               { color: "bg-primary", label: "נענתה" },
-              { color: "bg-warning-soft ring-1 ring-[#d98a1f]", label: "סומנה לחזרה" },
+              { color: "bg-warning-soft ring-1 ring-warning", label: "סומנה לחזרה" },
               { color: "bg-secondary ring-1 ring-input", label: "עוד לא נענתה" },
             ].map((item) => (
               <li key={item.label} className="flex items-center gap-2">
@@ -369,8 +369,8 @@ function QuestionButton({
       onClick={onClick}
       className={cn(
         "grid size-10 place-items-center rounded-sm text-sm font-semibold tabular-nums transition-colors",
-        isAnswered ? "bg-primary text-white" : "bg-secondary hover:bg-track",
-        isFlagged && "ring-2 ring-[#d98a1f]",
+        isAnswered ? "bg-primary text-primary-foreground" : "bg-secondary hover:bg-track",
+        isFlagged && "ring-2 ring-warning",
         isFlagged && !isAnswered && "bg-warning-soft text-warning",
       )}
     >
@@ -470,7 +470,7 @@ function QuestionCard({
                       aria-hidden
                       className={cn(
                         "grid size-8 shrink-0 place-items-center rounded-sm text-sm font-semibold",
-                        isSelected ? "bg-primary text-white" : "bg-secondary",
+                        isSelected ? "bg-primary text-primary-foreground" : "bg-secondary",
                       )}
                     >
                       {optionLetters[index]}

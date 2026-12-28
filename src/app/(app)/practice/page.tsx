@@ -1,9 +1,9 @@
 import { History, PencilLine } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 
 import { Disclosure } from "@/components/shared/disclosure";
 import { EmptyState } from "@/components/shared/empty-state";
+import Link from "@/components/shared/link";
 import { PageHeader } from "@/components/shared/page-header";
 import { Section } from "@/components/shared/section";
 import { Badge } from "@/components/ui/badge";

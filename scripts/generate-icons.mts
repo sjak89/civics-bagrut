@@ -43,7 +43,7 @@ for (const screen of splashScreens) {
   await page.setContent(`<html lang="he" dir="rtl"><style>
     @font-face { font-family: Heebo; font-weight: 100 900; src: url(data:font/woff2;base64,${font}) }
     body { margin: 0; height: 100vh; display: grid; place-content: center; justify-items: center;
-      gap: 20px; background: ${siteConfig.background}; color: #0e1c3d; font: 700 26px Heebo }
+      gap: 20px; background: ${siteConfig.background}; color: #f5f5f7; font: 700 26px Heebo }
     svg { width: 96px; height: 96px }
   </style>${logo}${siteConfig.name}</html>`);
   await page.evaluate(() => document.fonts.ready);

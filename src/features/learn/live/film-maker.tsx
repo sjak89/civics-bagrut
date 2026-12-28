@@ -47,7 +47,8 @@ export function FilmMaker({ userId }: { userId: string }) {
   return (
     <section
       aria-labelledby="film-maker"
-      className="relative overflow-hidden rounded-2xl bg-navy p-5 text-white sm:p-7"
+      style={{ "--hue": 275 } as React.CSSProperties}
+      className="relative overflow-hidden rounded-2xl p-5 text-white shadow-lift poster sm:p-7"
     >
       <Character
         look="teacher"
@@ -80,9 +81,9 @@ export function FilmMaker({ userId }: { userId: string }) {
             aria-label="הנושא של הסרטון"
             placeholder="למשל: מה זה פלורליזם?"
             enterKeyHint="go"
-            className="h-12 min-w-0 shrink-0 rounded-md bg-white px-4 text-base text-foreground placeholder:text-muted-foreground sm:flex-1"
+            className="h-12 min-w-0 shrink-0 rounded-md bg-white px-4 text-base text-navy placeholder:text-[#636368] sm:flex-1"
           />
-          <Button type="submit" variant="ai" className="h-12" disabled={words.length < 2}>
+          <Button type="submit" variant="inverse" className="h-12" disabled={words.length < 2}>
             <Sparkles aria-hidden />
             יצירת סרטון
           </Button>
@@ -93,7 +94,7 @@ export function FilmMaker({ userId }: { userId: string }) {
               key={item}
               type="button"
               onClick={() => show(item)}
-              className="inline-flex min-h-10 max-w-full items-center gap-1.5 rounded-full bg-white/10 px-3.5 text-sm font-medium transition-colors hover:bg-white/20"
+              className="inline-flex min-h-10 max-w-full items-center gap-1.5 rounded-full bg-black/25 px-3.5 text-sm font-medium transition-colors hover:bg-black/40"
             >
               <Play className="size-3.5 shrink-0 fill-current" aria-hidden />
               <span className="truncate">{item}</span>

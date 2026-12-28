@@ -3,16 +3,54 @@
 
 /*
  * Design tokens. Every colour, radius and shadow in the app comes from here.
- * Rule of thumb: blue = learning and actions, purple = AI features only,
- * navy = the dark screen around films and the lesson of today.
+ * The app is a dark room with light in it: blue = learning and actions, purple = AI features only.
+ * The fills are bright, so text on them is dark (`primary-foreground`), and `navy` is the only
+ * fill that carries white text.
  */
 :root {
+  color-scheme: dark;
+  --background: #07070c;
+  --foreground: #f5f5f7;
+  --card: #15151d;
+  --card-foreground: #f5f5f7;
+  --popover: #1c1c26;
+  --popover-foreground: #f5f5f7;
+  --primary: #6cb4ff;
+  --primary-hover: #8fc6ff;
+  --primary-foreground: #04101f;
+  --primary-soft: #14283f;
+  --secondary: #23232e;
+  --secondary-foreground: #f5f5f7;
+  --muted: #23232e;
+  --muted-foreground: #a3a3b2;
+  --accent: #22222d;
+  --accent-foreground: #f5f5f7;
+  --ai: #b29bff;
+  --ai-hover: #c5b3ff;
+  --ai-soft: #271f45;
+  --navy: #0d0d14;
+  --navy-raised: #2a2a36;
+  --success: #4fdc9c;
+  --success-soft: #0f3023;
+  --warning: #ffbe5c;
+  --warning-soft: #38270c;
+  --destructive: #ff8790;
+  --destructive-soft: #3f161c;
+  --border: #282834;
+  --input: #454556;
+  --ring: #6cb4ff;
+  --track: #2c2c39;
+  --star: #ffc53d;
+  --radius: 1.125rem;
+}
+
+/* The drawn scenes of a film are daylight pictures, so what stands in them keeps light colours. */
+[data-theme="light"] {
+  color-scheme: light;
   --background: #f5f5f7;
   --foreground: #1d1d1f;
   --card: #ffffff;
   --card-foreground: #1d1d1f;
-  --popover: #ffffff;
-  --popover-foreground: #1d1d1f;
   --primary: #0066cc;
   --primary-hover: #0055ad;
   --primary-foreground: #ffffff;
@@ -26,8 +64,6 @@
   --ai: #6d4fd6;
   --ai-hover: #5b3fc0;
   --ai-soft: #f2effd;
-  --navy: #161618;
-  --navy-raised: #2c2c2e;
   --success: #0b7a52;
   --success-soft: #e6f6ef;
   --warning: #8f5200;
@@ -38,8 +74,6 @@
   --input: #cdcdd4;
   --ring: #0066cc;
   --track: #e4e4ea;
-  --star: #f5a50a;
-  --radius: 1.125rem;
 }
 
 @theme inline {
@@ -84,11 +118,14 @@
   --radius-xl: calc(var(--radius) + 0.25rem);
   --radius-2xl: calc(var(--radius) + 0.75rem);
 
-  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.03), 0 6px 20px -8px rgb(0 0 0 / 0.06);
-  --shadow-lift: 0 2px 6px rgb(0 0 0 / 0.04), 0 18px 40px -14px rgb(0 0 0 / 0.18);
-  --shadow-pop: 0 4px 14px rgb(0 0 0 / 0.08), 0 24px 56px -12px rgb(0 0 0 / 0.26);
+  /* On black a shadow is not seen, so a surface also catches light on its upper edge. */
+  --shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 8px 24px -12px rgb(0 0 0 / 0.6);
+  --shadow-lift: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 24px 60px -20px rgb(0 0 0 / 0.8);
+  --shadow-pop: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 24px 70px -10px rgb(0 0 0 / 0.85);
 
   --ease-out-soft: cubic-bezier(0.22, 0.8, 0.3, 1);
+  /* Passes its end a little and settles, for things that jump from place to place. */
+  --ease-spring: cubic-bezier(0.34, 1.36, 0.5, 1);
 }
 
 @layer base {
@@ -105,7 +142,7 @@
     font-size: 112.5%;
   }
   body {
-    @apply bg-background font-sans text-foreground antialiased;
+    @apply font-sans text-foreground antialiased;
     -webkit-tap-highlight-color: transparent;
   }
   h1,
@@ -125,7 +162,7 @@
 
 /* Clears the fixed bottom navigation and the iPhone home indicator. */
 @utility pb-mobile-nav {
-  padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+  padding-bottom: calc(7rem + env(safe-area-inset-bottom));
 }
 
 @utility scrollbar-none {
@@ -135,23 +172,339 @@
   }
 }
 
+/*
+ * The light behind the app. Every part of the app has two colours of its own, and the light
+ * moves from one pair to the next when the student moves. `Aurora` sets the part.
+ */
+@property --glow-a {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #2456d6;
+}
+@property --glow-b {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #7a3fe0;
+}
+.aurora {
+  --glow-a: #1f5be0;
+  --glow-b: #7c3ff0;
+  transition:
+    --glow-a 1.1s ease,
+    --glow-b 1.1s ease;
+}
+.aurora[data-part="learn"] {
+  --glow-a: #0a7bd8;
+  --glow-b: #12a594;
+}
+.aurora[data-part="practice"] {
+  --glow-a: #e0561f;
+  --glow-b: #d12f7a;
+}
+.aurora[data-part="tutor"] {
+  --glow-a: #7a35f0;
+  --glow-b: #c637c9;
+}
+.aurora[data-part="exam"] {
+  --glow-a: #c22a4e;
+  --glow-b: #5b39e6;
+}
+.aurora[data-part="progress"] {
+  --glow-a: #0c9a6a;
+  --glow-b: #2a6fe8;
+}
+.aurora > span {
+  position: absolute;
+  border-radius: 50%;
+}
+.aurora > span:nth-child(1) {
+  inset: -22rem -10rem auto auto;
+  width: 46rem;
+  height: 40rem;
+  background: radial-gradient(closest-side, var(--glow-a), transparent);
+  opacity: 0.5;
+  animation: aurora-a 26s ease-in-out infinite alternate;
+}
+.aurora > span:nth-child(2) {
+  inset: -14rem auto auto -16rem;
+  width: 42rem;
+  height: 38rem;
+  background: radial-gradient(closest-side, var(--glow-b), transparent);
+  opacity: 0.42;
+  animation: aurora-b 32s ease-in-out infinite alternate;
+}
+.aurora > span:nth-child(3) {
+  inset: auto auto -26rem 10%;
+  width: 52rem;
+  height: 40rem;
+  background: radial-gradient(closest-side, var(--glow-a), transparent);
+  opacity: 0.2;
+}
+@keyframes aurora-a {
+  to {
+    transform: translate(-7rem, 5rem) scale(1.15);
+  }
+}
+@keyframes aurora-b {
+  to {
+    transform: translate(8rem, 4rem) scale(1.1);
+  }
+}
+
+/* The colours of a chapter. `chapterHue` and the parts that use this set --hue. White text is readable on all of it. */
+@utility poster {
+  background:
+    radial-gradient(120% 90% at 100% 0%, oklch(0.62 0.21 var(--hue)), transparent 70%),
+    radial-gradient(90% 80% at 0% 100%, oklch(0.5 0.21 calc(var(--hue) + 55)), transparent 70%),
+    oklch(0.34 0.13 calc(var(--hue) + 24));
+}
+
+/* A page comes in from below, one part after the other. Nothing is left on it afterwards.
+ * A poster that grew out of the last page is already there, so it does not come in again. */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(26px);
+  }
+}
+#main > :not([role="status"]) > :not([data-lesson], [data-still]) {
+  animation: rise 0.6s var(--ease-out-soft) backwards;
+}
+#main > :not([role="status"]) > :nth-child(2) {
+  animation-delay: 70ms;
+}
+#main > :not([role="status"]) > :nth-child(3) {
+  animation-delay: 140ms;
+}
+#main > :not([role="status"]) > :nth-child(n + 4) {
+  animation-delay: 200ms;
+}
+
+/* Cards that grow into place while they are scrolled into view, where the browser can do it. */
+@utility scroll-in {
+  @supports (animation-timeline: view()) {
+    animation: scroll-in linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 70%;
+  }
+}
+@keyframes scroll-in {
+  from {
+    opacity: 0.45;
+    transform: translateY(36px) scale(0.92);
+  }
+}
+/* The cards of a row that is swiped sideways turn towards the one in the middle. */
+@utility swing {
+  @supports (animation-timeline: view(inline)) {
+    animation: swing linear both;
+    animation-timeline: view(inline);
+  }
+}
+@keyframes swing {
+  from {
+    transform: perspective(60rem) rotateY(var(--turn, 24deg)) scale(0.86);
+  }
+  35%,
+  65% {
+    transform: perspective(60rem) rotateY(0deg) scale(1);
+  }
+  to {
+    transform: perspective(60rem) rotateY(calc(var(--turn, 24deg) * -1)) scale(0.86);
+  }
+}
+
+@keyframes float {
+  50% {
+    transform: translateY(-14px) rotate(5deg);
+  }
+}
+@utility float {
+  animation: float 7s ease-in-out infinite;
+}
+@keyframes pop {
+  0% {
+    transform: scale(0.6);
+  }
+  55% {
+    transform: scale(1.22);
+  }
+}
+@utility pop {
+  animation: pop 0.55s var(--ease-out-soft);
+}
+@keyframes ring-fill {
+  from {
+    stroke-dashoffset: var(--empty);
+  }
+}
+@utility ring-fill {
+  animation: ring-fill 1.1s 0.15s var(--ease-out-soft) backwards;
+}
+@keyframes bar-fill {
+  from {
+    width: 0;
+  }
+}
+@utility bar-fill {
+  animation: bar-fill 0.9s 0.2s var(--ease-out-soft) backwards;
+}
+/* One piece of paper of the celebration. */
+@keyframes confetti {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0);
+  }
+  30% {
+    transform: translate(calc(var(--x) * 0.8), var(--y)) rotate(calc(var(--spin) * 0.4));
+  }
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--x), calc(var(--y) + 70vh)) rotate(var(--spin));
+  }
+}
+@utility confetti {
+  animation: confetti 2.6s cubic-bezier(0.2, 0.7, 0.5, 1) both;
+}
+
+/*
+ * Moving between screens. Hebrew reads from the right, so a step inwards comes from the left
+ * and pushes the page away to the right; the way back is the opposite.
+ */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-old(root) {
+  display: none;
+}
+::view-transition-group(*) {
+  animation-duration: 0.45s;
+  animation-timing-function: var(--ease-out-soft);
+}
+/* The menus stay in their place, above what moves, and only their live picture is shown. */
+::view-transition-group(app-header),
+::view-transition-group(app-nav),
+::view-transition-group(app-side) {
+  z-index: 10;
+}
+::view-transition-old(app-header),
+::view-transition-old(app-nav),
+::view-transition-old(app-side) {
+  display: none;
+}
+::view-transition-new(app-header),
+::view-transition-new(app-nav),
+::view-transition-new(app-side) {
+  animation: none;
+}
+/* In a picture of a glass bar the blur ignores the round corners, so the bar is solid meanwhile. */
+html:active-view-transition .app-bar {
+  background-color: rgb(24 24 34 / 0.94);
+  backdrop-filter: none;
+}
+::view-transition-old(.go-in) {
+  animation: page-leave 0.3s ease-in both;
+  --shift: 22%;
+}
+::view-transition-new(.go-in) {
+  animation: page-enter 0.5s var(--ease-out-soft) both;
+  --shift: -38%;
+}
+::view-transition-old(.go-back) {
+  animation: page-leave 0.3s ease-in both;
+  --shift: -38%;
+}
+::view-transition-new(.go-back) {
+  animation: page-enter 0.5s var(--ease-out-soft) both;
+  --shift: 22%;
+}
+::view-transition-old(.go-tab) {
+  animation: page-sink 0.22s ease-in both;
+}
+::view-transition-new(.go-tab) {
+  animation: page-show 0.35s 0.06s ease-out both;
+}
+::view-transition-image-pair(.morph) {
+  border-radius: 1.875rem;
+  overflow: clip;
+}
+::view-transition-old(.morph),
+::view-transition-new(.morph) {
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+@keyframes page-leave {
+  to {
+    opacity: 0;
+    transform: translateX(var(--shift)) scale(0.94);
+  }
+}
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateX(var(--shift)) scale(0.96);
+  }
+}
+@keyframes page-sink {
+  to {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+@keyframes page-show {
+  from {
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,
   ::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+html[data-reduce-motion="true"]::view-transition-group(*),
+html[data-reduce-motion="true"]::view-transition-old(*),
+html[data-reduce-motion="true"]::view-transition-new(*) {
+  animation: none !important;
 }
 
 html[data-reduce-motion="true"] *,
 html[data-reduce-motion="true"] ::before,
 html[data-reduce-motion="true"] ::after {
   animation-duration: 0.01ms !important;
+  animation-delay: 0s !important;
   animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
+}
+/* Something that follows the finger is not a movement of its own, but it still turns and grows. */
+html[data-reduce-motion="true"] :is(.scroll-in, .swing) {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .scroll-in,
+  .swing {
+    animation: none !important;
+  }
 }
 
 /* The people and the figures of a spoken lesson. */

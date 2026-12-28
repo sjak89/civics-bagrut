@@ -1,5 +1,4 @@
-import Link from "next/link";
-
+import Link from "@/components/shared/link";
 import { Progress } from "@/components/ui/progress";
 
 export interface Bar {
