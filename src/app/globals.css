@@ -154,6 +154,13 @@
   [role="button"]:not(:disabled) {
     cursor: pointer;
   }
+  /* Everything that can be pressed answers at once, before the finger is lifted. */
+  :is(a, button, summary, [role="tab"]):active {
+    opacity: 0.8;
+  }
+  .lens-bar :is(a, button):active {
+    opacity: 1;
+  }
   :focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
@@ -632,11 +639,24 @@ html:active-view-transition :is(.glass, .app-bar) {
   ::view-transition-new(*) {
     animation: none !important;
   }
+  /* Without movement the next screen still fades in, so the change is not abrupt. */
+  ::view-transition-new(.go-in),
+  ::view-transition-new(.go-back),
+  ::view-transition-new(.go-tab),
+  ::view-transition-new(.morph) {
+    animation: page-show 0.2s ease-out both !important;
+  }
 }
 html[data-reduce-motion="true"]::view-transition-group(*),
 html[data-reduce-motion="true"]::view-transition-old(*),
 html[data-reduce-motion="true"]::view-transition-new(*) {
   animation: none !important;
+}
+html[data-reduce-motion="true"]::view-transition-new(.go-in),
+html[data-reduce-motion="true"]::view-transition-new(.go-back),
+html[data-reduce-motion="true"]::view-transition-new(.go-tab),
+html[data-reduce-motion="true"]::view-transition-new(.morph) {
+  animation: page-show 0.2s ease-out both !important;
 }
 
 html[data-reduce-motion="true"] *,

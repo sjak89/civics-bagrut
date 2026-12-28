@@ -1,26 +1,4 @@
-/** A value that is pulled to its goal and keeps the speed it already has. */
-class Spring {
-  speed = 0;
-  constructor(public value: number) {}
-
-  /** `response` is about how many seconds the way takes. Under 1, `damping` passes the goal a little. */
-  step(goal: number, response: number, damping: number, seconds: number) {
-    const pull = (2 * Math.PI) / response;
-    this.speed += (pull * pull * (goal - this.value) - 2 * damping * pull * this.speed) * seconds;
-    this.value += this.speed * seconds;
-  }
-
-  isAt(goal: number) {
-    return Math.abs(goal - this.value) < 0.001 && Math.abs(this.speed) < 0.01;
-  }
-
-  stopAt(goal: number) {
-    this.value = goal;
-    this.speed = 0;
-  }
-}
-
-const STEP = 1 / 240;
+import { animate, movesLess, Spring } from "@/lib/motion";
 
 /**
  * The drop of glass on the navigation bar. It writes three numbers on the bar, and globals.css
@@ -28,98 +6,98 @@ const STEP = 1 / 240;
  * It can be caught or sent elsewhere at any moment, and goes on from where it is.
  */
 export class LiquidLens {
-  private place: Spring;
+  private at: Spring;
   private lift = new Spring(0);
   private goal: number;
-  private held = false;
-  private frame = 0;
-  private last = 0;
+  private state: "resting" | "held" | "sliding" = "resting";
+  /** Only a drop that was thrown passes its place a little. */
+  private thrown = false;
+  private stopFrames: (() => void) | null = null;
 
   constructor(
     private bar: HTMLElement,
     place: number,
   ) {
-    this.place = new Spring(place);
+    this.at = new Spring(place);
     this.goal = place;
     this.draw();
   }
 
+  /** Where the drop is now, also in the middle of its way. */
+  get place() {
+    return this.at.value;
+  }
+
   /** The finger is down: the drop rises and comes to it. */
   hold(place: number) {
-    this.held = true;
+    this.state = "held";
     this.goal = place;
     this.run();
   }
 
-  /** The finger is up, or the page changed. */
-  settle(place: number) {
-    this.held = false;
+  /** The finger moves, and the drop stays under it. */
+  slide(place: number) {
+    this.state = "sliding";
+    this.goal = place;
+    this.run();
+  }
+
+  /** The finger is up, or the page changed. After a slide the drop leaves at the finger's speed. */
+  settle(place: number, speed = 0) {
+    this.state = "resting";
+    this.thrown = Math.abs(speed) > 1;
+    if (this.thrown) this.at.speed = Math.max(-14, Math.min(speed, 14));
     this.goal = place;
     this.run();
   }
 
   /** Without a way between, for a page that has no item on the bar. */
   jump(place: number) {
-    this.held = false;
+    this.state = "resting";
     this.goal = place;
-    this.place.stopAt(place);
+    this.rest();
+  }
+
+  stop() {
+    this.stopFrames?.();
+    this.stopFrames = null;
+  }
+
+  private rest() {
+    this.at.stopAt(this.goal);
     this.lift.stopAt(0);
     this.draw();
   }
 
-  /** Where a throw at the present speed would end. */
-  get landing() {
-    return this.goal + this.place.speed * 0.04;
-  }
-
-  stop() {
-    cancelAnimationFrame(this.frame);
-    this.frame = 0;
-  }
-
   private run() {
-    if (movesLess()) {
-      this.place.stopAt(this.goal);
-      this.lift.stopAt(0);
-      this.draw();
-      return;
-    }
-    if (this.frame) return;
-    this.last = performance.now();
-    this.frame = requestAnimationFrame(this.tick);
+    if (movesLess()) return this.rest();
+    this.stopFrames ??= animate(
+      (seconds) => this.step(seconds),
+      () => {
+        const isDone = this.state === "resting" && this.at.isAt(this.goal) && this.lift.isAt(0);
+        if (isDone) {
+          this.stopFrames = null;
+          this.rest();
+        } else {
+          this.draw();
+        }
+        return !isDone;
+      },
+    );
   }
 
-  private tick = (now: number) => {
-    const lifted = this.held ? 1 : 0;
-    // A frame that came late is not made up for, so the drop never jumps.
-    let left = Math.min((now - this.last) / 1000, 1 / 20);
-    this.last = now;
-    for (; left > 0; left -= STEP) {
-      const step = Math.min(left, STEP);
-      this.place.step(this.goal, this.held ? 0.24 : 0.42, this.held ? 0.86 : 0.74, step);
-      this.lift.step(lifted, lifted ? 0.26 : 0.5, 0.7, step);
-    }
-    if (!this.held && this.place.isAt(this.goal) && this.lift.isAt(0)) {
-      this.place.stopAt(this.goal);
-      this.lift.stopAt(0);
-      this.frame = 0;
-    } else {
-      this.frame = requestAnimationFrame(this.tick);
-    }
-    this.draw();
-  };
+  private step(seconds: number) {
+    if (this.state === "sliding") this.at.step(this.goal, 0.11, 1, seconds);
+    else if (this.state === "held") this.at.step(this.goal, 0.26, 1, seconds);
+    else this.at.step(this.goal, 0.4, this.thrown ? 0.76 : 1, seconds);
+    const lifted = this.state === "resting" ? 0 : 1;
+    this.lift.step(lifted, lifted ? 0.24 : 0.42, lifted ? 0.8 : 1, seconds);
+  }
 
   private draw() {
     const { style } = this.bar;
-    style.setProperty("--place", this.place.value.toFixed(4));
+    style.setProperty("--place", this.at.value.toFixed(4));
     style.setProperty("--lift", this.lift.value.toFixed(4));
-    style.setProperty("--stretch", Math.min(Math.abs(this.place.speed) * 0.022, 0.26).toFixed(4));
+    style.setProperty("--stretch", Math.min(Math.abs(this.at.speed) * 0.022, 0.26).toFixed(4));
   }
-}
-
-function movesLess() {
-  return (
-    document.documentElement.dataset.reduceMotion === "true" ||
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  );
 }
