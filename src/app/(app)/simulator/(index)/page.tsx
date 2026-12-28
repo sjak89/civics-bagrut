@@ -19,6 +19,7 @@ export default async function SimulatorPage() {
   return (
     <div className="space-y-8">
       <PageHeader
+        inBar
         title="סימולטור בגרות"
         description="בחינות תרגול במתכונת הבגרות. השאלות נכתבות על ידי AI מהחומרים שלך, והן לא בחינות רשמיות."
       />

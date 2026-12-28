@@ -123,6 +123,9 @@
   --shadow-lift: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 24px 60px -20px rgb(0 0 0 / 0.8);
   --shadow-pop: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 24px 70px -10px rgb(0 0 0 / 0.85);
 
+  /* Fits beside the buttons of the top bar on the narrowest phone. */
+  --text-screen-title: clamp(1.1875rem, 6.4vw, 1.75rem);
+
   --ease-out-soft: cubic-bezier(0.22, 0.8, 0.3, 1);
   /* Passes its end a little and settles, for things that jump from place to place. */
   --ease-spring: cubic-bezier(0.34, 1.36, 0.5, 1);
@@ -144,6 +147,31 @@
   body {
     @apply font-sans text-foreground antialiased;
     -webkit-tap-highlight-color: transparent;
+    /* A double tap is two presses, as in an app. Two fingers still zoom. */
+    touch-action: manipulation;
+  }
+  /*
+   * Under a finger the app is held like an app: a long press selects no text and opens no menu of
+   * the browser. Reading matter is marked with `selectable` and stays free to copy.
+   */
+  @media (pointer: coarse) {
+    body {
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+    input,
+    textarea,
+    [contenteditable] {
+      -webkit-user-select: text;
+      user-select: text;
+    }
+  }
+  /* On the home screen there is no browser behind the page to pull down. */
+  @media (display-mode: standalone) {
+    html {
+      overscroll-behavior-y: none;
+    }
   }
   h1,
   h2,
@@ -165,6 +193,13 @@
     outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
+}
+
+/* Text that a student may want to copy or mark, also with a finger. */
+@utility selectable {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
 }
 
 /* Clears the fixed bottom navigation and the iPhone home indicator. */

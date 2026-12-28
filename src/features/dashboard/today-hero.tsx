@@ -15,8 +15,12 @@ import { TodayPlan } from "./today-plan";
 const things: { icon: LucideIcon; className: string; delay: string }[] = [
   { icon: Scale, className: "start-[7%] top-[9%] size-16 rotate-6", delay: "0s" },
   { icon: Vote, className: "end-[7%] top-[14%] size-14 -rotate-6", delay: "-2.4s" },
-  { icon: Landmark, className: "start-[13%] top-[36%] size-12 -rotate-12", delay: "-4.1s" },
-  { icon: Gavel, className: "end-[14%] top-[39%] size-12 rotate-12", delay: "-5.6s" },
+  {
+    icon: Landmark,
+    className: "start-[13%] top-[36%] size-12 -rotate-12 max-sm:hidden",
+    delay: "-4.1s",
+  },
+  { icon: Gavel, className: "end-[14%] top-[39%] size-12 rotate-12 max-sm:hidden", delay: "-5.6s" },
 ];
 
 /** Answers "what do I do now?": one lesson to watch, and the short plan of the day beside it. */
@@ -28,9 +32,9 @@ export function TodayHero({ next, plan }: { next: NextLesson; plan: StudyPlan })
           <section
             aria-labelledby="today-title"
             style={chapterHue(next.chapterId)}
-            className="relative isolate flex h-full min-h-[31rem] flex-col justify-end overflow-hidden rounded-2xl p-6 text-white shadow-lift poster sm:p-8"
+            className="relative isolate flex h-full min-h-[24.5rem] flex-col justify-end overflow-hidden rounded-2xl p-5 text-white shadow-lift poster sm:min-h-[31rem] sm:p-8"
           >
-            <div aria-hidden className="absolute inset-x-0 top-0 -z-10 h-[64%]">
+            <div aria-hidden className="absolute inset-x-0 top-0 -z-10 h-[60%] sm:h-[64%]">
               <div className="absolute inset-x-0 -bottom-6 mx-auto size-80 max-w-full rounded-full bg-[radial-gradient(closest-side,rgb(255_255_255/0.42),transparent)]" />
               {things.map(({ icon: Icon, className, delay }) => (
                 <span key={delay} className={`absolute ${className}`}>
@@ -56,15 +60,15 @@ export function TodayHero({ next, plan }: { next: NextLesson; plan: StudyPlan })
             <h2 id="today-title" className="text-[0.9375rem] font-medium text-white/85">
               השיעור הבא שלך
             </h2>
-            <p className="mt-1 text-[2rem] leading-[1.1] font-bold tracking-tight sm:text-4xl">
+            <p className="mt-1 text-[1.75rem] leading-[1.12] font-bold tracking-tight sm:text-4xl">
               {next.lesson.title}
             </p>
-            <p className="mt-2 text-white/85">{next.chapterTitle}</p>
+            <p className="mt-1.5 text-white/85">{next.chapterTitle}</p>
             <Button
               asChild
               variant="inverse"
               size="lg"
-              className="mt-6 h-14 w-full rounded-full text-lg font-semibold sm:w-fit sm:px-10"
+              className="mt-4 h-13 w-full rounded-full text-lg font-semibold sm:w-fit sm:px-10"
             >
               <Link href={routes.lesson(next.chapterId, next.lesson.id)}>
                 <Play className="fill-current" aria-hidden />

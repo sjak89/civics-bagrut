@@ -27,7 +27,11 @@ export default async function PracticePage({ searchParams }: PageProps<"/practic
   const chapterId = overview.chapters.find((item) => item.id === chapter)?.id ?? null;
   return (
     <div className="space-y-6">
-      <PageHeader title="תרגול" description="שאלות מהחומרים שלך, בסגנון הבגרות, עם בדיקה מיידית." />
+      <PageHeader
+        inBar
+        title="תרגול"
+        description="שאלות מהחומרים שלך, בסגנון הבגרות, עם בדיקה מיידית."
+      />
       {overview.waiting > 0 && <WaitingAnswers count={overview.waiting} />}
       <FocusRounds
         cards={overview.cards}

@@ -38,12 +38,12 @@ export default async function LessonPage({ params }: Props) {
   return (
     <div className="mx-auto max-w-4xl space-y-4 sm:space-y-5">
       <BackLink href={routes.chapter(chapter.id)}>{chapter.title}</BackLink>
-      <header className="-mt-2">
-        <h1 className="text-[2.125rem] leading-[1.1] font-extrabold tracking-tight sm:text-[2.75rem]">
+      <header className="lg:-mt-2">
+        <h1 className="text-[1.625rem] leading-tight font-extrabold tracking-tight sm:text-[2.75rem]">
           {lesson.title}
         </h1>
         {content && hasMaterial && (
-          <p className="mt-1.5 flex items-center gap-1.5 text-sm text-muted-foreground">
+          <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
             <FileText className="size-4" aria-hidden />
             מבוסס על {countLabel(details.documentCount, "קובץ אחד", "קבצים")} שלך
           </p>

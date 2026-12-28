@@ -19,6 +19,7 @@ export default async function KnowledgePage() {
     <div className="space-y-6">
       <BackLink href={routes.materials}>לחומרי הלימוד</BackLink>
       <PageHeader
+        inBar
         title="בסיס הידע שלי"
         description="כל מה שנמצא בקבצים שלך, מאוחד לפי פרקי הבגרות ועם קישור למקור."
       />
