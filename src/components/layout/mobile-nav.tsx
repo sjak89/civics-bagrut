@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronLeft, Ellipsis, type LucideIcon } from "lucide-react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import * as React from "react";
 
 import { LiquidLens } from "@/components/layout/liquid-lens";
@@ -13,7 +13,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { isActivePath, mobileMoreNav, mobilePrimaryNav } from "@/config/navigation";
+import { isActivePath, mobileMoreNav, mobilePrimaryNav, routes } from "@/config/navigation";
 import { coast, FingerSpeed, resist } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
@@ -42,6 +42,8 @@ interface Finger {
   speed: FingerSpeed;
 }
 
+/** The page itself and the pages of the bar load first. */
+const TUTOR_AHEAD_MS = 2000;
 /** How far a finger moves before it slides and does not tap. */
 const slide = 6;
 
@@ -54,7 +56,18 @@ export function MobileNav() {
 }
 
 function ActiveMobileNav() {
-  return <MobileNavBar pathname={usePathname()} />;
+  const pathname = usePathname();
+  const router = useRouter();
+  // The tutor is the slowest page of the sheet, so it does not wait until the sheet opens. A
+  // request is sent only when the browser has no copy, for example after a save.
+  React.useEffect(() => {
+    const timer = window.setTimeout(
+      () => router.prefetch(routes.tutor, { kind: "full" }),
+      TUTOR_AHEAD_MS,
+    );
+    return () => window.clearTimeout(timer);
+  }, [pathname, router]);
+  return <MobileNavBar pathname={pathname} />;
 }
 
 function MobileNavBar({ pathname }: { pathname: string | null }) {

@@ -30,6 +30,7 @@ export default async function KnowledgePage() {
               <li key={chapter.id ?? "other"}>
                 <Link
                   href={routes.knowledgeChapter(chapter.id)}
+                  prefetch
                   className="flex min-h-16 items-center gap-4 px-5 py-4 transition-colors hover:bg-accent sm:px-6"
                 >
                   <span className="min-w-0 flex-1">
