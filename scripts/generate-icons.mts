@@ -1,5 +1,5 @@
 /**
- * Draws the app icons and the iPhone launch images from `src/app/icon.svg`. The results are
+ * Draws the app icons, the iPhone launch images and the picture of a shared link from `src/app/icon.svg`. The results are
  * committed, so this runs only after a change of the logo, the name or the list of screens:
  *   npm run icons
  */
@@ -53,4 +53,18 @@ for (const screen of splashScreens) {
   writeFileSync(`public${splashFile(screen)}`, image);
   await page.close();
 }
+
+// The picture that WhatsApp and others show for a link. They drop large files, so it is a JPEG.
+const card = await browser.newPage({ viewport: { width: 1200, height: 630 } });
+await card.setContent(`<html lang="he" dir="rtl"><style>
+  @font-face { font-family: Heebo; font-weight: 100 900; src: url(data:font/woff2;base64,${font}) }
+  body { margin: 0; height: 100vh; display: grid; place-content: center; justify-items: center;
+    gap: 26px; color: #f5f5f7; font: 800 104px/1.1 Heebo; background:
+    radial-gradient(circle at 85% 0, #2b1f6b, transparent 55%),
+    radial-gradient(circle at 10% 100%, #0b4a5a, transparent 55%), ${siteConfig.background} }
+  svg { width: 190px; height: 190px }
+  p { margin: 0; font-size: 46px; font-weight: 400; color: #c3c3d2 }
+</style>${logo}${siteConfig.name}<p>${siteConfig.tagline}</p></html>`);
+await card.evaluate(() => document.fonts.ready);
+await card.screenshot({ path: "public/icons/share.jpg", type: "jpeg", quality: 88 });
 await browser.close();
