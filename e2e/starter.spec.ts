@@ -32,6 +32,11 @@ test("the starter material fills an empty account, once", async ({ page, student
     .eq("user_id", student.id);
   expect(count).toBe(1);
 
+  // The first cards can be practised at once, before any other round.
+  await page.goto("/practice");
+  await page.getByRole("button", { name: /כרטיסיות להיום/ }).click();
+  await expect(page.getByRole("main").getByText("1 מתוך 10")).toBeVisible();
+
   // Practice comes from the questions that are already there.
   const round = await page.request.post("/api/practice/rounds", {
     headers: { Origin: new URL(page.url()).origin },
