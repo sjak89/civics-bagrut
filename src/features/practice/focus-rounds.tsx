@@ -32,7 +32,10 @@ interface FocusRound {
 
 const NEW_CARDS = 10;
 
-/** Rounds that the app suggests from what the student did so far. */
+/**
+ * Rounds that the app suggests from what the student did so far. On a phone, one that has nothing
+ * in it yet is left out.
+ */
 export function FocusRounds({
   cards,
   mistakes,
@@ -88,16 +91,16 @@ export function FocusRounds({
   ];
   return (
     <div className="space-y-3">
-      <ul className="grid gap-3 md:grid-cols-3 lg:gap-5">
+      <ul className="grid gap-2.5 md:grid-cols-3 md:gap-3 lg:gap-5">
         {rounds.map(({ name, title, text, count, icon: Icon, hue, input }) => (
-          <li key={name}>
+          <li key={name} className={count === 0 ? "max-md:hidden" : undefined}>
             <button
               type="button"
               disabled={isBusy || count === 0}
               onClick={() => start(name, input)}
               style={{ "--hue": hue } as React.CSSProperties}
               className={cn(
-                "group relative isolate flex h-full min-h-28 w-full items-center gap-4 overflow-hidden rounded-2xl p-5 text-start shadow-lift transition-[scale,filter] duration-300 ease-spring enabled:hover:brightness-110 enabled:active:scale-[0.96] md:min-h-44 md:flex-col md:items-start",
+                "group relative isolate flex h-full min-h-18 w-full items-center gap-3.5 overflow-hidden rounded-2xl px-4 py-3 text-start shadow-lift transition-[scale,filter] duration-300 ease-spring enabled:hover:brightness-110 enabled:active:scale-[0.96] md:min-h-44 md:flex-col md:items-start md:p-5",
                 count > 0 ? "text-white poster" : "bg-card/75 text-muted-foreground",
               )}
             >
@@ -109,7 +112,7 @@ export function FocusRounds({
                 )}
               </span>
               <span className="min-w-0 flex-1 md:flex-none">
-                <span className="block text-lg leading-snug font-bold">{title}</span>
+                <span className="block leading-snug font-bold md:text-lg">{title}</span>
                 <span className="mt-0.5 block text-sm opacity-90">{text}</span>
               </span>
               {count > 0 && (

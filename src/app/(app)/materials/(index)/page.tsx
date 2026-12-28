@@ -23,7 +23,7 @@ export default async function MaterialsPage() {
         title="חומרי לימוד"
         description="סיכומים, מצגות וצילומי מחברת, במקום אחד."
         actions={
-          <Button asChild variant="secondary">
+          <Button asChild variant="secondary" className="max-sm:w-full">
             <Link href={routes.knowledge}>
               <Library aria-hidden />
               בסיס הידע שלי

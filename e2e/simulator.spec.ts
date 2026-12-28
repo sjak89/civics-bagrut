@@ -19,6 +19,7 @@ async function addMaterial(page: Page, ...lines: string[]) {
 /** Creates an exam with these choices, and returns its id once the page about it opens. */
 async function create(page: Page, ...choices: string[]) {
   await page.goto("/simulator");
+  await page.getByText("רמה, זמן וחומר").click();
   for (const choice of choices) await page.getByText(choice, { exact: true }).click();
   await page.getByRole("button", { name: "יצירת בחינה" }).click();
   await page.waitForURL(/\/simulator\/[0-9a-f-]{36}$/);

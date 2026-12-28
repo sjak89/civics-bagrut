@@ -1,7 +1,9 @@
 "use client";
 
+import { Smartphone } from "lucide-react";
 import * as React from "react";
 
+import { Disclosure } from "@/components/shared/disclosure";
 import { Notice } from "@/components/shared/notice";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -32,9 +34,9 @@ export function SettingsForm({ initial }: { initial: Preferences }) {
   const preferences = usePreferences(initial);
 
   return (
-    <div className="max-w-3xl space-y-5">
+    <div className="max-w-3xl space-y-3.5 sm:space-y-5">
       <SaveStatus />
-      <Group title="פרופיל" description="השם מופיע בראש העמוד.">
+      <Group title="פרופיל">
         <Row label="שם" htmlFor="display-name">
           <Input
             id="display-name"
@@ -103,11 +105,16 @@ export function SettingsForm({ initial }: { initial: Preferences }) {
 function InstallGroup() {
   if (useInstallState()?.isInstalled) return null;
   return (
-    <Group title="האפליקציה במסך הבית" description="סרטון קצר לאייפון ולאנדרואיד.">
-      <div className="py-4">
+    <Disclosure
+      id="install"
+      icon={<Smartphone />}
+      title="האפליקציה במסך הבית"
+      detail="סרטון קצר לאייפון ולאנדרואיד"
+    >
+      <div className="border-t p-4 sm:p-6">
         <InstallGuide />
       </div>
-    </Group>
+    </Disclosure>
   );
 }
 
