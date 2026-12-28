@@ -1,7 +1,7 @@
 "use client";
 
 import { LoaderCircle } from "lucide-react";
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { Notice } from "@/components/shared/notice";
 import { Button } from "@/components/ui/button";
@@ -15,6 +15,7 @@ import {
   type QuestionProps,
 } from "@/features/practice/question-card";
 import { MAX_ANSWER_LENGTH } from "@/features/practice/schemas";
+import { showBelow } from "@/lib/show-below";
 
 export function OpenQuestion({
   step: { question, answer, result },
@@ -26,6 +27,12 @@ export function OpenQuestion({
 }: QuestionProps) {
   const [text, setText] = useState(answer?.type === "open" ? answer.text : "");
   const answerId = useId();
+  // On a phone the grade begins below the answer, behind the button that goes on.
+  const grade = useRef<HTMLDivElement>(null);
+  const isGraded = result?.status === "graded";
+  useEffect(() => {
+    if (isGraded) showBelow(grade.current);
+  }, [isGraded]);
   if (question.type !== "open") return null;
   const solution = result?.solution.type === "open" ? result.solution : null;
 
@@ -78,7 +85,7 @@ export function OpenQuestion({
       )}
       {result?.status === "graded" && solution?.grade && (
         <>
-          <div aria-live="polite" className="mt-7">
+          <div ref={grade} aria-live="polite" className="mt-7 scroll-mt-20">
             <OpenGradeView
               grade={solution.grade}
               rubric={solution.rubric}
