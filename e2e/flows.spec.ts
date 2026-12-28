@@ -39,7 +39,9 @@ test("bottom bar and its menu reach the other pages on a phone", async ({ page }
   const bar = page.getByRole("navigation", { name: "ניווט תחתון" });
   await bar.getByRole("link", { name: "למידה" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "מרכז הלמידה" })).toBeVisible();
-  for (const name of ["בחינה בעל פה", "סימולטור בגרות", "חומרי לימוד", "ההתקדמות שלי", "הגדרות"]) {
+  await bar.getByRole("link", { name: "בחינה בעל פה" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "בחינה בעל פה" })).toBeVisible();
+  for (const name of ["המורה האישי", "סימולטור בגרות", "חומרי לימוד", "ההתקדמות שלי", "הגדרות"]) {
     await bar.getByRole("button", { name: "עוד" }).click();
     await page.getByRole("dialog").getByRole("link", { name }).click();
     await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();

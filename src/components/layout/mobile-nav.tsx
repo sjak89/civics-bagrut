@@ -19,8 +19,12 @@ import { cn } from "@/lib/utils";
 
 const itemStyles =
   "relative z-1 block h-16 w-full rounded-full select-none [-webkit-touch-callout:none] focus-visible:-outline-offset-4";
+/**
+ * The longest name fits in one line, on the narrowest phones in smaller text. When the reader
+ * makes text larger it breaks into two lines.
+ */
 const faceStyles =
-  "flex h-16 flex-col items-center justify-center gap-1 text-[0.6875rem] leading-tight font-medium";
+  "flex h-16 flex-col items-center justify-center gap-0.5 pb-1 text-center text-[0.65rem] leading-tight font-medium text-balance max-[359px]:text-[0.5625rem]";
 
 const faces: { label: string; icon: LucideIcon }[] = [
   ...mobilePrimaryNav.map(({ label, shortLabel, icon }) => ({ label: shortLabel ?? label, icon })),
