@@ -2,7 +2,7 @@
 
 import { Clock, GraduationCap, Lightbulb, LoaderCircle, Mic } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Notice } from "@/components/shared/notice";
 import { Button } from "@/components/ui/button";
@@ -29,6 +29,10 @@ const helpOptions = [
   },
 ];
 
+/** Opening an examination takes about two seconds. */
+const START_TIMEOUT_MS = 7000;
+const OPEN_TIMEOUT_MS = 6000;
+
 /** Chooses the length of a new examination and whether it has help, and opens it. */
 export function ExamStart() {
   const router = useRouter();
@@ -37,14 +41,29 @@ export function ExamStart() {
   const [isPreparing, setIsPreparing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const opening = useRef<number | null>(null);
+  useEffect(
+    () => () => {
+      if (opening.current !== null) window.clearTimeout(opening.current);
+    },
+    [],
+  );
+
   async function start() {
     setError(null);
     setIsPreparing(true);
-    const result = await callApi<{ id: string }>("/api/oral-exam", {
-      body: { mode, withHelp },
-    });
+    const send = (isRetry: boolean) =>
+      callApi<{ id: string }>("/api/oral-exam", {
+        body: { mode, withHelp, isRetry },
+        timeoutMs: START_TIMEOUT_MS,
+      });
+    let result = await send(false);
+    if (!result.ok && (result.status === 0 || result.status >= 500)) result = await send(true);
     if (result.ok) {
-      router.push(routes.oralExamination(result.data.id));
+      const path = routes.oralExamination(result.data.id);
+      router.push(path);
+      // On a bad connection the change of screens can get stuck. A full load starts it afresh.
+      opening.current = window.setTimeout(() => window.location.assign(path), OPEN_TIMEOUT_MS);
       return;
     }
     setIsPreparing(false);
@@ -151,7 +170,7 @@ export function ExamStart() {
           ) : (
             <Mic aria-hidden />
           )}
-          {isPreparing ? "מכינים את השאלות" : "הכנת הבחינה"}
+          {isPreparing ? "פותחים את הבחינה" : "הכנת הבחינה"}
         </Button>
         <p role="status" className="text-sm text-muted-foreground">
           {isPreparing

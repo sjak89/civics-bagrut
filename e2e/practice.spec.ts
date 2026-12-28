@@ -254,6 +254,43 @@ test("flashcards: made from the definitions, and scheduled by how well they were
   expect((await currentQuestion(page, student.id, 0)).card.id).toBe(cardIds[2]);
 });
 
+test("cards do not wait for the server, and one that was not saved comes back", async ({
+  page,
+  student,
+}) => {
+  await addMaterial(page);
+  await startRound(page, "כרטיסיות");
+  const rate = async (name: string) => {
+    await button(page, /^המושג/).click();
+    await main(page).getByRole("button", { name, exact: true }).click();
+  };
+  let fail = () => {};
+  const held = new Promise<void>((resolve) => (fail = resolve));
+  await page.route("**/answers", async (route) => {
+    await held;
+    await route.abort();
+  });
+  const first = await button(page, /^המושג/).textContent();
+  await rate("יודע");
+  await expect(main(page).getByText("2 מתוך 4")).toBeVisible();
+  fail();
+  await expect(main(page).getByText("אין חיבור לשרת")).toBeVisible();
+  await expect(main(page).getByText("1 מתוך 4")).toBeVisible();
+  expect(await button(page, /^המושג/).textContent()).toBe(first);
+
+  await page.unroute("**/answers");
+  for (let i = 0; i < 4; i++) {
+    await expect(main(page).getByText(`${i + 1} מתוך 4`)).toBeVisible();
+    await rate("יודע");
+  }
+  await expect(finished(page)).toBeVisible();
+  const { count } = await admin
+    .from("flashcard_reviews")
+    .select("*", { count: "exact", head: true })
+    .eq("user_id", student.id);
+  expect(count).toBe(4);
+});
+
 test("mistakes come back until they are right, and weak topics get a round", async ({
   page,
   student,

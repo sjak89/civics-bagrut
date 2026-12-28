@@ -46,7 +46,7 @@ export function joinTranscript(before: string, piece: string) {
     .trimStart();
 }
 
-const OPEN_TIMEOUT_MS = 12_000;
+const OPEN_TIMEOUT_MS = 8000;
 
 /** One connection to the live examiner. It lasts about 10 minutes at most. */
 export class LiveConnection {

@@ -1,5 +1,6 @@
 import { callApi } from "@/lib/api/client";
 import { oralExamModes, writtenOpening } from "@/features/oral-exam/modes";
+import { asksAnotherQuestion } from "@/features/oral-exam/question-text";
 import type { OralExamSession, OralExamState, OralExamTurn } from "@/types/domain";
 
 import { ExamAudio, MicrophoneError, type MicrophoneProblem } from "./audio";
@@ -60,6 +61,12 @@ const TICK_MS = 250;
 /** Time to finish a sentence after the clock ran out. */
 const GRACE_SECONDS = 30;
 const RETRY_DELAYS_MS = [400, 1500, 4000, 8000];
+/** After this time the student chooses whether to try again or to write. */
+const CONNECT_MS = 25_000;
+const CONNECT_REQUEST_MS = 10_000;
+const REQUEST_MS = 8000;
+/** An answer in writing is read by the AI, for up to 9 seconds. */
+const ANSWER_MS = 20_000;
 /** Louder than this counts as speech when we decide whether the student is silent. */
 const SPEECH_LEVEL = 0.02;
 const SILENCE_CUE_MS = 30_000;
@@ -104,6 +111,9 @@ export class ExamRunner {
   /** Whether anything was heard from the examiner since it was last its turn. */
   private hasSpoken = false;
   private isDeciding = false;
+  private isExplaining = false;
+  /** The question that the examiner was already told to report. */
+  private correctedStep = -1;
   /** The model sometimes reports one answer twice. Every report gets the same decision. */
   private openCalls: ToolCall[] = [];
   private lastDecision: Record<string, unknown> | null = null;
@@ -238,6 +248,7 @@ export class ExamRunner {
           elapsedSeconds: this.elapsed(),
           turns: unsaved.map(toPayload),
         },
+        timeoutMs: ANSWER_MS,
       },
     );
     // The clock may have ended the examination meanwhile.
@@ -277,7 +288,10 @@ export class ExamRunner {
   async explain() {
     const { position, step, withHelp } = this.state;
     if (!withHelp || this.phase !== "listening") return;
-    const result = await callApi<ExamHelp>(this.path("help"), { body: { step } });
+    const result = await callApi<ExamHelp>(this.path("help"), {
+      body: { step },
+      timeoutMs: REQUEST_MS,
+    });
     if (this.state.position !== position) return;
     if (!result.ok) {
       this.update({ problem: { kind: "request", message: result.message } });
@@ -289,7 +303,8 @@ export class ExamRunner {
     this.lastExaminer = Date.now();
     this.hasSpoken = false;
     this.update({ phase: "thinking", interim: "" });
-    this.live.sendCue(`[explain] ${result.data.explanation}`);
+    this.isExplaining = true;
+    this.live.sendCue(`[explain] ${result.data.explanation}\n${result.data.answer}`);
   }
 
   async finish() {
@@ -302,6 +317,7 @@ export class ExamRunner {
       const unsaved = this.unsaved();
       const result = await callApi(this.path("finish"), {
         body: { elapsedSeconds: this.elapsed(), turns: unsaved.map(toPayload) },
+        timeoutMs: REQUEST_MS,
       });
       if (result.ok) {
         this.update({ phase: "finished" });
@@ -338,6 +354,7 @@ export class ExamRunner {
     this.closesSoon = false;
     this.endedByHand = false;
     this.isDeciding = false;
+    this.isExplaining = false;
     this.openCalls = [];
     this.lastDecision = null;
     this.hasSpoken = false;
@@ -347,18 +364,20 @@ export class ExamRunner {
       this.update({ phase, interim: "" });
     }
     this.waitingFrames = phase === "quiet" ? [] : null;
+    const giveUpAt = Date.now() + CONNECT_MS;
     const saved = await this.save();
     const isCurrent = () => generation === this.generation && this.audio !== null;
 
     for (let tries = 0; isCurrent(); tries++) {
       if (tries > 0) {
-        if (tries > RETRY_DELAYS_MS.length) break;
+        if (tries > RETRY_DELAYS_MS.length || Date.now() > giveUpAt) break;
         await sleep(RETRY_DELAYS_MS[tries - 1]);
         if (!saved) await this.save();
         if (!isCurrent()) return;
       }
       const result = await callApi<Connection>(this.path("connect"), {
         body: { attempt: this.attempt++ % 20 },
+        timeoutMs: CONNECT_REQUEST_MS,
       });
       if (!isCurrent()) return;
       if (!result.ok) {
@@ -477,10 +496,10 @@ export class ExamRunner {
       turns: unsaved.map(toPayload),
     };
     type Note = { state: OralExamState; result: Record<string, unknown> };
-    let result = await callApi<Note>(this.path("note"), { body });
+    let result = await callApi<Note>(this.path("note"), { body, timeoutMs: REQUEST_MS });
     if (!result.ok && (result.status === 0 || result.status >= 500)) {
-      await sleep(1200);
-      result = await callApi<Note>(this.path("note"), { body });
+      await sleep(600);
+      result = await callApi<Note>(this.path("note"), { body, timeoutMs: REQUEST_MS });
     }
     if (generation !== this.generation) return;
     this.isDeciding = false;
@@ -521,12 +540,22 @@ export class ExamRunner {
   private onQuiet() {
     if (!this.isTurnComplete || !this.live || this.audio?.isPlaying) return;
     if (this.phase !== "examiner") return;
+    const spoken = this.examinerTurn?.text ?? "";
     this.examinerTurn = null;
     void this.save();
     if (this.state.isFinished || this.secondsLeft() <= 0) {
       void this.finish();
       return;
     }
+    if (this.wentOnAlone(spoken)) {
+      this.correctedStep = this.state.step;
+      this.lastExaminer = Date.now();
+      this.hasSpoken = false;
+      this.update({ phase: "thinking" });
+      this.live.sendCue("[note]");
+      return;
+    }
+    this.isExplaining = false;
     this.studentTurn = null;
     this.answerPosition = this.state.position;
     this.isTalking = false;
@@ -537,6 +566,20 @@ export class ExamRunner {
     this.lastSound = Date.now();
     this.update({ phase: "listening" });
     this.replaceWhenPossible();
+  }
+
+  /**
+   * The screen follows the server, and the server hears about an answer only from the examiner.
+   * When the examiner asks something new without reporting, the two would show different questions.
+   */
+  private wentOnAlone(spoken: string) {
+    return (
+      this.lastDecision === null &&
+      !this.isExplaining &&
+      this.correctedStep !== this.state.step &&
+      Boolean(this.studentTurn?.text.trim()) &&
+      asksAnotherQuestion(spoken, this.state.prompt)
+    );
   }
 
   private onFrame(frame: Int16Array, level: number) {
@@ -693,7 +736,10 @@ export class ExamRunner {
     const turns = this.unsaved();
     if (turns.length === 0) return true;
     const texts = turns.map((turn) => turn.text);
-    const result = await callApi(this.path("turns"), { body: { turns: turns.map(toPayload) } });
+    const result = await callApi(this.path("turns"), {
+      body: { turns: turns.map(toPayload) },
+      timeoutMs: REQUEST_MS,
+    });
     if (result.ok) turns.forEach((turn, index) => (turn.saved = texts[index]));
     return result.ok;
   }
