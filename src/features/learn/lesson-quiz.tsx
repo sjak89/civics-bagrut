@@ -98,7 +98,7 @@ export function LessonQuiz({
                   >
                     <span className="min-w-0 flex-1">{option}</span>
                     {right && (
-                      <CircleCheck className="size-5 shrink-0" aria-label="התשובה הנכונה" />
+                      <CircleCheck className="size-5 shrink-0 pop" aria-label="התשובה הנכונה" />
                     )}
                     {wrong && (
                       <CircleX className="size-5 shrink-0" aria-label="התשובה שלך, לא נכונה" />

@@ -35,7 +35,7 @@ test("an iPhone gets its icon, its name and a launch image of the exact size", a
   const meta = (name: string) => page.locator(`meta[name="${name}"]`);
   await expect(meta("apple-mobile-web-app-capable")).toHaveAttribute("content", "yes");
   await expect(meta("apple-mobile-web-app-title")).toHaveAttribute("content", "אזרחות בגרות");
-  await expect(meta("theme-color")).toHaveAttribute("content", "#f5f5f7");
+  await expect(meta("theme-color")).toHaveAttribute("content", "#07070c");
   await expect(meta("viewport")).toHaveAttribute("content", /viewport-fit=cover/);
 
   const touchIcon = await page.locator('link[rel="apple-touch-icon"]').getAttribute("href");
@@ -162,4 +162,32 @@ test("the server refuses other sites, and hides what it runs on", async ({ reque
     headers: { Authorization: "Bearer e2e-jobs-secret" },
   });
   expect(daily.status()).toBe(202);
+});
+
+test("an app that stayed open loads a new version when the student returns to it", async ({
+  page,
+}) => {
+  const comeBack = () => page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  let version = "local";
+  await page.route("**/api/version", (route) => route.fulfill({ json: { version } }));
+  await page.goto("/login");
+  await page.waitForLoadState("networkidle");
+  await page.evaluate(() => Object.assign(window, { isOldCopy: true }));
+  const isOldCopy = () => page.evaluate(() => "isOldCopy" in window);
+
+  const asked = page.waitForResponse("**/api/version");
+  await comeBack();
+  await asked;
+  expect(await isOldCopy()).toBe(true);
+
+  // Words that were typed and not sent are not lost.
+  version = "newer";
+  await page.getByLabel("מייל").fill("noa@example.com");
+  await comeBack();
+  await page.waitForTimeout(500);
+  expect(await isOldCopy()).toBe(true);
+
+  await page.getByLabel("מייל").fill("");
+  await comeBack();
+  await expect.poll(isOldCopy).toBe(false);
 });

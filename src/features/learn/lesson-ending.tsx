@@ -1,8 +1,9 @@
 "use client";
 
 import { ArrowLeft, Check, ListChecks, Star } from "lucide-react";
-import Link from "next/link";
 
+import { Burst } from "@/components/shared/burst";
+import Link from "@/components/shared/link";
 import { Button } from "@/components/ui/button";
 import { routes } from "@/config/navigation";
 import { CHECK_POINTS, FINISH_POINTS } from "@/lib/points";
@@ -37,14 +38,15 @@ export function LessonEnding({
   }
   return (
     <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <Burst />
       <div className="flex items-center gap-3.5">
-        <span className="grid size-12 shrink-0 animate-in place-items-center rounded-full bg-[#30b46c] duration-500 zoom-in-50 fade-in">
+        <span className="grid size-12 shrink-0 pop place-items-center rounded-full bg-success text-navy">
           <Check className="size-7" strokeWidth={3} aria-hidden />
         </span>
         <div role="status">
-          <p className="text-xl font-bold">סיימת את השיעור!</p>
+          <p className="text-2xl font-extrabold tracking-tight">סיימת את השיעור!</p>
           <p className="mt-0.5 flex items-center gap-1.5 text-white/80">
-            <Star className="size-4 fill-current text-star" aria-hidden />
+            <Star className="size-4 pop fill-current text-star" aria-hidden />
             {FINISH_POINTS} נקודות על הסיום
           </p>
         </div>

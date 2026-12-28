@@ -1,6 +1,6 @@
-import Link from "next/link";
 import * as React from "react";
 
+import Link from "@/components/shared/link";
 import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { routes } from "@/config/navigation";

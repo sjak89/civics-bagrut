@@ -4,8 +4,8 @@ import { cn } from "@/lib/utils";
 const weekdays = ["א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "ש׳"];
 const levels = [
   { max: 0, className: "bg-track", label: "ללא למידה" },
-  { max: 20, className: "bg-[#b3d1ef]", label: "עד 20 דקות" },
-  { max: 40, className: "bg-[#5c9ede]", label: "21 עד 40 דקות" },
+  { max: 20, className: "bg-primary/30", label: "עד 20 דקות" },
+  { max: 40, className: "bg-primary/60", label: "21 עד 40 דקות" },
   { max: Infinity, className: "bg-primary", label: "יותר מ־40 דקות" },
 ];
 

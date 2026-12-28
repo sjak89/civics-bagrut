@@ -144,7 +144,7 @@ export function LessonText({ block, className }: { block: LessonBlock; className
     if (to <= end) continue; // Inside another highlight.
     parts.push(block.text.slice(end, from));
     parts.push(
-      <mark key={mark.id} className="rounded-sm bg-[#ffe58a] text-foreground">
+      <mark key={mark.id} className="rounded-sm bg-[#ffe58a] text-navy">
         {block.text.slice(from, to)}
       </mark>,
     );

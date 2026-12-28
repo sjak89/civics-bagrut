@@ -1,9 +1,11 @@
 "use client";
 
 import { ArrowLeft, Check, CirclePlay, ListChecks, LoaderCircle } from "lucide-react";
-import Link from "next/link";
+import * as React from "react";
 
 import { ProgressRing } from "@/components/charts/progress-ring";
+import { Burst } from "@/components/shared/burst";
+import Link from "@/components/shared/link";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { routes } from "@/config/navigation";
@@ -27,10 +29,13 @@ export function LessonScore({
 }) {
   const { completed, checkScore, isSaving, error, setCompleted } = result;
   const most = FINISH_POINTS + (hasCheck ? CHECK_POINTS : 0);
+  // The end of a film has a celebration of its own.
+  const [celebrates, setCelebrates] = React.useState(false);
   // The check of an earlier text can be gone, while its points stay.
   const points = Math.min(most, lessonPoints(result));
   return (
     <Card className="p-5 sm:p-6">
+      {completed && celebrates && <Burst />}
       <section aria-labelledby="lesson-score">
         <div className="flex items-center gap-4 sm:gap-5">
           <ProgressRing
@@ -88,7 +93,10 @@ export function LessonScore({
             variant="ghost"
             className="px-3 text-muted-foreground"
             disabled={isSaving}
-            onClick={() => void setCompleted(!completed)}
+            onClick={() => {
+              setCelebrates(!completed);
+              void setCompleted(!completed);
+            }}
           >
             {isSaving && <LoaderCircle className="animate-spin" aria-hidden />}
             {completed ? "ביטול הסיום" : "סימון כהושלם"}
@@ -129,7 +137,7 @@ function Goal({
         <span
           className={cn(
             "grid size-8 shrink-0 place-items-center rounded-full",
-            isDone ? "bg-success text-white" : "bg-card text-primary",
+            isDone ? "bg-success text-primary-foreground" : "bg-card text-primary",
           )}
         >
           {isDone ? (

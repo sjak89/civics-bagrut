@@ -54,7 +54,11 @@ export function ProgressRing({
           strokeLinecap="round"
           strokeDasharray={circumference}
           strokeDashoffset={circumference * (1 - clamped / 100)}
-          className={cn("transition-[stroke-dashoffset] duration-700", indicatorClassName)}
+          style={{ "--empty": circumference } as React.CSSProperties}
+          className={cn(
+            "ring-fill transition-[stroke-dashoffset] duration-700",
+            indicatorClassName,
+          )}
         />
       </svg>
       <div className="relative text-center">{children}</div>

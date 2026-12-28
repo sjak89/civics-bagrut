@@ -114,7 +114,7 @@ function SaveStatus() {
   return (
     <div
       role="status"
-      className="pointer-events-none fixed inset-x-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-30 flex justify-center lg:bottom-6"
+      className="pointer-events-none fixed inset-x-4 bottom-[calc(6.5rem+env(safe-area-inset-bottom))] z-30 flex justify-center lg:bottom-6"
     >
       {state.status === "saving" && <Badge className="shadow-lift">שומרים</Badge>}
       {state.status === "saved" && (

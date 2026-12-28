@@ -15,6 +15,8 @@ export interface PracticeModeInfo {
   title: string;
   description: string;
   icon: LucideIcon;
+  /** The colour of its tile. */
+  hue: number;
 }
 
 export const practiceModes: PracticeModeInfo[] = [
@@ -23,36 +25,42 @@ export const practiceModes: PracticeModeInfo[] = [
     title: "תרגול מעורב",
     description: "מכל הסוגים, בסדר אקראי",
     icon: Shuffle,
+    hue: 40,
   },
   {
     mode: "multiple-choice",
     title: "שאלות סגורות",
     description: "תשובה אחת מתוך ארבע",
     icon: ListChecks,
+    hue: 255,
   },
   {
     mode: "open",
     title: "שאלות פתוחות",
     description: "ה־AI בודק ונותן ציון",
     icon: PencilLine,
+    hue: 295,
   },
   {
     mode: "matching",
     title: "התאמה",
     description: "מושגים והגדרות",
     icon: ArrowLeftRight,
+    hue: 175,
   },
   {
     mode: "fill-blank",
     title: "השלמת משפטים",
     description: "כותבים את המושג החסר",
     icon: TextCursorInput,
+    hue: 345,
   },
   {
     mode: "flashcards",
     title: "כרטיסיות",
     description: "חזרה בזמן הנכון",
     icon: Layers,
+    hue: 225,
   },
 ];
 

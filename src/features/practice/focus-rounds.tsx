@@ -8,6 +8,7 @@ import {
   RotateCcw,
   type LucideIcon,
 } from "lucide-react";
+import * as React from "react";
 
 import { Notice } from "@/components/shared/notice";
 import { Badge } from "@/components/ui/badge";
@@ -16,6 +17,7 @@ import { Card } from "@/components/ui/card";
 import type { RoundInput } from "@/features/practice/schemas";
 import { useStartRound } from "@/features/practice/use-start-round";
 import { countLabel, formatDate } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import type { PracticeOverview, RecurringMistake } from "@/types/domain";
 
 interface FocusRound {
@@ -24,6 +26,7 @@ interface FocusRound {
   text: string;
   count: number;
   icon: LucideIcon;
+  hue: number;
   input: RoundInput;
 }
 
@@ -50,6 +53,7 @@ export function FocusRounds({
             : `החזרה הבאה: ${formatDate(cards.nextDueAt!)}`,
       count: ready,
       icon: Layers,
+      hue: 255,
       input: { ...base, mode: "flashcards", focus: "all", count: Math.min(20, Math.max(1, ready)) },
     },
     {
@@ -61,6 +65,7 @@ export function FocusRounds({
           : "אין טעויות שמחכות לתיקון",
       count: mistakes,
       icon: RotateCcw,
+      hue: 30,
       input: { ...base, mode: "mixed", focus: "mistakes" },
     },
     {
@@ -72,32 +77,39 @@ export function FocusRounds({
           : "יופיעו אחרי כמה תשובות",
       count: weakTopics,
       icon: Dumbbell,
+      hue: 330,
       input: { ...base, mode: "mixed", focus: "weak" },
     },
   ];
   return (
     <div className="space-y-3">
       <ul className="grid gap-3 md:grid-cols-3 lg:gap-5">
-        {rounds.map(({ name, title, text, count, icon: Icon, input }) => (
+        {rounds.map(({ name, title, text, count, icon: Icon, hue, input }) => (
           <li key={name}>
             <button
               type="button"
               disabled={isBusy || count === 0}
               onClick={() => start(name, input)}
-              className="group flex h-full w-full items-center gap-4 rounded-xl bg-card p-4 text-start shadow-card transition-[box-shadow,transform] duration-300 ease-out-soft enabled:hover:-translate-y-0.5 enabled:hover:shadow-lift disabled:text-muted-foreground sm:p-5"
+              style={{ "--hue": hue } as React.CSSProperties}
+              className={cn(
+                "group relative isolate flex h-full min-h-28 w-full items-center gap-4 overflow-hidden rounded-2xl p-5 text-start shadow-lift transition-[scale,filter] duration-300 ease-spring enabled:hover:brightness-110 enabled:active:scale-[0.96] md:min-h-44 md:flex-col md:items-start",
+                count > 0 ? "text-white poster" : "bg-card/75 text-muted-foreground",
+              )}
             >
-              <span className="grid size-11 shrink-0 place-items-center rounded-md bg-primary-soft text-primary group-disabled:bg-secondary group-disabled:text-muted-foreground">
+              <span className="grid size-11 shrink-0 place-items-center rounded-[32%] bg-white/20">
                 {starting === name ? (
                   <LoaderCircle className="size-5 animate-spin" aria-hidden />
                 ) : (
                   <Icon className="size-5" aria-hidden />
                 )}
               </span>
-              <span className="min-w-0 flex-1">
-                <span className="block leading-snug font-semibold">{title}</span>
-                <span className="mt-0.5 block text-sm text-muted-foreground">{text}</span>
+              <span className="min-w-0 flex-1 md:flex-none">
+                <span className="block text-lg leading-snug font-bold">{title}</span>
+                <span className="mt-0.5 block text-sm opacity-90">{text}</span>
               </span>
-              {count > 0 && <ArrowLeft className="size-5 shrink-0 text-primary" aria-hidden />}
+              {count > 0 && (
+                <ArrowLeft className="size-5 shrink-0 md:absolute md:end-5 md:top-8" aria-hidden />
+              )}
             </button>
           </li>
         ))}
