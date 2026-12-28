@@ -75,7 +75,7 @@ export async function loadQuestionSource(
           .eq("user_id", userId)
           .in("id", ids)
           .order("id")
-          .order("position", { referencedTable: "knowledge_statements" })
+          .order("position", { referencedTable: "statements" })
           .range(from, to),
       ),
     ),

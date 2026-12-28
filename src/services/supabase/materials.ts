@@ -62,8 +62,8 @@ const getDocument = cache<MaterialsService["getDocument"]>(async (id) => {
     .select(`${DOCUMENT_COLUMNS}, summary, language, page_count, outline`)
     .eq("id", id)
     .not("uploaded_at", "is", null)
-    .order("created_at", { referencedTable: "document_processing_jobs", ascending: false })
-    .limit(1, { referencedTable: "document_processing_jobs" })
+    .order("created_at", { referencedTable: "jobs", ascending: false })
+    .limit(1, { referencedTable: "jobs" })
     .maybeSingle()
     .then(unwrap);
   if (!row) return null;
@@ -154,8 +154,8 @@ export const materialsService: MaterialsService = {
       .select(DOCUMENT_COLUMNS)
       .not("uploaded_at", "is", null)
       .order("created_at", { ascending: false })
-      .order("created_at", { referencedTable: "document_processing_jobs", ascending: false })
-      .limit(1, { referencedTable: "document_processing_jobs" })
+      .order("created_at", { referencedTable: "jobs", ascending: false })
+      .limit(1, { referencedTable: "jobs" })
       .then(unwrap);
     return rows.map(toDocument);
   },
@@ -229,7 +229,7 @@ export const materialsService: MaterialsService = {
         )
           .order("name")
           .order("id")
-          .order("position", { referencedTable: "knowledge_statements" })
+          .order("position", { referencedTable: "statements" })
           .range(from, to);
       }),
       supabase.from("document_pages").select("document_id, label").eq("number", 1).then(unwrap),

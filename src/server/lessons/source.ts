@@ -92,7 +92,7 @@ export async function loadLessonSource(
         own.map((place) => place.concept_id),
       )
       .order("id")
-      .order("position", { referencedTable: "knowledge_statements" })
+      .order("position", { referencedTable: "statements" })
       .range(from, to),
   );
   const byId = new Map(rows.map((row) => [row.id, row]));
