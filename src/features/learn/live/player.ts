@@ -351,7 +351,15 @@ export class LessonPlayer {
 
   /** Makes a new film, with other stories. */
   again = () => {
-    this.update({ scenes: this.snapshot.scenes.slice(0, 1), isWhole: false, failure: null });
+    this.update({
+      scenes: this.snapshot.scenes.slice(0, 1),
+      // The scene that was shown is gone.
+      index: 0,
+      beat: 0,
+      choice: null,
+      isWhole: false,
+      failure: null,
+    });
     void this.load(true);
     void this.play(0);
   };
