@@ -285,11 +285,11 @@
       // Uncomment to customize email template
       "template": {
         "confirmation": {
-          "subject": "אישור ההרשמה לאזרחות בגרות",
+          "subject": "אישור ההרשמה לבגרות באזרחות",
           "content_path": "./supabase/templates/confirmation.html"
         },
         "recovery": {
-          "subject": "בחירת סיסמה חדשה לאזרחות בגרות",
+          "subject": "בחירת סיסמה חדשה לבגרות באזרחות",
           "content_path": "./supabase/templates/recovery.html"
         }
       },

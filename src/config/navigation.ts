@@ -79,12 +79,7 @@ const learn: NavItem = {
   icon: BookOpen,
 };
 const practice: NavItem = { href: routes.practice, label: "תרגול", icon: PencilLine };
-const tutor: NavItem = {
-  href: routes.tutor,
-  label: "המורה האישי",
-  shortLabel: "המורה",
-  icon: MessageCircle,
-};
+const tutor: NavItem = { href: routes.tutor, label: "המורה האישי", icon: MessageCircle };
 const oralExam: NavItem = { href: routes.oralExam, label: "בחינה בעל פה", icon: Mic };
 const simulator: NavItem = { href: routes.simulator, label: "סימולטור בגרות", icon: FileText };
 const materials: NavItem = { href: routes.materials, label: "חומרי לימוד", icon: FolderOpen };
@@ -99,8 +94,8 @@ export const sidebarSections: NavSection[] = [
 ];
 
 /** The four most used destinations; the rest open from "עוד". */
-export const mobilePrimaryNav: NavItem[] = [dashboard, learn, practice, tutor];
-export const mobileMoreNav: NavItem[] = [oralExam, simulator, materials, statistics, settings];
+export const mobilePrimaryNav: NavItem[] = [dashboard, learn, practice, oralExam];
+export const mobileMoreNav: NavItem[] = [tutor, simulator, materials, statistics, settings];
 
 export function isActivePath(pathname: string, href: string) {
   return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);

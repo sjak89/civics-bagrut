@@ -331,7 +331,8 @@
   inset-block: 0;
   inset-inline-start: 0;
   width: 20%;
-  border-radius: 999px;
+  /* A little less round than the bar, so the longest name stays clear of the curve. */
+  border-radius: 1.75rem;
   pointer-events: none;
   transform: translateX(calc(var(--place) * -100%))
     scale(
