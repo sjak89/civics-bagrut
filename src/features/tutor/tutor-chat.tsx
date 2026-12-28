@@ -312,7 +312,12 @@ function Welcome({
           aria-hidden
           className="absolute size-64 rounded-full bg-[radial-gradient(closest-side,rgb(150_90_255/0.55),transparent)]"
         />
-        <Character look="teacher" mood="happy" isActive className="relative h-40 w-28 max-lg:h-28 max-lg:w-20" />
+        <Character
+          look="teacher"
+          mood="happy"
+          isActive
+          className="relative h-40 w-28 max-lg:h-28 max-lg:w-20"
+        />
       </div>
       <h2 className="mt-4 text-2xl font-bold tracking-tight max-lg:mt-2">מה נלמד עכשיו?</h2>
       {hasMaterial ? (
