@@ -14,8 +14,8 @@ test("the manifest and the icons are complete and open without an account", asyn
   expect(response.headers()["content-type"]).toContain("application/manifest+json");
   const manifest = await response.json();
   expect(manifest).toMatchObject({
-    name: "אזרחות בגרות",
-    short_name: "אזרחות בגרות",
+    name: "בגרות באזרחות",
+    short_name: "בגרות באזרחות",
     lang: "he",
     dir: "rtl",
     start_url: "/",
@@ -34,7 +34,7 @@ test("an iPhone gets its icon, its name and a launch image of the exact size", a
   await page.goto("/login");
   const meta = (name: string) => page.locator(`meta[name="${name}"]`);
   await expect(meta("apple-mobile-web-app-capable")).toHaveAttribute("content", "yes");
-  await expect(meta("apple-mobile-web-app-title")).toHaveAttribute("content", "אזרחות בגרות");
+  await expect(meta("apple-mobile-web-app-title")).toHaveAttribute("content", "בגרות באזרחות");
   await expect(meta("theme-color")).toHaveAttribute("content", "#07070c");
   await expect(meta("viewport")).toHaveAttribute("content", /viewport-fit=cover/);
 
@@ -184,6 +184,10 @@ test("a signed-in phone gets the offer at home only, and the installed app never
   const page = await phone.newPage();
   await page.goto("/");
   await expect(offerOn(page)).toBeVisible();
+  // It slides in from below, so its place counts only once it is there.
+  await offerOn(page).evaluate((offer) =>
+    Promise.all(offer.getAnimations().map((animation) => animation.finished)),
+  );
   const offer = (await offerOn(page).boundingBox())!;
   const bar = (await page.getByRole("navigation", { name: "ניווט תחתון" }).boundingBox())!;
   expect(offer.y + offer.height).toBeLessThanOrEqual(bar.y);
