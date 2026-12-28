@@ -170,7 +170,7 @@ async function loadConcepts(
          conflicts:knowledge_conflicts(description)`,
       )
       .in("id", ids)
-      .order("position", { referencedTable: "knowledge_statements" })
+      .order("position", { referencedTable: "statements" })
       .then(unwrap),
     supabase
       .from("lesson_concepts")
