@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   arrange,
+  isClosing,
   lessonItems,
   lessonParts,
   sentences,
@@ -39,6 +40,21 @@ const draft = (more: Partial<Parameters<typeof checkScene>[0]> = {}) => ({
   second: "",
   beats: [beat("אחת."), beat("שתיים.")],
   ...more,
+});
+
+describe("isClosing", () => {
+  const kinds = (...list: string[]) => list.map((kind) => ({ kind })) as never;
+  it("begins with the summary, after the last question", () => {
+    const film = kinds("talk", "story", "check", "points", "steps", "check", "points", "talk");
+    expect([0, 1, 3, 5, 6, 7].filter((index) => isClosing(film, index))).toEqual([6, 7]);
+  });
+  it("is only the goodbye in a film without a summary", () => {
+    const film = kinds("talk", "story", "talk", "talk", "talk");
+    expect([1, 2, 3, 4].filter((index) => isClosing(film, index))).toEqual([4]);
+  });
+  it("never begins with the opening", () => {
+    expect(isClosing(kinds("talk", "talk"), 0)).toBe(false);
+  });
 });
 
 describe("checkScene", () => {

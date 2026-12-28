@@ -9,6 +9,12 @@ export function chapterProgress(chapter: Chapter) {
   return { completed, total, percent, status };
 }
 
+/** What is left of a chapter that was started, such as "נשארו 50%". Null before the first lesson. */
+export function leftOfChapter({ completed, percent, status }: ReturnType<typeof chapterProgress>) {
+  if (completed === 0) return null;
+  return status === "completed" ? "סיימת את כל הפרק" : `נשארו עוד ${100 - percent}%`;
+}
+
 /**
  * The first unfinished lesson of a chapter, preferring one that the student has material for.
  * When all are done, the first lesson.

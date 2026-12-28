@@ -8,13 +8,15 @@ import { Progress } from "@/components/ui/progress";
 import { routes } from "@/config/navigation";
 import { chapterHue } from "@/lib/chapter-hue";
 import { countLabel, formatPercent } from "@/lib/format";
-import { chapterProgress } from "@/lib/progress";
+import { chapterProgress, leftOfChapter } from "@/lib/progress";
 import { cn } from "@/lib/utils";
 import type { Chapter } from "@/types/domain";
 
 /** The poster of a chapter. Pressing it makes it grow into the top of the chapter's own page. */
 export function ChapterCard({ chapter, className }: { chapter: Chapter; className?: string }) {
-  const { completed, total, percent, status } = chapterProgress(chapter);
+  const progress = chapterProgress(chapter);
+  const { completed, total, percent, status } = progress;
+  const left = leftOfChapter(progress);
   const taught = chapter.lessons.filter((lesson) => lesson.conceptCount > 0).length;
   return (
     <Morph name={`chapter-${chapter.id}`}>
@@ -60,6 +62,7 @@ export function ChapterCard({ chapter, className }: { chapter: Chapter; classNam
             className="bg-white/25"
             indicatorClassName="bg-white"
           />
+          {left && <p className="mt-2 text-sm font-medium text-white/90">{left}</p>}
         </div>
       </Link>
     </Morph>

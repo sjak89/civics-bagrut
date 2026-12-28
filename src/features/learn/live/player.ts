@@ -8,7 +8,7 @@ import {
 } from "@/features/voice/voices";
 import type { ApiResult } from "@/lib/api/client";
 
-import type { Scene, ShownScene } from "./scenes";
+import { isClosing, type Scene, type ShownScene } from "./scenes";
 
 export type LessonPhase =
   /** The next scenes are still being made. */
@@ -63,8 +63,11 @@ export interface Film {
   ): Promise<ApiResult<null>>;
   /** Remembers which scene is shown. 0 means that the film is over. */
   keepPlace?(index: number): void;
-  /** The film reached its end. It may happen again after another round. */
-  onEnd?(): void;
+  /**
+   * Everything was explained and asked, and only the summary and the goodbye are left. Many
+   * students leave there. It may happen more than once.
+   */
+  onSeen?(): void;
   /** Answers a question in writing, for when there is no natural voice. */
   askInWriting(question: string): Promise<ApiResult<{ answer: string }>>;
 }
@@ -224,6 +227,7 @@ export class LessonPlayer {
       const scene = this.snapshot.scenes[index];
       this.update({ phase: "speaking", index, beat, choice: null, isTimeUp: false });
       this.film.keepPlace?.(index);
+      if (this.snapshot.isWhole && isClosing(this.snapshot.scenes, index)) this.film.onSeen?.();
       if (scene.kind === "check") {
         const said = this.say(linesOf(scene), () => {}, isOver);
         this.prepareAfter(index);
@@ -305,7 +309,7 @@ export class LessonPlayer {
   private finish() {
     this.update({ phase: "finished" });
     this.film.keepPlace?.(0);
-    this.film.onEnd?.();
+    this.film.onSeen?.();
     void this.wakeLock?.release().catch(() => {});
     this.wakeLock = null;
   }
@@ -339,8 +343,8 @@ export class LessonPlayer {
     void this.play(index);
   };
   next = () => {
-    const { index, scenes, isWhole } = this.snapshot;
-    if (index + 1 < scenes.length || !isWhole) void this.play(index + 1);
+    // After the last scene this ends the film.
+    void this.play(this.snapshot.index + 1);
   };
   back = () => this.goTo(Math.max(0, this.snapshot.index - 1));
   restart = () => this.goTo(0);

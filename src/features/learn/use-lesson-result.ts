@@ -6,6 +6,9 @@ import { useRef, useState } from "react";
 import { callApi } from "@/lib/api/client";
 import type { Lesson } from "@/types/domain";
 
+/** A phone often loses the network for a moment, so the save is tried again after each of these. */
+const TRY_AGAIN_MS = [1000, 2000];
+
 export interface LessonResult {
   completed: boolean;
   checkScore: number | null;
@@ -33,10 +36,17 @@ export function useLessonResult(lesson: Lesson): LessonResult {
     show(value);
     setError(null);
     setIsSaving(true);
-    const result = await callApi(`/api/lessons/${encodeURIComponent(lesson.id)}/progress`, {
-      method: "PUT",
-      body: { completed: value },
-    });
+    const save = () =>
+      callApi(`/api/lessons/${encodeURIComponent(lesson.id)}/progress`, {
+        method: "PUT",
+        body: { completed: value },
+      });
+    let result = await save();
+    for (const delay of TRY_AGAIN_MS) {
+      if (result.ok || (result.status > 0 && result.status < 500)) break;
+      await new Promise((resolve) => setTimeout(resolve, delay));
+      result = await save();
+    }
     setIsSaving(false);
     if (result.ok) return router.refresh();
     saved.current = !value;
