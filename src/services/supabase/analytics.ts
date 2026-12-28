@@ -8,6 +8,7 @@ import { oralExamModes } from "@/features/oral-exam/modes";
 import { roundTitle } from "@/features/practice/modes";
 import { requireSession } from "@/lib/auth/session";
 import { countLabel, formatDuration } from "@/lib/format";
+import { keep } from "@/lib/kept";
 import {
   activityGrid,
   addDays,
@@ -66,6 +67,8 @@ const HISTORY_PAGE = 40;
 /* ---------- What is saved ---------- */
 
 const loadResults = cache(async (): Promise<Result[]> => {
+  "use cache: private";
+  keep();
   const { supabase, userId } = await requireSession();
   const results: Result[] = [];
   for (let page = 0; page < RESULT_PAGES; page++) {
@@ -100,6 +103,8 @@ const loadResults = cache(async (): Promise<Result[]> => {
 
 /** Practice questions that were answered wrong at least once. */
 const loadMistakes = cache(async () => {
+  "use cache: private";
+  keep();
   const { supabase, userId } = await requireSession();
   const rows = await fetchAll((from, to) =>
     supabase
@@ -131,6 +136,8 @@ const loadMistakes = cache(async () => {
 });
 
 const loadCards = cache(async () => {
+  "use cache: private";
+  keep();
   const { supabase, userId } = await requireSession();
   const [reviews, cards] = await Promise.all([
     fetchAll((from, to) =>
@@ -158,6 +165,8 @@ const loadCards = cache(async () => {
 });
 
 const loadExams = cache(async () => {
+  "use cache: private";
+  keep();
   const { supabase, userId } = await requireSession();
   const [oral, written] = await Promise.all([
     supabase
@@ -194,6 +203,8 @@ const loadExams = cache(async () => {
 /* ---------- What follows from it ---------- */
 
 const loadAnalysis = cache(async () => {
+  "use cache: private";
+  keep();
   const { supabase, userId } = await requireSession();
   const [{ chapters }, next, results, mistakes, cards, exams, profile, graded] = await Promise.all([
     loadCourse(),
@@ -371,7 +382,11 @@ async function progressSince(since: string): Promise<PlanProgress> {
 }
 
 const loadPlan = cache(async (): Promise<StudyPlan> => {
-  let plan = await readPlan();
+  "use cache: private";
+  keep();
+  // Both are needed in every case, so neither waits for the other.
+  const [saved] = await Promise.all([readPlan(), loadAnalysis()]);
+  let plan = saved;
   if (plan) {
     // Once there is material, a plan that asked for it has lessons to offer.
     const asked = plan.steps.some((step) => step.kind === "materials");
@@ -501,6 +516,8 @@ export const analyticsService: AnalyticsService = {
   renewPlan,
 
   async getStatistics() {
+    "use cache: private";
+    keep();
     const { supabase, userId } = await requireSession();
     const [{ days, today }, results, mistakes, cards, ratings, exams, weekly, checks] =
       await Promise.all([
@@ -562,6 +579,8 @@ export const analyticsService: AnalyticsService = {
   },
 
   async getHistory({ kind, before }) {
+    "use cache: private";
+    keep();
     const { supabase, userId } = await requireSession();
     let query = supabase
       .from("learning_history")

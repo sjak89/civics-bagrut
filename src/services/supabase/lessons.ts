@@ -3,6 +3,7 @@ import "server-only";
 import { cache } from "react";
 
 import { requireSession } from "@/lib/auth/session";
+import { keep } from "@/lib/kept";
 import { unwrap } from "@/lib/supabase/result";
 import { factIdsOf } from "@/server/lessons/content";
 import type {
@@ -52,13 +53,11 @@ export async function loadSources(factIds: string[]): Promise<Record<string, Kno
 }
 
 const getLesson = cache<LessonsService["getLesson"]>(async (chapterId, lessonId) => {
-  const { chapters } = await loadCourse();
-  const chapter = chapters.find((item) => item.id === chapterId);
-  const lesson = chapter?.lessons.find((item) => item.id === lessonId);
-  if (!chapter || !lesson) return null;
-
+  "use cache: private";
+  keep();
   const { supabase, userId } = await requireSession();
-  const [state, stored, marks, questions, progress] = await Promise.all([
+  const [{ chapters }, state, stored, marks, questions, progress] = await Promise.all([
+    loadCourse(),
     supabase
       .from("lesson_sources")
       .select("source_key, document_count")
@@ -90,6 +89,9 @@ const getLesson = cache<LessonsService["getLesson"]>(async (chapterId, lessonId)
       .maybeSingle()
       .then(unwrap),
   ]);
+  const chapter = chapters.find((item) => item.id === chapterId);
+  const lesson = chapter?.lessons.find((item) => item.id === lessonId);
+  if (!chapter || !lesson) return null;
   const content = (stored?.content ?? null) as unknown as LessonContent | null;
   const sources = await loadSources([
     ...new Set([
@@ -131,6 +133,8 @@ const getLesson = cache<LessonsService["getLesson"]>(async (chapterId, lessonId)
 export const lessonsService: LessonsService = {
   getLesson,
   async getSaved() {
+    "use cache: private";
+    keep();
     const { supabase } = await requireSession();
     const [{ chapters }, rows] = await Promise.all([
       loadCourse(),

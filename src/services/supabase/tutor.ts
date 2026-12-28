@@ -3,6 +3,7 @@ import "server-only";
 import { z } from "zod";
 
 import { requireSession } from "@/lib/auth/session";
+import { keep, readNow } from "@/lib/kept";
 import { unwrap } from "@/lib/supabase/result";
 import { loadPlaces, storedSourcesSchema } from "@/server/tutor/sources";
 import type { TutorMessage, TutorPart } from "@/types/domain";
@@ -14,6 +15,8 @@ const TOPICS = 4;
 
 export const tutorService: TutorService = {
   async getConversations() {
+    "use cache: private";
+    keep();
     const { supabase } = await requireSession();
     const rows = unwrap(
       await supabase
@@ -27,6 +30,7 @@ export const tutorService: TutorService = {
 
   async getMessages(conversationId) {
     if (!z.uuid().safeParse(conversationId).success) return null;
+    await readNow();
     const { supabase } = await requireSession();
     const conversation = unwrap(
       await supabase
@@ -58,6 +62,8 @@ export const tutorService: TutorService = {
   },
 
   async getTopics() {
+    "use cache: private";
+    keep();
     const { supabase } = await requireSession();
     // The concepts with the most information are the ones worth asking about.
     const rows = unwrap(
