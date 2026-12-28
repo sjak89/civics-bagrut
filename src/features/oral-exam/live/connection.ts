@@ -5,6 +5,7 @@ interface ServerMessage {
   setupComplete?: unknown;
   serverContent?: {
     modelTurn?: { parts?: { inlineData?: { data?: string }; thought?: boolean }[] };
+    generationComplete?: boolean;
     turnComplete?: boolean;
     interrupted?: boolean;
     inputTranscription?: { text?: string };
@@ -26,6 +27,8 @@ interface Handlers {
   onExaminerText(text: string): void;
   onStudentText(text: string, isInterim: boolean): void;
   onToolCall(call: ToolCall): void;
+  /** Everything of this turn was sent. The turn itself lasts until it was heard. */
+  onGenerated?(): void;
   onTurnComplete(): void;
   /** The server closes this connection soon. */
   onGoAway(): void;
@@ -108,6 +111,7 @@ export class LiveConnection {
       }
       const examiner = serverContent.outputTranscription?.text;
       if (examiner) handlers.onExaminerText(examiner);
+      if (serverContent.generationComplete) handlers.onGenerated?.();
       if (serverContent.turnComplete) handlers.onTurnComplete();
     }
     for (const call of toolCall?.functionCalls ?? []) {

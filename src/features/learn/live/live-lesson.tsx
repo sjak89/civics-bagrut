@@ -11,7 +11,7 @@ import type { LessonContent, LessonDetails } from "@/types/domain";
 import { useLesson } from "../lesson-context";
 import { Backdrop } from "./backdrop";
 import { Character } from "./character";
-import { lessonFilm, placeInLesson } from "./films";
+import { lessonFilm, placeInLesson, prepareLessonFilm } from "./films";
 import { LessonPlayer } from "./player";
 import { TheatreDialog } from "./theatre";
 
@@ -38,6 +38,9 @@ export function LiveLesson({
     () => 0,
   );
 
+  // The film is brought before the student asks for it, so that it starts at once.
+  React.useEffect(() => prepareLessonFilm(details), [details]);
+
   function start(goesOn: boolean) {
     const block = content.intro ?? content.simple[0] ?? content.sections[0]?.blocks[0];
     setPlayer(
@@ -55,7 +58,10 @@ export function LiveLesson({
     );
   }
 
-  const close = () => setPlayer(null);
+  const close = () => {
+    setPlayer(null);
+    prepareLessonFilm(details);
+  };
   return (
     <>
       <Morph name={`film-${lesson.id}`}>

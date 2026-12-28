@@ -36,6 +36,8 @@ export interface LessonSnapshot {
   voice: Voice["kind"];
   /** What the student chose in a check. */
   choice: number | null;
+  /** The student did not answer a check, so the teacher gave the answer. */
+  isTimeUp: boolean;
   question: string;
   answer: string;
   notice: string | null;
@@ -67,7 +69,14 @@ export interface Film {
   askInWriting(question: string): Promise<ApiResult<{ answer: string }>>;
 }
 
-const GAP_MS = 450;
+const GAP_MS = 250;
+/** A film begins when all of it is ready. Only a slow one begins earlier, from so many scenes. */
+const LONG_WAIT_MS = 15_000;
+const ENOUGH_SCENES = 4;
+/** How long the teacher waits for an answer before giving it, so that the film goes on. */
+const ANSWER_MS = 10_000;
+/** The voice is made so many scenes ahead. */
+const SCENES_AHEAD = 2;
 const NOTICE_MS = 9000;
 const MAX_LIVE_FAILURES = 2;
 const MAX_RETURNS = 4;
@@ -78,6 +87,19 @@ const microphoneMessages = {
   busy: "המיקרופון לא נפתח. אפשר לכתוב את השאלה.",
   unsupported: "הדפדפן הזה לא תומך בשאלה קולית. אפשר לכתוב את השאלה.",
 };
+
+/** What the teacher says in a scene. */
+function linesOf(scene: Scene) {
+  if (scene.kind !== "check") return scene.beats.map((item) => item.say);
+  const options = scene.options.map((option) => option.replace(/[.\s]+$/, ""));
+  return [scene.question, `${options.join(". ")}. מה דעתכם?`];
+}
+type CheckScene = Extract<Scene, { kind: "check" }>;
+const praise = (scene: CheckScene) => ["נכון מאוד!", scene.explanation];
+const solution = (scene: CheckScene) => [
+  `התשובה הנכונה היא: ${scene.options[scene.correctIndex]}.`,
+  scene.explanation,
+];
 
 /** Runs one spoken lesson. React only shows `snapshot`. */
 export class LessonPlayer {
@@ -94,9 +116,12 @@ export class LessonPlayer {
   private gate: { promise: Promise<void>; open(): void } | null = null;
   /** Changes with every new film, so that scenes of the one before do not arrive any more. */
   private making = 0;
+  private madeSince = 0;
   /** The lesson, when it waits for scenes that are still being made. */
   private waiting: (() => void) | null = null;
   private phaseBefore: LessonPhase = "speaking";
+  /** The film was over when the student asked. */
+  private askedAtEnd = false;
   private wakeLock: { release(): Promise<void> } | null = null;
   private closed = false;
   /** How loud the student's question is, between 0 and 1. */
@@ -107,18 +132,20 @@ export class LessonPlayer {
     wakeDeviceVoice();
     this.voice = LiveVoice.start(film.subject, () => this.pause()) ?? fallbackVoice();
     this.snapshot = {
-      phase: "speaking",
+      phase: "loading",
       scenes: [film.opening],
       isWhole: false,
       index: 0,
       beat: 0,
       voice: this.voice.kind,
       choice: null,
+      isTimeUp: false,
       question: "",
       answer: "",
       notice: null,
       failure: null,
     };
+    if (!film.from) this.voice.prepare([linesOf(film.opening)]);
     void this.load(false);
     document.addEventListener("visibilitychange", this.keepAwake);
     this.keepAwake();
@@ -141,6 +168,8 @@ export class LessonPlayer {
 
   private async load(isNew: boolean) {
     const making = ++this.making;
+    this.madeSince = Date.now();
+    window.setTimeout(() => making === this.making && this.waiting?.(), LONG_WAIT_MS);
     const isStopped = () => making !== this.making || this.closed;
     const result = await this.film.load(
       isNew,
@@ -160,13 +189,29 @@ export class LessonPlayer {
     this.waiting?.();
   }
 
+  /** Whether the film can begin, and then run on without waiting. */
+  private get isReady() {
+    const { isWhole, scenes } = this.snapshot;
+    const isLate = Date.now() - this.madeSince >= LONG_WAIT_MS;
+    return isWhole || (isLate && scenes.length >= ENOUGH_SCENES);
+  }
+
+  private prepareAfter(index: number) {
+    const { scenes } = this.snapshot;
+    const scene = scenes[index];
+    this.voice.prepare([
+      ...(scene.kind === "check" ? [solution(scene), praise(scene)] : []),
+      ...scenes.slice(index + 1, index + 1 + SCENES_AHEAD).map(linesOf),
+    ]);
+  }
+
   private async play(index: number, beat = 0) {
     const run = ++this.run;
     const isOver = () => run !== this.run || this.closed;
     this.voice.stop();
     this.open();
     for (; ; index++, beat = 0) {
-      while (!this.snapshot.scenes[index]) {
+      while (!this.snapshot.scenes[index] || !this.isReady) {
         if (this.snapshot.isWhole) return this.finish();
         if (this.snapshot.failure) return this.update({ phase: "failed" });
         this.update({ phase: "loading" });
@@ -177,17 +222,23 @@ export class LessonPlayer {
       this.useNaturalVoice();
       void this.tryNaturalVoice();
       const scene = this.snapshot.scenes[index];
-      this.update({ phase: "speaking", index, beat, choice: null });
+      this.update({ phase: "speaking", index, beat, choice: null, isTimeUp: false });
       this.film.keepPlace?.(index);
       if (scene.kind === "check") {
-        const options = scene.options.map((option) => option.replace(/[.\s]+$/, ""));
-        await this.say([scene.question, `${options.join(". ")}. מה דעתכם?`], () => {}, isOver);
-        if (!isOver()) this.update({ phase: "check" });
+        const said = this.say(linesOf(scene), () => {}, isOver);
+        this.prepareAfter(index);
+        await said;
+        if (isOver()) return;
+        this.update({ phase: "check" });
+        await new Promise((resolve) => setTimeout(resolve, ANSWER_MS));
+        if (!isOver()) void this.explain(scene, null);
         return;
       }
       const from = beat;
-      const parts = scene.beats.slice(from).map((item) => item.say);
-      await this.say(parts, (part) => this.update({ beat: from + part }), isOver);
+      const parts = linesOf(scene).slice(from);
+      const said = this.say(parts, (part) => this.update({ beat: from + part }), isOver);
+      this.prepareAfter(index);
+      await said;
       if (isOver()) return;
       await new Promise((resolve) => setTimeout(resolve, GAP_MS));
       await this.gate?.promise;
@@ -306,20 +357,27 @@ export class LessonPlayer {
     const scene = scenes[index];
     if (scene.kind !== "check" || (phase !== "check" && phase !== "speaking")) return;
     if (this.snapshot.choice !== null) return;
+    await this.explain(scene, option);
+  }
+
+  /** Tells whether the answer is right, and goes on. Without an answer the teacher gives it. */
+  private async explain(scene: CheckScene, option: number | null) {
     const run = ++this.run;
     const isOver = () => run !== this.run || this.closed;
     this.voice.stop();
-    this.update({ choice: option, phase: "speaking" });
-    const isRight = option === scene.correctIndex;
-    const words = isRight
-      ? ["נכון מאוד!", scene.explanation]
-      : [`לא בדיוק. התשובה הנכונה היא: ${scene.options[scene.correctIndex]}.`, scene.explanation];
+    this.update({
+      choice: option ?? scene.correctIndex,
+      isTimeUp: option === null,
+      phase: "speaking",
+    });
+    const words = option === scene.correctIndex ? praise(scene) : solution(scene);
     await this.say(words, () => {}, isOver);
-    if (!isOver()) void this.play(index + 1);
+    if (!isOver()) void this.play(this.snapshot.index + 1);
   }
 
   /** Stops the lesson for a question. `continueLesson` goes on from the same sentence. */
   stopToAsk = () => {
+    this.askedAtEnd = this.snapshot.phase === "finished";
     this.run++;
     this.voice.stop();
     this.open();
@@ -393,9 +451,15 @@ export class LessonPlayer {
     };
   }
 
+  /** Leaves the question, whatever the teacher is doing, and goes on from the same sentence. */
   continueLesson = () => {
     const { index, beat } = this.snapshot;
     this.update({ question: "", answer: "", notice: null });
+    if (this.askedAtEnd) {
+      this.run++;
+      this.voice.stop();
+      return this.update({ phase: "finished" });
+    }
     void this.play(index, beat);
   };
 

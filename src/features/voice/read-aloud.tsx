@@ -52,7 +52,9 @@ export function ReadAloud({ text }: { text: string }) {
         }
       }
       try {
-        await mine.speak([pieces[index]], () => setPhase("speaking"));
+        const said = mine.speak([pieces[index]], () => setPhase("speaking"));
+        mine.prepare(pieces.slice(index + 1, index + 2).map((piece) => [piece]));
+        await said;
         index++;
       } catch {
         mine.close();

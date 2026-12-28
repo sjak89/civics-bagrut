@@ -47,7 +47,7 @@ test("the teacher speaks and shows the whole lesson", async ({ page, student }) 
   await expect(theatre(page).getByRole("status")).toHaveText("המורה מדבר");
   await isScene(page, "parts");
   await isScene(page, "check");
-  // The lesson waits for an answer, and then goes on by itself.
+  // The teacher asks, and explains the answer.
   await theatre(page).locator('[data-scene="check"] li button').first().click();
   await isScene(page, "points");
   await expect(theatre(page).getByText("סצנה שנפסלת")).toHaveCount(0);
@@ -75,7 +75,7 @@ test("the teacher speaks and shows the whole lesson", async ({ page, student }) 
   await expect(page.getByText("צברת 50 מתוך 100 נקודות")).toBeVisible();
 });
 
-test("a pause, a typed question and a spoken question", async ({ page }) => {
+test("a pause, a typed question and a spoken question", async ({ page, student }) => {
   await openLesson(page);
   await start(page);
   await isScene(page, "story");
@@ -93,6 +93,12 @@ test("a pause, a typed question and a spoken question", async ({ page }) => {
 
   await theatre(page).getByRole("button", { name: "לשאול בקול" }).click();
   await expect(theatre(page).getByText("המורה מקשיב")).toBeVisible();
+  // The X goes back to the film also while the teacher listens.
+  await theatre(page).getByRole("button", { name: "חזרה לסרטון" }).click();
+  await expect(theatre(page).getByTestId("caption")).toBeVisible();
+  await theatre(page).getByRole("button", { name: "שאלה למורה" }).click();
+  await theatre(page).getByRole("button", { name: "לשאול בקול" }).click();
+  await expect(theatre(page).getByText("המורה מקשיב")).toBeVisible();
   await page.waitForTimeout(1500);
   await theatre(page).getByRole("button", { name: "סיימתי" }).click();
   await expect(theatre(page).getByTestId("spoken-answer")).toHaveText("תשובה לשאלה שנשמעה.");
@@ -104,26 +110,43 @@ test("a pause, a typed question and a spoken question", async ({ page }) => {
   await expect(theatre(page)).toHaveCount(0);
 
   // The student can go on from the same scene, and nothing is asked from the AI.
-  let films = 0;
-  await page.route("**/api/lessons/*/scenes", (route) => {
-    films++;
-    return route.continue();
-  });
   await page.getByRole("button", { name: "המשך מאיפה שעצרת" }).click();
   await isScene(page, "parts");
-  expect(films).toBe(0);
   await theatre(page).getByRole("button", { name: "יציאה מהשיעור" }).click();
   // A new start makes a new film.
   await page.getByRole("button", { name: "סרטון חדש" }).click();
   await isScene(page, "story");
-  expect(films).toBe(1);
+  const { data } = await admin.from("lesson_films").select("id").eq("user_id", student.id);
+  expect(data!.length).toBeGreaterThan(1);
+});
+
+test("a film runs to its end without a tap", async ({ page }) => {
+  await page.addInitScript(() => {
+    const contexts: AudioContext[] = [];
+    Object.assign(window, { contexts });
+    window.AudioContext = class extends AudioContext {
+      constructor() {
+        super();
+        contexts.push(this);
+      }
+    };
+  });
+  await openLesson(page);
+  await start(page);
+  await isScene(page, "story");
+  // The device takes the sound away for a moment.
+  await page.evaluate(() =>
+    (window as unknown as { contexts: AudioContext[] }).contexts.at(-1)!.suspend(),
+  );
+  await isScene(page, "check");
+  await expect(theatre(page).getByText("סיימת את השיעור!")).toBeVisible({ timeout: 60_000 });
 });
 
 test("without the voice and without the AI the lesson still runs", async ({ page }) => {
-  await openLesson(page);
   const failure = { status: 503, json: { error: { code: "voice_off", message: "אין קול." } } };
   await page.route("**/api/voice", (route) => route.fulfill(failure));
-  await page.route("**/api/lessons/*/scenes", (route) => route.fulfill(failure));
+  await page.route("**/api/lessons/*/film", (route) => route.fulfill(failure));
+  await openLesson(page);
   await start(page);
   await expect(theatre(page).getByText("הקול של המורה לא זמין כרגע")).toBeVisible();
   await theatre(page).getByRole("button", { name: "הקטע הבא" }).click();

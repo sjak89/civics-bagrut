@@ -745,11 +745,21 @@ function liveTeacher(socket) {
         modelTurn: { parts: [{ inlineData: { mimeType: "audio/pcm;rate=24000", data: VOICE } }] },
       },
     });
-    send({ serverContent: { turnComplete: true } });
+    // The turn lasts until it was heard, or until something else is asked for.
+    send({ serverContent: { generationComplete: true } });
+    end = () => {
+      send({ serverContent: { interrupted: true } });
+      send({ serverContent: { turnComplete: true } });
+    };
   }
+  let end = null;
   send({ setupComplete: {} });
   socket.on("message", (raw) => {
     const message = JSON.parse(raw);
+    if (message.clientContent) {
+      end?.();
+      end = null;
+    }
     const [sign, ...lines] = message.clientContent?.turns[0].parts[0].text.split("\n") ?? [];
     if (sign === "[say]") say(lines.join(" "));
     if (sign === "[question]") say(`תשובה על: ${lines.join(" ")}`);
