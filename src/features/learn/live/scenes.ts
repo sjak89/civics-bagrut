@@ -156,6 +156,13 @@ export const closingScene = (title: string) =>
     beat(`זהו, סיימנו את השיעור על ${title}. כל הכבוד!`, { mood: "happy" }),
   ]);
 
+/** Whether only the summary and the goodbye are left from this scene on. */
+export function isClosing(scenes: Scene[], index: number) {
+  const goodbye = scenes.length - 1;
+  if (index < 1) return false;
+  return index >= goodbye || (index === goodbye - 1 && scenes[index].kind === "points");
+}
+
 /** One thing that is written in the lesson, and how it looks when only its own words are said. */
 export interface LessonItem {
   text: string;

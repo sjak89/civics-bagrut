@@ -254,13 +254,7 @@ function Theatre({
                 <Pause className="size-5 fill-current" aria-hidden />
               </button>
             )}
-            <button
-              type="button"
-              aria-label="הקטע הבא"
-              className={round}
-              onClick={player.next}
-              disabled={isWhole && index === scenes.length - 1}
-            >
+            <button type="button" aria-label="הקטע הבא" className={round} onClick={player.next}>
               <SkipBack className="size-5" aria-hidden />
             </button>
             <Button variant="ai" className="ms-auto h-12 px-4 md:ms-2" onClick={player.stopToAsk}>

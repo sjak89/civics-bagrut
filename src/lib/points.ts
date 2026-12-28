@@ -1,6 +1,6 @@
 import type { Chapter, Lesson } from "@/types/domain";
 
-/** For finishing a lesson: its film was watched to the end, or its check was answered. */
+/** For finishing a lesson: its film was watched up to the summary, or its check was answered. */
 export const FINISH_POINTS = 50;
 /** For a check with only right answers. A lower score gives its share. */
 export const CHECK_POINTS = 50;
