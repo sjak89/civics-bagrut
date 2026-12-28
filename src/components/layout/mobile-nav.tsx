@@ -14,6 +14,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { isActivePath, mobileMoreNav, mobilePrimaryNav } from "@/config/navigation";
+import { coast, FingerSpeed, resist } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 const itemStyles =
@@ -28,6 +29,15 @@ const faces: { label: string; icon: LucideIcon }[] = [
 const more = faces.length - 1;
 /** Far from the bar: the page has no item there. */
 const nowhere = -9;
+interface Finger {
+  id: number;
+  x: number;
+  /** From the finger to the middle of the drop, so the drop stays where it was caught. */
+  offset: number;
+  slides: boolean;
+  speed: FingerSpeed;
+}
+
 /** How far a finger moves before it slides and does not tap. */
 const slide = 6;
 
@@ -90,7 +100,7 @@ function MobileNavBar({ pathname }: { pathname: string | null }) {
                       onClick={() => setOpen(false)}
                       aria-current={isActive(href) ? "page" : undefined}
                       className={cn(
-                        "flex h-14 items-center gap-3 text-base font-medium",
+                        "-mx-3 flex h-14 items-center gap-3 rounded-md px-3 text-base font-medium active:bg-white/8",
                         isActive(href) && "text-primary",
                       )}
                     >
@@ -149,7 +159,7 @@ function Lens() {
 function useLens(place: number) {
   const bar = React.useRef<HTMLElement>(null);
   const lens = React.useRef<LiquidLens | null>(null);
-  const finger = React.useRef<{ id: number; x: number; slides: boolean } | null>(null);
+  const finger = React.useRef<Finger | null>(null);
   /** The browser also sends a click at the end of a slide. It is not a tap. */
   const ignoreClick = React.useRef(false);
   const [firstPlace] = React.useState(place);
@@ -170,16 +180,14 @@ function useLens(place: number) {
     else lens.current?.settle(place);
   }, [place]);
 
-  /** The item under the finger. Past the ends the drop follows less and less. */
+  /** The item under the finger, in the numbers of `place`. */
   function placeAt(x: number) {
     const box = bar.current!.getBoundingClientRect();
-    const at = ((box.right - x) / box.width) * faces.length - 0.5;
-    const inside = Math.min(Math.max(at, 0), more);
-    const over = at - inside;
-    return inside + (over * 0.18) / (1 + Math.abs(over));
+    return ((box.right - x) / box.width) * faces.length - 0.5;
   }
 
-  const nearest = (at: number) => Math.min(Math.max(Math.round(at), 0), more);
+  const inside = (at: number) => Math.min(Math.max(at, 0), more);
+  const nearest = (at: number) => Math.round(inside(at));
 
   return {
     bar,
@@ -191,34 +199,49 @@ function useLens(place: number) {
         // The sheet of "עוד" is drawn elsewhere, but React passes its events through here.
         const isOnBar = bar.current?.contains(event.target as Node);
         if (event.button !== 0 || opensElsewhere || !isOnBar || finger.current) return;
-        finger.current = { id: event.pointerId, x: event.clientX, slides: false };
-        if (lastPlace.current === nowhere) lens.current?.jump(nearest(placeAt(event.clientX)));
-        lens.current?.hold(nearest(placeAt(event.clientX)));
+        const at = placeAt(event.clientX);
+        const drop = lens.current!;
+        if (lastPlace.current === nowhere) drop.jump(nearest(at));
+        // A drop that was caught stays where it is under the finger. Otherwise it comes to it.
+        const isCaught = Math.abs(at - drop.place) < 0.5;
+        const speed = new FingerSpeed();
+        speed.add(at, event.timeStamp);
+        finger.current = {
+          id: event.pointerId,
+          x: event.clientX,
+          offset: isCaught ? drop.place - at : 0,
+          slides: false,
+          speed,
+        };
+        drop.hold(isCaught ? drop.place : nearest(at));
       },
       onPointerMove(event: React.PointerEvent) {
         const down = finger.current;
         if (down?.id !== event.pointerId) return;
+        const at = placeAt(event.clientX);
+        down.speed.add(at, event.timeStamp);
         if (!down.slides && Math.abs(event.clientX - down.x) < slide) return;
         if (!down.slides) {
           down.slides = true;
           bar.current?.setPointerCapture(event.pointerId);
         }
-        lens.current?.hold(placeAt(event.clientX));
+        const wanted = at + down.offset;
+        lens.current?.slide(inside(wanted) + resist(wanted - inside(wanted), 0.5));
       },
       onPointerUp(event: React.PointerEvent) {
         const down = finger.current;
         if (down?.id !== event.pointerId) return;
         finger.current = null;
-        const chosen = nearest(down.slides ? lens.current!.landing : placeAt(event.clientX));
-        if (!down.slides) return lens.current?.settle(chosen);
-        if (chosen === lastPlace.current) {
-          ignoreClick.current = true;
-          return lens.current?.settle(chosen);
+        const at = placeAt(event.clientX);
+        if (!down.slides) return lens.current?.settle(nearest(at));
+        const speed = down.speed.get(event.timeStamp);
+        const chosen = nearest(at + down.offset + coast(speed));
+        lens.current?.settle(chosen, speed);
+        if (chosen !== lastPlace.current) {
+          bar.current
+            ?.querySelectorAll<HTMLElement>(":scope > ul > li > :is(a, button)")
+            [chosen].click();
         }
-        lens.current?.settle(chosen);
-        bar.current
-          ?.querySelectorAll<HTMLElement>(":scope > ul > li > :is(a, button)")
-          [chosen].click();
         ignoreClick.current = true;
       },
       onPointerCancel(event: React.PointerEvent) {

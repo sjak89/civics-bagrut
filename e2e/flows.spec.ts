@@ -158,3 +158,44 @@ test("a finger slides the glass drop along the bottom bar", async ({ page }) => 
   await expect.poll(place).toBe(1);
   await expect(page).toHaveURL("/learn");
 });
+
+test("the sheet of the bottom bar is pulled down to close", async ({ page }) => {
+  await page.setViewportSize({ width: 393, height: 852 });
+  await page.goto("/");
+  // The bar has its drop once the page can be used.
+  await expect(page.locator('nav[style*="--lift"]')).toBeVisible();
+  const more = page.getByRole("button", { name: "עוד", exact: true });
+  const sheet = page.getByRole("dialog", { name: "עוד באפליקציה" });
+  const isOpen = async () => {
+    await expect(sheet).toBeVisible();
+    await sheet.evaluate((element) =>
+      Promise.all(element.getAnimations().map((animation) => animation.finished)),
+    );
+  };
+  await more.click();
+  await isOpen();
+  const top = (await sheet.boundingBox())!.y;
+  const pull = async (distance: number) => {
+    await page.mouse.move(196, top + 30);
+    await page.mouse.down();
+    await page.mouse.move(196, top + 30 + distance, { steps: 8 });
+    // A finger that stops first does not throw it.
+    await page.waitForTimeout(150);
+  };
+
+  await pull(80);
+  expect((await sheet.boundingBox())!.y).toBeCloseTo(top + 80, 0);
+  await page.mouse.up();
+  await expect.poll(async () => (await sheet.boundingBox())!.y).toBeCloseTo(top, 0);
+
+  await pull(320);
+  await page.mouse.up();
+  await expect(sheet).toBeHidden();
+
+  // It opens again in its full height.
+  await more.click();
+  await isOpen();
+  expect((await sheet.boundingBox())!.y).toBeCloseTo(top, 0);
+  await sheet.getByRole("link", { name: "הגדרות" }).click();
+  await page.waitForURL("/settings");
+});
