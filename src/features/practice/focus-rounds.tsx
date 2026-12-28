@@ -69,7 +69,7 @@ export function FocusRounds({
       title: "תיקון טעויות",
       text:
         mistakes > 0
-          ? `${countLabel(mistakes, "שאלה אחת", "שאלות")} שעוד לא נענו נכון`
+          ? `${countLabel(mistakes, "שאלה אחת שעוד לא נענתה", "שאלות שעוד לא נענו")} נכון`
           : "אין טעויות שמחכות לתיקון",
       count: mistakes,
       icon: RotateCcw,
