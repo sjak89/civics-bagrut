@@ -99,6 +99,11 @@ export class LiveVoice implements Voice {
   private retryAt = 0;
   /** Turns whose sound is all here, while the AI still counts the time until they were heard. */
   private unended = 0;
+  /**
+   * After an answer the AI may read the sign [say] aloud too, so the film goes on with a new
+   * connection. Until then the old one stays, for more questions about the same thing.
+   */
+  private hasAnswered = false;
   private listening = 0;
   private silentSince = 0;
   private closesSoon = false;
@@ -146,6 +151,7 @@ export class LiveVoice implements Voice {
     this.connection?.close();
     this.connection = null;
     this.unended = 0;
+    this.hasAnswered = false;
   }
   /** Leaves what the AI is saying, so that it does not mix with what comes next. */
   private dropMaking() {
@@ -259,6 +265,7 @@ export class LiveVoice implements Voice {
           (live) => {
             if (this.turn !== turn) return;
             turn.lastEvent = Date.now();
+            this.hasAnswered = true;
             send(live);
           },
           (error: Error) => this.turn === turn && this.fail(error.message),
@@ -304,11 +311,12 @@ export class LiveVoice implements Voice {
     if (this.closed || this.making || (this.turn && !this.turn.take && !this.turn.complete)) return;
     const now = this.turn?.take;
     const isNeeded = now && !now.complete;
-    if (!isNeeded && Date.now() < this.retryAt) return;
+    if (!isNeeded && (this.hasAnswered || Date.now() < this.retryAt)) return;
     const take = isNeeded
       ? now
       : this.wanted.map((parts) => this.takeOf(parts)).find((item) => !item.complete);
     if (!take) return;
+    if (this.hasAnswered) this.disconnect();
     this.making = take;
     this.lastSound = Date.now();
     this.connect().then(
