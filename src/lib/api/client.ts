@@ -1,13 +1,16 @@
 export type ApiResult<T = unknown> =
   { ok: true; data: T } | { ok: false; status: number; code: string; message: string };
 
+const SAVE_MS = 20_000;
+
 /** Calls one of this app's API routes. Never throws; failures come back in Hebrew. */
 export async function callApi<T = unknown>(
   path: string,
   {
     method = "POST",
     body = {},
-    timeoutMs,
+    // PUT and PATCH only save, so a connection that hangs is given up and the student is told.
+    timeoutMs = method === "PUT" || method === "PATCH" ? SAVE_MS : undefined,
   }: {
     method?: "POST" | "PUT" | "PATCH" | "DELETE";
     body?: unknown;

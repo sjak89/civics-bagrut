@@ -37,17 +37,22 @@ export function FocusRounds({
   cards,
   mistakes,
   weakTopics,
-}: Pick<PracticeOverview, "cards" | "mistakes" | "weakTopics">) {
+  hasMaterial,
+}: Pick<PracticeOverview, "cards" | "mistakes" | "weakTopics" | "hasMaterial">) {
   const { start, starting, isBusy, error } = useStartRound();
   const base = { difficulty: null, count: 10 };
-  const ready = cards.due + Math.min(cards.fresh, NEW_CARDS);
+  // The first round makes the cards of a new student.
+  const isNew = cards.total === 0 && hasMaterial;
+  const ready = isNew ? NEW_CARDS : cards.due + Math.min(cards.fresh, NEW_CARDS);
   const rounds: FocusRound[] = [
     {
       name: "cards",
       title: "כרטיסיות להיום",
       text:
         cards.total === 0
-          ? "ייווצרו מההגדרות בחומרים שלך"
+          ? isNew
+            ? "המושגים מהחומרים שלך"
+            : "ייווצרו מההגדרות בחומרים שלך"
           : ready > 0
             ? `${cards.due} לחזרה, ${cards.fresh} חדשות`
             : `החזרה הבאה: ${formatDate(cards.nextDueAt!)}`,

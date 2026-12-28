@@ -44,6 +44,8 @@ export async function addStarterMaterial(userId: string): Promise<boolean> {
       .from(DOCUMENTS_BUCKET)
       .upload(storagePath, new Blob([text], { type: "text/plain" }), { contentType: "text/plain" });
     if (error) console.error("The file of the starter material was not saved", error);
+    const cards = await db.rpc("refresh_practice_material", { p_user_id: userId });
+    if (cards.error) console.error("The cards of the starter material were not made", cards.error);
   });
   return true;
 }
