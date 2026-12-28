@@ -195,6 +195,37 @@
   }
 }
 
+/*
+ * A page with `data-task` is something that is done from start to end, such as a practice round or
+ * an oral exam. On a phone it has the whole screen, as in an app: the bars leave, and its own X is
+ * the way out. A page that was left stays in the document, hidden by its style, and does not count.
+ * `--above-nav` is where something that sticks to the end of the screen rests.
+ */
+body {
+  --above-nav: calc(6.5rem + env(safe-area-inset-bottom));
+}
+.lens-bar {
+  transition:
+    translate 0.35s var(--ease-out-soft),
+    visibility 0.35s;
+}
+@media (width < 64rem) {
+  body:has([data-task]:not([style*="display: none"], [style*="display: none"] *)) {
+    --above-nav: calc(0.75rem + env(safe-area-inset-bottom));
+    .lens-bar {
+      translate: 0 9rem;
+      visibility: hidden;
+    }
+    .app-top {
+      display: none;
+    }
+    #main {
+      padding-top: calc(0.75rem + env(safe-area-inset-top));
+      padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
+    }
+  }
+}
+
 /* Text that a student may want to copy or mark, also with a finger. */
 @utility selectable {
   -webkit-user-select: text;

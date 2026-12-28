@@ -36,8 +36,8 @@ export function ExamIntro({ exam }: { exam: WrittenExam }) {
   }
 
   return (
-    <Card className="overflow-hidden rounded-2xl">
-      <dl className="flex flex-wrap gap-x-10 gap-y-4 p-6 sm:p-8">
+    <Card className="flex flex-col overflow-hidden rounded-2xl">
+      <dl className="grid grid-cols-3 gap-3 p-4 max-sm:text-center sm:flex sm:flex-wrap sm:gap-x-10 sm:gap-y-4 sm:p-8">
         {[
           {
             icon: Clock,
@@ -55,8 +55,8 @@ export function ExamIntro({ exam }: { exam: WrittenExam }) {
                 : `${required} מתוך ${exam.questions.length}`,
           },
         ].map(({ icon: Icon, label, value }) => (
-          <div key={label} className="flex items-center gap-3">
-            <span className="grid size-11 place-items-center rounded-md bg-primary-soft text-primary">
+          <div key={label} className="items-center gap-3 sm:flex">
+            <span className="grid size-11 place-items-center rounded-md bg-primary-soft text-primary max-sm:hidden">
               <Icon className="size-5" aria-hidden />
             </span>
             <div>
@@ -66,9 +66,13 @@ export function ExamIntro({ exam }: { exam: WrittenExam }) {
           </div>
         ))}
       </dl>
-      <ol className="divide-y border-y">
+      {/* On a phone the button comes before the list, so that it is on the first screen. */}
+      <ol className="divide-y max-sm:order-last max-sm:border-t sm:border-y">
         {exam.parts.map((part) => (
-          <li key={part.title} className="flex items-start justify-between gap-5 px-6 py-4 sm:px-8">
+          <li
+            key={part.title}
+            className="flex items-start justify-between gap-5 px-4 py-3.5 sm:px-8 sm:py-4"
+          >
             <div>
               <h2 className="font-semibold">{part.title}</h2>
               <p className="mt-0.5 text-sm leading-relaxed text-muted-foreground">
@@ -79,7 +83,7 @@ export function ExamIntro({ exam }: { exam: WrittenExam }) {
           </li>
         ))}
       </ol>
-      <div className="space-y-4 p-6 sm:px-8">
+      <div className="space-y-4 px-4 pb-4 sm:p-6 sm:px-8">
         <p className="leading-relaxed text-muted-foreground">
           {exam.durationMinutes === null
             ? "התשובות נשמרות לבד. אפשר לצאת ולחזור בכל זמן."

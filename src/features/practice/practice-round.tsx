@@ -112,8 +112,8 @@ export function PracticeRoundView({ round }: { round: PracticeRound }) {
   }
 
   return (
-    <div className="mx-auto max-w-3xl">
-      <div className="mb-6 flex items-center gap-2">
+    <div className="mx-auto max-w-3xl" data-task>
+      <div className="mb-3 flex items-center gap-2 sm:mb-6">
         <h1 ref={heading} tabIndex={-1} className="flex-1 text-xl font-bold outline-none">
           {roundTitle(round.mode, round.focus)}
         </h1>
@@ -122,7 +122,11 @@ export function PracticeRoundView({ round }: { round: PracticeRound }) {
         </span>
         <CloseButton href={routes.practice} aria-label="חזרה לתרגול" className="-me-1.5" />
       </div>
-      <Progress value={(answered / steps.length) * 100} label="התקדמות בתרגול" className="mb-6" />
+      <Progress
+        value={(answered / steps.length) * 100}
+        label="התקדמות בתרגול"
+        className="mb-4 sm:mb-6"
+      />
       {round.note && index === 0 && (
         <Notice variant="warning" className="mb-6">
           {round.note}

@@ -469,3 +469,19 @@ test("a round belongs to one student, and an answer counts once", async ({
   });
   expect(forged.error?.code).toBe("42501");
 });
+
+test("a round has the whole screen of a phone, and the X brings the bars back", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await addMaterial(page);
+  await startRound(page, "שאלות סגורות");
+  const bar = page.getByRole("navigation", { name: "ניווט תחתון" });
+  await expect(bar).toBeHidden();
+  await expect(page.getByRole("banner")).toBeHidden();
+  await expect(button(page, "בדיקת התשובה")).toBeInViewport({ ratio: 1 });
+  await page.getByRole("link", { name: "חזרה לתרגול" }).click();
+  await expect(page).toHaveURL(/\/practice$/);
+  await expect(bar).toBeVisible();
+  await expect(page.getByRole("banner")).toBeVisible();
+});

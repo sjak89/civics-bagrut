@@ -9,7 +9,7 @@ import { services } from "@/services";
 
 export function AppHeader() {
   return (
-    <header className="sticky top-0 z-30 pt-[env(safe-area-inset-top)]">
+    <header className="app-top sticky top-0 z-30 pt-[env(safe-area-inset-top)]">
       {/* What scrolls under the header fades out, without a line where it ends. */}
       <div
         aria-hidden

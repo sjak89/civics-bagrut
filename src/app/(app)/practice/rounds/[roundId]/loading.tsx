@@ -4,7 +4,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export default function RoundLoading() {
   return (
-    <div role="status" aria-label="התרגול נטען" className="mx-auto max-w-3xl space-y-6">
+    <div
+      role="status"
+      aria-label="התרגול נטען"
+      data-task
+      className="mx-auto max-w-3xl space-y-4 sm:space-y-6"
+    >
       <Skeleton className="h-8 w-44" />
       <Skeleton className="h-2.5 w-full rounded-full" />
       <Card className="p-5 sm:p-8">
