@@ -4,6 +4,7 @@ import { env } from "@/lib/env";
 import { createAdminClient, type AdminClient } from "@/lib/supabase/admin";
 import { unwrap } from "@/lib/supabase/result";
 import { askAi, isAiConfigured } from "@/server/ai/client";
+import { askForMaterial } from "@/server/daily-limit";
 import { IngestionError } from "@/server/ingestion/types";
 import { prepareSearch } from "@/server/tutor/prepare-search";
 
@@ -91,7 +92,13 @@ async function runJob(db: AdminClient, job: Job, hasTime: () => boolean) {
     if (job.attempts >= MAX_ATTEMPTS) {
       throw new IngestionError("העיבוד נעצר כמה פעמים באמצע. אפשר לנסות שוב.", "manual");
     }
-    const done = await processDocument({ db, ask: askAi, job, hasTime, signal: lost.signal });
+    const done = await processDocument({
+      db,
+      ask: askForMaterial(db, job.user_id, askAi),
+      job,
+      hasTime,
+      signal: lost.signal,
+    });
     if (done) return await completeJob(db, job);
     // Progress was made, so earlier failures no longer count.
     await releaseJob(db, job, { attempts: 0 });
@@ -254,7 +261,7 @@ export async function refreshKnowledge(userId: string) {
     const db = createAdminClient();
     await mergeWaitingConcepts({
       db,
-      ask: askAi,
+      ask: askForMaterial(db, userId, askAi),
       userId,
       signal: AbortSignal.timeout(RUN_MS + 60_000),
       hasTime: () => Date.now() < stopAt,

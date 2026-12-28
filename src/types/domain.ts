@@ -838,6 +838,8 @@ export interface LessonAnswer {
 }
 
 export interface LessonDetails {
+  /** Whose lesson it is. What the device remembers about it is kept for each student apart. */
+  studentId: string;
   lesson: Lesson;
   chapter: { id: string; title: string };
   next: { chapterId: string; lesson: Lesson } | null;
