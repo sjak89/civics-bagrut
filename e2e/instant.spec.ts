@@ -85,3 +85,15 @@ test("coming back without a connection does not lose what was typed", async ({ p
   await loaded;
   await expect(box.first()).toHaveValue("מה זה שלטון החוק?");
 });
+
+test("a new version waits for a question that is being written", async ({ page }) => {
+  await page.route("**/api/version", (route) => route.fulfill({ json: { version: "newer" } }));
+  await page.goto("/tutor");
+  await page.waitForLoadState("networkidle");
+  await page.evaluate(() => Object.assign(window, { isOldCopy: true }));
+  await page.locator("main textarea").fill("מה זה שלטון החוק?");
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await page.waitForTimeout(800);
+  expect(await page.evaluate(() => "isOldCopy" in window)).toBe(true);
+  await expect(page.locator("main textarea")).toHaveValue("מה זה שלטון החוק?");
+});
