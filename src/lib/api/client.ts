@@ -1,6 +1,8 @@
 export type ApiResult<T = unknown> =
   { ok: true; data: T } | { ok: false; status: number; code: string; message: string };
 
+const SAVE_MS = 20_000;
+
 /** Calls one of this app's API routes. Never throws; failures come back in Hebrew. */
 export async function callApi<T = unknown>(
   path: string,
@@ -16,6 +18,8 @@ export async function callApi<T = unknown>(
       body: JSON.stringify(body),
       // Lets a save finish when the student leaves the page.
       keepalive: true,
+      // These only save, so a connection that hangs is given up and the student is told.
+      signal: method === "PUT" || method === "PATCH" ? AbortSignal.timeout(SAVE_MS) : undefined,
     });
     const payload = await response.json();
     if (response.ok) return { ok: true, data: payload.data as T };

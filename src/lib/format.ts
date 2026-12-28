@@ -29,7 +29,7 @@ export function formatDuration(totalMinutes: number) {
 
 /** Compact form for stat tiles: 230 -> "3:50 שעות", 45 -> "45 דקות" */
 export function formatDurationShort(totalMinutes: number) {
-  if (totalMinutes < 60) return `${totalMinutes} דקות`;
+  if (totalMinutes < 60) return formatDuration(totalMinutes);
   return `${Math.floor(totalMinutes / 60)}:${String(totalMinutes % 60).padStart(2, "0")} שעות`;
 }
 
