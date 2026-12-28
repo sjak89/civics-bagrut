@@ -1,9 +1,9 @@
 import { filmSchema } from "@/features/learn/schemas";
-import { ApiError, privateRoute } from "@/lib/api/route";
-import { askAi } from "@/server/ai/client";
+import { afterFirst, ApiError, privateStream } from "@/lib/api/route";
+import { streamAi } from "@/server/ai/client";
 import { countToday } from "@/server/daily-limit";
 import { IngestionError } from "@/server/ingestion/types";
-import { makeFilm } from "@/server/lessons/scenes";
+import { streamFilm } from "@/server/lessons/scenes";
 import { topicMaterial } from "@/server/lessons/topic";
 
 export const maxDuration = 90;
@@ -11,12 +11,13 @@ export const maxDuration = 90;
 const TIMEOUT_MS = 80_000;
 const FILMS_PER_DAY = 30;
 
-/** Makes a short animated film about whatever the student wrote. */
-export const POST = privateRoute(filmSchema, async ({ input, supabase, userId }) => {
+/** Makes a short animated film about whatever the student wrote, and sends scene after scene. */
+export const POST = privateStream(filmSchema, async ({ input, supabase, userId, signal }) => {
   countToday("films", userId, FILMS_PER_DAY);
   try {
     const { text } = await topicMaterial(supabase, userId, input.topic);
-    return await makeFilm(input.topic, text, askAi, AbortSignal.timeout(TIMEOUT_MS));
+    const limit = AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT_MS)]);
+    return await afterFirst(streamFilm(input.topic, text, streamAi, limit));
   } catch (error) {
     console.error("No film:", error, error instanceof Error ? (error.cause ?? "") : "");
     if (!(error instanceof IngestionError)) {

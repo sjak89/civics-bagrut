@@ -1,9 +1,21 @@
 import { describe, expect, it } from "vitest";
 
-import { arrange, lessonItems, lessonParts, sentences } from "@/features/learn/live/scenes";
+import {
+  arrange,
+  lessonItems,
+  lessonParts,
+  sentences,
+  shareIn,
+} from "@/features/learn/live/scenes";
 import { toSpeech } from "@/features/voice/read-aloud";
 import { partAt } from "@/features/voice/voices";
-import { checkScene, isSaid, makeScenes, withSkipped } from "@/server/lessons/scenes";
+import {
+  checkScene,
+  inOwnWords,
+  ListReader,
+  streamFilm,
+  streamLessonScenes,
+} from "@/server/lessons/scenes";
 import type { LessonContent } from "@/types/domain";
 
 const beat = (say: string, more = {}) => ({
@@ -88,6 +100,28 @@ it("makes scenes from the written lesson, with its question before the summary",
   ]);
 });
 
+it("puts what is about the same thing together, and tells it once", () => {
+  const items = lessonItems({
+    ...content,
+    sections: [
+      { title: "חוק", blocks: [block("שלטון החוק קובע שכולם כפופים לחוק.")] },
+      { title: "בחירות", blocks: [block("אזרחים מצביעים בקלפי בבחירות חשאיות.")] },
+    ],
+    definitions: [
+      { ...block("כולם כפופים לחוק."), term: "שלטון החוק" },
+      { ...block("הצבעה בבחירות שאיש אינו רואה."), term: "חשאיות" },
+    ],
+    mistakes: [{ ...block("גם הממשלה כפופה לחוק."), mistake: "החוק לא חל על הממשלה" }],
+  });
+  expect(items.map((item) => item.scene.title)).toEqual([
+    "חוק",
+    "טעות נפוצה",
+    "בחירות",
+    "מה זה אומר?",
+    "מה לזכור לבחינה",
+  ]);
+});
+
 it("cuts a long lesson into parts without losing a paragraph", () => {
   const blocks = Array.from({ length: 40 }, (_, i) => block(`פסקה ${i}. ${"מילה ".repeat(30)}`));
   const long = { ...content, sections: [{ title: "חלק", blocks }] };
@@ -98,6 +132,70 @@ it("cuts a long lesson into parts without losing a paragraph", () => {
   // Only the last part ends the film.
   const ready = parts.slice(0, 2).map((part) => part.map((item) => item.scene));
   expect(arrange("נושא", long, ready, 4).at(-1)?.title).not.toBe("סיימנו!");
+});
+
+/** As the AI sends it: cut anywhere. */
+const inPieces = (value: unknown) => JSON.stringify(value).match(/[^]{1,7}/g)!;
+async function all<T>(events: AsyncIterable<T>) {
+  const list: T[] = [];
+  for await (const event of events) list.push(event);
+  return list;
+}
+
+describe("scenes that arrive while they are written", () => {
+  const named = (title: string, more = {}) => ({ ...draft({ title, ...more }), items: [1, 2] });
+
+  it("are found as soon as each is whole", () => {
+    const reader = new ListReader();
+    const list = [{ a: '}]"\\' }, { a: { b: [1, { c: 2 }] } }];
+    const found = inPieces({ before: "[{", scenes: list, question: { options: ["x"] } }).map(
+      (piece) => reader.add(piece),
+    );
+    expect(found.flat()).toEqual(list);
+    expect(found.findIndex((items) => items.length > 0)).toBeLessThan(found.length / 2);
+  });
+
+  it("are shown before the answer ends, also when it then breaks off", async () => {
+    const stream = async function* () {
+      yield* inPieces({ scenes: [named("ראשונה"), named("שנייה")] }).slice(0, -12);
+      throw new Error("broken");
+    };
+    const scenes = await all(streamLessonScenes("נושא", content, 0, stream));
+    expect(scenes[0].title).toBe("ראשונה");
+    // The rest of the lesson follows in its own words.
+    expect(scenes.length).toBeGreaterThan(1);
+  });
+
+  it("keep the summary for the end", async () => {
+    const answer = {
+      refusal: "",
+      in_material: true,
+      scenes: [named("הסבר"), named("סיכום", { kind: "points" })],
+      question: { question: "מה?", options: ["א", "ב"], correct: 1, explanation: "כי." },
+    };
+    const stream = async function* () {
+      yield* inPieces(answer);
+    };
+    const events = await all(streamFilm("נושא", "חומר", stream));
+    expect(events.map((event) => (event.type === "scene" ? event.scene.title : event))).toEqual([
+      "הסבר",
+      "עכשיו תורך",
+      "סיכום",
+      { type: "end", inMaterial: true },
+    ]);
+  });
+
+  it("are not made for a topic that is refused", async () => {
+    const stream = async function* () {
+      yield* inPieces({
+        refusal: "על זה לא נדבר.",
+        in_material: false,
+        scenes: [],
+        question: { question: "", options: [], correct: 1, explanation: "" },
+      });
+    };
+    await expect(all(streamFilm("נושא", "", stream))).rejects.toThrow("על זה לא נדבר.");
+  });
 });
 
 describe("what the AI skipped", () => {
@@ -111,12 +209,10 @@ describe("what the AI skipped", () => {
   });
   const items = [item("הממשלה כפופה לחוקים"), item("אזרחים מצביעים בקלפי"), item("שופטים עצמאיים")];
 
-  it("is added in the words of the lesson, in its place", () => {
+  it("is told in the words of the lesson", () => {
     const made = [said("גם הממשלה כפופה לחוק.", [0]), said("והשופטים עצמאיים לגמרי.", [2])];
-    expect(withSkipped(items, made).map((scene) => scene.title)).toEqual([
-      "סצנה",
+    expect(inOwnWords(items, made).map((scene) => scene.title)).toEqual([
       "במילים: אזרחים מצביעים בקלפי",
-      "סצנה",
     ]);
   });
 
@@ -128,7 +224,7 @@ describe("what the AI skipped", () => {
       keyPoints: [],
       definitions: ["שלטון החוק", "הפרדת רשויות"].map((term) => ({ ...block("הסבר."), term })),
     });
-    const [, added] = withSkipped(definitions, [said("משהו אחר.", [])]);
+    const [added] = inOwnWords(definitions, [said("משהו אחר.", [])]);
     expect(added.beats.map((item) => item.label)).toEqual(["שלטון החוק", "הפרדת רשויות"]);
   });
 
@@ -141,17 +237,17 @@ describe("what the AI skipped", () => {
       simple: ["הממשלה כפופה לחוקים", "אזרחים מצביעים בקלפי", "שופטים עצמאיים"].map(block),
     };
     const asked: string[] = [];
-    const ask = async ({ text }: { text: string }) => {
+    const stream = async function* ({ text }: { text: string }) {
       asked.push(text);
       const isFirst = asked.length === 1;
       const say = isFirst ? "גם הממשלה כפופה לחוק." : "האזרחים מצביעים והשופטים עצמאיים.";
-      return {
+      yield* inPieces({
         scenes: [
           { ...draft({ beats: [beat(say), beat("המשך.")] }), items: isFirst ? [1] : [2, 3] },
         ],
-      };
+      });
     };
-    const scenes = await makeScenes("נושא", long, 0, ask as never);
+    const scenes = await all(streamLessonScenes("נושא", long, 0, stream));
     expect(asked[1]).not.toContain("הממשלה");
     expect(scenes.map((scene) => scene.beats[0].say)).toEqual([
       "גם הממשלה כפופה לחוק.",
@@ -161,23 +257,23 @@ describe("what the AI skipped", () => {
 
   it("is not the whole part: an answer that cannot be shown is asked for again", async () => {
     let asked = 0;
-    const ask = async () => ({
-      scenes: ++asked === 1 ? [] : [{ ...draft(), items: [1, 2, 3, 4] }],
-    });
-    const scenes = await makeScenes("נושא", content, 0, ask as never);
+    const stream = async function* () {
+      yield* inPieces({ scenes: ++asked === 1 ? [] : [{ ...draft(), items: [1, 2, 3, 4] }] });
+    };
+    const scenes = await all(streamLessonScenes("נושא", content, 0, stream));
     expect(scenes.some((scene) => scene.title === "כותרת")).toBe(true);
-    await expect(
-      makeScenes("נושא", content, 0, (async () => ({ scenes: [] })) as never),
-    ).rejects.toThrow("לא מתאימה");
+    const nothing = async function* () {
+      yield* inPieces({ scenes: [] });
+    };
+    await expect(all(streamLessonScenes("נושא", content, 0, nothing))).rejects.toThrow("לא מתאימה");
   });
 
   it("is noticed also when a scene only claims to explain it", () => {
     const made = [said("גם הממשלה כפופה לחוק, והשופטים עצמאיים.", [0, 1, 2])];
-    expect(withSkipped(items, made).map((scene) => scene.title)).toEqual([
-      "סצנה",
+    expect(inOwnWords(items, made).map((scene) => scene.title)).toEqual([
       "במילים: אזרחים מצביעים בקלפי",
     ]);
-    expect(isSaid("כל האזרחים הולכים להצביע", "אזרחים שמצביעים בבחירות")).toBe(true);
+    expect(shareIn("כל האזרחים הולכים להצביע", "אזרחים שמצביעים בבחירות")).toBeGreaterThan(0.3);
   });
 });
 

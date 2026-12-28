@@ -54,6 +54,12 @@ const TASKS = {
     thinking: "low",
     firstWaitMs: 25_000,
   },
+  /** Scenes that a student is waiting for right now, so the quickest model writes them. */
+  first_scenes: {
+    models: ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash"],
+    thinking: "low",
+    firstWaitMs: 15_000,
+  },
   /** What the first scenes left out. It is short, and the larger models are kept for lessons. */
   missing_scenes: {
     models: ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"],
@@ -287,11 +293,7 @@ async function send<T>(model: string, request: AiRequest<T>, timeoutMs: number):
         }),
       ],
       generation_config: { thinking_level: TASKS[request.task].thinking },
-      response_format: {
-        type: "text",
-        mime_type: "application/json",
-        schema: toGeminiSchema(request.schema),
-      },
+      response_format: jsonFormat(request.schema),
       // Do not keep the student's material for later retrieval.
       store: false,
     }),
@@ -314,6 +316,12 @@ async function send<T>(model: string, request: AiRequest<T>, timeoutMs: number):
   }
   return request.schema.parse(JSON.parse(output));
 }
+
+const jsonFormat = (schema: z.ZodType) => ({
+  type: "text",
+  mime_type: "application/json",
+  schema: toGeminiSchema(schema),
+});
 
 const withQuoteRule = (instructions: string) =>
   `${instructions}\n\nIn Hebrew abbreviations write ״ and never ", as in ע״י.`;
@@ -356,8 +364,12 @@ export async function* streamAi({
   task,
   instructions,
   text,
+  schema,
   signal,
-}: Pick<AiRequest<never>, "task" | "instructions" | "text" | "signal">): AsyncGenerator<string> {
+}: Pick<AiRequest<never>, "task" | "instructions" | "text" | "signal"> & {
+  /** Makes the answer JSON. The caller checks it, because it arrives in pieces. */
+  schema?: z.ZodType;
+}): AsyncGenerator<string> {
   if (!isAiConfigured()) throw notConfigured();
   const { models, thinking } = TASKS[task];
   const now = Date.now();
@@ -373,6 +385,7 @@ export async function* streamAi({
         system_instruction: withQuoteRule(instructions),
         input: [{ type: "text", text: withHebrewQuotes(text) }],
         generation_config: { thinking_level: thinking },
+        ...(schema && { response_format: jsonFormat(schema) }),
         stream: true,
         store: false,
       };

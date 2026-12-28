@@ -148,8 +148,7 @@ export function openingScene(title: string, content: LessonContent) {
 /** The same for a film about anything the student wrote. */
 export const filmOpening = (topic: string) =>
   scene("talk", topic.length > 60 ? "הסרטון שלך" : topic, [
-    beat(`בשמחה! הנושא שלנו הוא: ${topic}.`, { mood: "happy" }),
-    beat("אני חושב רגע על הסבר טוב, ומצייר את הדמויות. מיד מתחילים.", { mood: "happy" }),
+    beat(`בשמחה! בואו נדבר על: ${topic}.`, { mood: "happy" }),
   ]);
 
 export const closingScene = (title: string) =>
@@ -161,25 +160,58 @@ export const closingScene = (title: string) =>
 export interface LessonItem {
   text: string;
   scene: ShownScene;
+  /** It only sums up what other items say. */
+  isRecap?: boolean;
 }
 
-const KEY_POINTS_IN_SCENE = 5;
+/** The beginnings of the words, without the letters that Hebrew joins to them. */
+const stemsOf = (text: string) => [
+  ...new Set(
+    (text.match(/[א-ת]{4,}/g) ?? []).map((word) =>
+      (word.length > 4 ? word.replace(/^[והבכלמש]{1,2}(?=.{3})/, "") : word).slice(0, 4),
+    ),
+  ),
+];
+/** How much of `text` another text also has, between 0 and 1. */
+export function shareIn(text: string, other: string) {
+  const stems = stemsOf(text);
+  if (stems.length === 0) return 1;
+  return stems.filter((stem) => other.includes(stem)).length / stems.length;
+}
+
+const MAX_KEY_POINTS = 5;
+/** A definition that a paragraph has almost word for word is not explained again. */
+const SAME = 0.85;
 const PART_LENGTH = 1600;
 const MAX_PARTS = 6;
 
-/** Everything the lesson teaches, in the order of the film. The opening scene has the intro. */
+/**
+ * Everything the lesson teaches, in the order of the film. The opening scene has the intro.
+ * A written lesson says the same thing in several places: in the explanation, in simple words
+ * and as a definition. Here these stand together, so that the teacher explains them once.
+ */
 export function lessonItems(content: LessonContent): LessonItem[] {
   const short = (text: string) => (text.length > 110 ? `${text.slice(0, 107).trimEnd()}…` : text);
-  const scenes = [
-    ...content.simple.map((item) => talk("בפשטות", item.text)),
-    ...content.sections.flatMap((section) =>
-      section.blocks.map((block) => talk(section.title, block.text)),
-    ),
-    ...content.definitions.map((item) =>
+  const toItem = (item: ShownScene): LessonItem => ({
+    scene: item,
+    text: [item.title, ...item.beats.map((part) => part.say)].join("\n"),
+  });
+  const explained = content.sections.flatMap((section) =>
+    section.blocks.map((block) => talk(section.title, block.text)),
+  );
+  // The simple words tell the whole explanation once more, so they only stand in for it.
+  const base = (
+    explained.length > 0 ? explained : content.simple.map((item) => talk("בפשטות", item.text))
+  ).map(toItem);
+  const definitions = content.definitions
+    .filter((item) => !base.some(({ text }) => shareIn(item.text, text) >= SAME))
+    .map((item) =>
       scene("parts", "מה זה אומר?", [
         beat(`${item.term}: ${item.text}`, { icon: "book", label: item.term, detail: item.text }),
       ]),
-    ),
+    );
+  const others = [
+    ...definitions,
     ...content.visuals.map((item) =>
       scene(
         item.kind,
@@ -214,23 +246,27 @@ export function lessonItems(content: LessonContent): LessonItem[] {
         beat(`אבל בעצם: ${item.text}`, { icon: "yes", label: item.text }),
       ]),
     ),
-    ...content.conflicts.map((item) => talk("כאן החומרים לא מסכימים", item.text)),
-    ...Array.from({ length: Math.ceil(content.keyPoints.length / KEY_POINTS_IN_SCENE) }, (_, i) =>
-      scene(
-        "points",
-        "מה לזכור לבחינה",
-        content.keyPoints
-          .slice(i * KEY_POINTS_IN_SCENE, (i + 1) * KEY_POINTS_IN_SCENE)
-          .map((item) => beat(item.text, { icon: "star", label: short(item.text) })),
-      ),
-    ),
-  ];
-  return scenes
-    .filter((item) => item.beats.length > 0)
-    .map((item) => ({
-      scene: item,
-      text: [item.title, ...item.beats.map((part) => part.say)].join("\n"),
-    }));
+  ].map(toItem);
+  // Each of them follows the paragraph that is about the same thing.
+  const following: LessonItem[][] = base.map(() => []);
+  const rest: LessonItem[] = [];
+  for (const item of others) {
+    const shares = base.map(({ text }) => shareIn(item.text, text));
+    (following[shares.indexOf(Math.max(...shares))] ?? rest).push(item);
+  }
+  const recap = scene(
+    "points",
+    "מה לזכור לבחינה",
+    content.keyPoints
+      .slice(0, MAX_KEY_POINTS)
+      .map((item) => beat(item.text, { icon: "star", label: short(item.text) })),
+  );
+  return [
+    ...base.flatMap((item, index) => [item, ...following[index]]),
+    ...rest,
+    ...content.conflicts.map((item) => toItem(talk("כאן החומרים לא מסכימים", item.text))),
+    { ...toItem(recap), isRecap: true },
+  ].filter((item) => item.scene.beats.length > 0);
 }
 
 /**

@@ -544,15 +544,17 @@ function tutorAnswer(text) {
   return `${title}@חומר\n${first} [1] הכנסת הוקמה בשנת 1949 [1].\n\n@תוספת\n**דוגמה** של שרת הבדיקות.`;
 }
 
-async function streamAnswer(response, text) {
+const streamAnswer = (response, text) =>
+  streamPieces(response, tutorAnswer(text).split(/(?<=\s)/), text.includes(SLOW) ? 60 : 0);
+
+async function streamPieces(response, pieces, wait) {
   response.writeHead(200, { "Content-Type": "text/event-stream" });
   const send = (value) =>
     response.write(`event: ${value.event_type}\ndata: ${JSON.stringify(value)}\n\n`);
-  const slow = text.includes(SLOW);
-  for (const word of tutorAnswer(text).split(/(?<=\s)/)) {
+  for (const word of pieces) {
     if (response.destroyed) return;
     send({ index: 1, delta: { type: "text", text: word }, event_type: "step.delta" });
-    if (slow) await new Promise((resolve) => setTimeout(resolve, 60));
+    if (wait) await new Promise((resolve) => setTimeout(resolve, wait));
   }
   send({ interaction: { status: "completed" }, event_type: "interaction.completed" });
   response.end("event: done\ndata: [DONE]\n\n");
@@ -704,7 +706,9 @@ async function handle(request, response) {
       response.writeHead(401, { "Content-Type": "application/json" });
       return response.end(JSON.stringify({ error: { code: "authentication", message: "x" } }));
     }
-    return streamAnswer(response, text);
+    if (!body.response_format) return streamAnswer(response, text);
+    const answer = JSON.stringify(answers.scenes(text));
+    return streamPieces(response, answer.match(/[^]{1,200}/g), 10);
   }
   const { properties } = body.response_format.schema;
   const kind = Object.keys(answers).find((key) => key in properties);
