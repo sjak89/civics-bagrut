@@ -15,7 +15,7 @@ export function ChapterCard({ chapter }: { chapter: Chapter }) {
   return (
     <Link
       href={routes.chapter(chapter.id)}
-      className="flex h-full flex-col rounded-xl border bg-card p-5 shadow-card transition-[box-shadow,transform] duration-300 ease-out-soft hover:-translate-y-0.5 hover:shadow-lift"
+      className="flex h-full flex-col rounded-xl bg-card p-5 shadow-card transition-[box-shadow,transform] duration-300 ease-out-soft hover:shadow-lift active:scale-[0.985]"
     >
       <div className="flex items-start justify-between gap-3">
         <ChapterIcon name={chapter.icon} />
@@ -23,7 +23,7 @@ export function ChapterCard({ chapter }: { chapter: Chapter }) {
       </div>
       <p className="mt-4 text-[0.8125rem] text-muted-foreground">פרק {chapter.order}</p>
       <h3 className="mt-0.5 text-lg leading-snug font-semibold">{chapter.title}</h3>
-      <p className="mt-1.5 mb-5 text-sm leading-relaxed text-muted-foreground">
+      <p className="mt-1 mb-4 line-clamp-2 text-sm leading-relaxed text-muted-foreground">
         {chapter.description}
       </p>
       <div className="mt-auto">

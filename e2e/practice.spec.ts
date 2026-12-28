@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import type { Page } from "@playwright/test";
 
-import { expectFits } from "./layout";
+import { expectFits, openBoxes } from "./layout";
 import { card as documentCard, textFile, upload } from "./materials";
 import { expect, test } from "./student";
 import { admin, directClient, openAs } from "./support";
@@ -25,6 +25,7 @@ async function startRound(page: Page, mode: string, options: { chapter?: string 
   await page.goto("/practice");
   await page.getByRole("radio", { name: mode }).check({ force: true });
   if (options.chapter) {
+    await page.getByText("פרק, רמה ואורך").click();
     await page.getByRole("combobox", { name: "פרק" }).click();
     await page.getByRole("option", { name: options.chapter }).click();
   }
@@ -93,6 +94,7 @@ test("multiple choice: written from the material for a chapter, graded and saved
   await page.reload();
   await expect(finished(page)).toBeVisible();
   await page.goto("/statistics");
+  await openBoxes(page);
   await expect(page.getByText("עוד אין ציונים")).toBeHidden();
 });
 
@@ -300,6 +302,7 @@ test("mixed practice has every type, fits the screen and is saved", async ({ pag
   await page.setViewportSize({ width: 320, height: 640 });
   await addMaterial(page);
   await page.goto("/practice");
+  await page.getByText("פרק, רמה ואורך").click();
   await page.getByRole("radio", { name: "10", exact: true }).check({ force: true });
   await button(page, "התחלת התרגול").click();
   await expect(page).toHaveURL(/\/practice\/rounds\//, { timeout: 20_000 });
@@ -335,7 +338,7 @@ test("mixed practice has every type, fits the screen and is saved", async ({ pag
   }
   await expect(finished(page)).toBeVisible();
   await expectFits(page);
-  for (const row of await main(page).locator("summary").all()) await row.click();
+  for (const row of await main(page).locator("summary:visible").all()) await row.click();
   await expectFits(page);
   expect(types.size).toBe(5);
 

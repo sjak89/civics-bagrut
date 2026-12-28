@@ -160,6 +160,8 @@ export const closingScene = (title: string) =>
 export interface LessonItem {
   text: string;
   scene: ShownScene;
+  /** It is about the same thing as the item before it, so both stay in one part of the film. */
+  follows?: boolean;
   /** It only sums up what other items say. */
   isRecap?: boolean;
 }
@@ -262,7 +264,10 @@ export function lessonItems(content: LessonContent): LessonItem[] {
       .map((item) => beat(item.text, { icon: "star", label: short(item.text) })),
   );
   return [
-    ...base.flatMap((item, index) => [item, ...following[index]]),
+    ...base.flatMap((item, index) => [
+      item,
+      ...following[index].map((other) => ({ ...other, follows: true })),
+    ]),
     ...rest,
     ...content.conflicts.map((item) => toItem(talk("כאן החומרים לא מסכימים", item.text))),
     { ...toItem(recap), isRecap: true },
@@ -278,11 +283,17 @@ export function lessonParts(content: LessonContent): LessonItem[][] {
   const total = items.reduce((sum, item) => sum + item.text.length, 0);
   const count = Math.min(MAX_PARTS, Math.max(1, Math.round(total / PART_LENGTH)));
   const parts: LessonItem[][] = Array.from({ length: count }, () => []);
-  let before = 0;
+  const groups: LessonItem[][] = [];
   for (const item of items) {
-    const middle = before + item.text.length / 2;
-    parts[Math.min(count - 1, Math.floor((middle / total) * count))].push(item);
-    before += item.text.length;
+    if (item.follows) groups.at(-1)!.push(item);
+    else groups.push([item]);
+  }
+  let before = 0;
+  for (const group of groups) {
+    const length = group.reduce((sum, item) => sum + item.text.length, 0);
+    const middle = before + length / 2;
+    parts[Math.min(count - 1, Math.floor((middle / total) * count))].push(...group);
+    before += length;
   }
   return parts.filter((part) => part.length > 0);
 }

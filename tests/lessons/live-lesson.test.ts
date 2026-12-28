@@ -15,6 +15,7 @@ import {
   ListReader,
   streamFilm,
   streamLessonScenes,
+  toldBefore,
 } from "@/server/lessons/scenes";
 import type { LessonContent } from "@/types/domain";
 
@@ -120,6 +121,34 @@ it("puts what is about the same thing together, and tells it once", () => {
     "מה זה אומר?",
     "מה לזכור לבחינה",
   ]);
+});
+
+it("keeps a definition in the part of the film that has its paragraph", () => {
+  const filler = (i: number) => block(`פסקה ${i}. ${"מילה ".repeat(60)}`);
+  const long = {
+    ...content,
+    sections: [
+      {
+        title: "חלק",
+        blocks: [...Array.from({ length: 5 }, (_, i) => filler(i)), block("כולם כפופים לחוק.")],
+      },
+    ],
+    definitions: [{ ...block(`כפופים לחוק. ${"הרחבה ".repeat(200)}`), term: "שלטון החוק" }],
+  };
+  const parts = lessonParts(long);
+  expect(parts.length).toBeGreaterThan(1);
+  const home = parts.find((part) => part.some((item) => item.text.includes("כולם כפופים")))!;
+  expect(home.some((item) => item.text.includes("הרחבה"))).toBe(true);
+});
+
+it("knows which paragraphs were already told", () => {
+  const item = (text: string) => ({ text, scene: lessonItems(content)[0].scene });
+  const items = [
+    item("אפליה פסולה היא יחס שונה בלי סיבה רלוונטית"),
+    item("הזכות לקניין מגינה על רכוש"),
+    item("יחס שונה בלי סיבה רלוונטית נקרא אפליה"),
+  ];
+  expect(toldBefore(items)).toEqual([null, null, 0]);
 });
 
 it("cuts a long lesson into parts without losing a paragraph", () => {

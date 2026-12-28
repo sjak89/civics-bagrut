@@ -1,4 +1,4 @@
-import { Bookmark } from "lucide-react";
+import { Bookmark, Star } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -11,7 +11,7 @@ import { routes } from "@/config/navigation";
 import { ChapterBrowser } from "@/features/learn/chapter-browser";
 import { FilmMaker } from "@/features/learn/live/film-maker";
 import { requireSession } from "@/lib/auth/session";
-import { countLabel, formatPercent } from "@/lib/format";
+import { countLabel } from "@/lib/format";
 import { splitByMaterial } from "@/lib/progress";
 import { services } from "@/services";
 
@@ -51,8 +51,9 @@ export default async function LearnPage() {
               ? `${done} מתוך ${countLabel(open.length, "שיעור אחד", "שיעורים")} עם חומר הושלמו`
               : `${summary.lessonsCompleted} מתוך ${summary.lessonsTotal} שיעורים הושלמו`}
           </p>
-          <p className="text-xl font-bold">
-            {formatPercent(hasMaterial ? progress : summary.overallProgress)}
+          <p className="flex shrink-0 items-center gap-1.5 text-lg font-bold">
+            <Star className="size-5 fill-current text-star" aria-hidden />
+            {summary.points} נקודות
           </p>
         </div>
         <Progress

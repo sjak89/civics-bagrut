@@ -254,7 +254,7 @@ test("a deleted account ends at the login page", async ({ browser, baseURL }) =>
   const again = await createStudent();
   await signIn(context.request, again, baseURL!);
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "מה לומדים היום?" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "השיעור הבא שלך" })).toBeVisible();
   await context.close();
 });
 

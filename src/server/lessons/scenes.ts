@@ -98,7 +98,7 @@ What must be right:
 const LESSON_TASK = `# The task
 You get one part of a lesson for the Israeli civics matriculation exam (בגרות באזרחות), as numbered items. Turn it into scenes of one long film that explains the whole lesson.
 - The student will not read the lesson. Explain everything that every item says: each idea, reason, condition, example, name and definition. Never shorten a few of them into a general sentence.
-- Explain everything once. The items come from a written text, which often says a thing, then says it in other words, and then defines it. Join all of these into one explanation, and leave out sentences that only say that something is important. Take as few scenes as this needs, usually 3 to 6.
+- Explain everything once. The items come from a written text, which often says a thing, then says it in other words, and then defines it. Join all of these into one explanation: a common mistake, a comparison or a definition goes into the scene that explains its subject, not into a scene that explains it again. A scene lists the numbers of all the items in it. Leave out sentences that only say that something is important. Take as few scenes as this needs, usually 3 to 6.
 - <heard> is what the student already heard before this part. Build on it, but do not explain or define any of it again.
 - Keep the order of the items as far as it makes a good explanation.
 - Give every scene the numbers of the items that it explains. Before you answer, go over the items one by one: each number must appear, and what the item says must really be said aloud.
@@ -227,6 +227,19 @@ export async function* streamLessonScenes(
     content.intro?.text ?? "",
     ...parts.slice(0, part).flatMap((list) => list.map((item) => item.text)),
   ].map((text) => `- ${text.replace(/\s+/g, " ").slice(0, HEARD_LENGTH)}`);
+  const start = parts.slice(0, part).flat().length;
+  const told = toldBefore(parts.flat()).slice(start, start + items.length);
+  const isHeard = (number: number) => told[number] !== null && told[number] < start;
+  const asItem = (number: number) => {
+    const same = told[number];
+    const note =
+      same === null
+        ? ""
+        : isHeard(number)
+          ? " (the student already heard this: only what is new in it, in one sentence, or leave it out)"
+          : ` (the same subject as [${same - start + 1}]: one scene for both)`;
+    return `[${number + 1}]${note} ${items[number].text}`;
+  };
   const made: MadeScene[] = [];
   /** The summary at the end of the film waits for everything before it. */
   let summary: ShownScene | null = null;
@@ -240,13 +253,12 @@ export async function* streamLessonScenes(
         ? ["These items were left out before. Explain each of them, without a story."]
         : []),
       `<heard>\n${heard.join("\n")}\n</heard>`,
-      `<items>\n${numbers.map((number) => `[${number + 1}] ${items[number].text}`).join("\n\n")}\n</items>`,
+      `<items>\n${numbers.map(asItem).join("\n\n")}\n</items>`,
     ].join("\n");
     const drafts = readScenes(
       lessonScene,
       {
-        // Nothing is shown yet, and the student waits. For later parts there is time.
-        task: again ? "missing_scenes" : part === 0 ? "first_scenes" : "scenes",
+        task: again ? "missing_scenes" : "scenes",
         instructions: `${RULES}\n\n${LESSON_TASK}\n${isLast && !again ? LAST_PART : OTHER_PART}`,
         text,
         schema: lessonSchema,
@@ -276,7 +288,9 @@ export async function* streamLessonScenes(
       throw new IngestionError("ההדגמה שהתקבלה לא מתאימה לשיעור. אפשר לנסות שוב.", "auto");
     }
   }
-  const skipped = skippedItems(items, made);
+  // What the student heard in an earlier part may be left out here.
+  const needed = items.map((item, index) => (isHeard(index) ? { ...item, isRecap: true } : item));
+  const skipped = skippedItems(needed, made);
   if (skipped.length >= MIN_SKIPPED) {
     try {
       yield* write(skipped, true);
@@ -284,8 +298,20 @@ export async function* streamLessonScenes(
       console.error("Skipped paragraphs stay in their own words:", error);
     }
   }
-  yield* inOwnWords(items, made);
+  yield* inOwnWords(needed, made);
   if (summary) yield summary;
+}
+
+/** An item that shares so many of its words with one before it tells mostly the same. */
+const TOLD = 0.6;
+
+/** For each item, the first item before it that already tells most of it. */
+export function toldBefore(items: LessonItem[]) {
+  return items.map((item, index) => {
+    if (item.isRecap) return null;
+    const same = items.slice(0, index).findIndex(({ text }) => shareIn(item.text, text) >= TOLD);
+    return same === -1 ? null : same;
+  });
 }
 
 /** From this many the AI is asked again, because their own words alone are dull to watch. */
@@ -359,7 +385,7 @@ export async function* streamFilm(
     material.slice(0, MAX_FILM_MATERIAL) || "Nothing was found."
   }\n</material>`;
   const request = {
-    task: "first_scenes",
+    task: "scenes",
     instructions: `${RULES}\n\n${FILM_TASK}`,
     text,
     schema: filmSchema,

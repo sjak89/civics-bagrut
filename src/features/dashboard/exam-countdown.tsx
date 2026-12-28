@@ -36,7 +36,7 @@ export function ExamCountdown({ initial }: { initial: Preferences }) {
   return (
     <Link
       href={routes.settings}
-      className="flex items-center gap-3 rounded-lg border bg-card py-3 ps-3 pe-5 shadow-card transition-shadow duration-300 hover:shadow-lift"
+      className="flex items-center gap-3 rounded-lg bg-card py-3 ps-3 pe-5 shadow-card transition-shadow duration-300 hover:shadow-lift"
     >
       <span className="grid size-11 shrink-0 place-items-center rounded-md bg-primary-soft text-primary">
         <CalendarDays className="size-5" aria-hidden />
