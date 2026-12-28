@@ -19,7 +19,7 @@ export function CurriculumMap({ chapters }: { chapters: Chapter[] }) {
           <li key={chapter.id}>
             <Link
               href={routes.chapter(chapter.id)}
-              className="flex h-full flex-col rounded-xl border bg-card p-4 shadow-card transition-[box-shadow,transform] duration-300 ease-out-soft hover:-translate-y-0.5 hover:shadow-lift"
+              className="flex h-full flex-col rounded-xl bg-card p-4 shadow-card transition-[box-shadow,transform] duration-300 ease-out-soft hover:-translate-y-0.5 hover:shadow-lift"
             >
               <span className="flex items-start justify-between">
                 <ChapterIcon

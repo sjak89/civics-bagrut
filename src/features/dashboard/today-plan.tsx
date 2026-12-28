@@ -19,6 +19,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
 import { Notice } from "@/components/shared/notice";
+import { Card } from "@/components/ui/card";
 import { useStartRound } from "@/features/practice/use-start-round";
 import { callApi } from "@/lib/api/client";
 import { formatDuration } from "@/lib/format";
@@ -58,13 +59,17 @@ export function TodayPlan({ plan }: { plan: StudyPlan }) {
   }
 
   return (
-    <div>
-      <div className="mb-3 flex items-center justify-between gap-3 text-sm text-white/75">
-        <h3>התוכנית להיום</h3>
-        <span>{isDone ? "הכול הושלם" : formatDuration(minutes)}</span>
+    <Card className="p-4 sm:p-5">
+      <div className="mb-2 flex items-baseline justify-between gap-3 px-1">
+        <h2 className="text-lg font-bold">התוכנית להיום</h2>
+        <span className="text-sm text-muted-foreground">
+          {isDone ? "הכול הושלם" : formatDuration(minutes)}
+        </span>
       </div>
-      {plan.note && <p className="mb-3 text-sm leading-relaxed text-white/75">{plan.note}</p>}
-      <ol className="space-y-2">
+      {plan.note && (
+        <p className="mb-3 px-1 text-sm leading-relaxed text-muted-foreground">{plan.note}</p>
+      )}
+      <ol className="divide-y">
         {plan.steps.map((step) => (
           <li key={step.id}>
             <Step
@@ -85,12 +90,12 @@ export function TodayPlan({ plan }: { plan: StudyPlan }) {
         type="button"
         onClick={renew}
         disabled={isBusy || isRenewing}
-        className="-ms-3 mt-2 inline-flex h-11 items-center gap-2 rounded-md px-3 text-sm font-medium text-white/80 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-white disabled:opacity-60"
+        className="mt-1 inline-flex h-11 items-center gap-2 rounded-md px-3 text-sm font-medium text-primary transition-colors hover:bg-accent disabled:opacity-60"
       >
         <RefreshCw className={cn("size-4", isRenewing && "animate-spin")} aria-hidden />
         {isDone ? "עוד צעדים להיום" : "עדכון התוכנית"}
       </button>
-    </div>
+    </Card>
   );
 }
 
@@ -108,15 +113,15 @@ function Step({
   const Icon = step.isDone ? Check : stepIcons[step.kind];
   const { action } = step;
   const className = cn(
-    "flex min-h-16 w-full items-center gap-3.5 rounded-lg bg-white/8 px-4 py-3 text-start transition-colors duration-200 hover:bg-white/14 focus-visible:outline-white disabled:cursor-default",
-    step.isDone && "bg-white/4",
+    "flex min-h-16 w-full items-center gap-3.5 rounded-md px-1 py-2.5 text-start transition-colors duration-200 hover:bg-accent disabled:cursor-default",
+    step.isDone && "text-muted-foreground",
     isDisabled && !isStarting && "opacity-60",
   );
   const content = (
     <>
       <span
         className={cn(
-          "grid size-10 shrink-0 place-items-center rounded-md bg-white/10",
+          "grid size-10 shrink-0 place-items-center rounded-md bg-primary-soft text-primary",
           step.isDone && "bg-success text-white",
         )}
       >
@@ -124,7 +129,10 @@ function Step({
       </span>
       <span className="min-w-0 flex-1">
         <span className="block leading-snug font-medium wrap-anywhere">{step.title}</span>
-        <span className="mt-0.5 block text-sm leading-snug text-white/70" aria-live="polite">
+        <span
+          className="mt-0.5 block text-sm leading-snug text-muted-foreground"
+          aria-live="polite"
+        >
           {step.isDone
             ? "הושלם"
             : isStarting
@@ -133,9 +141,9 @@ function Step({
         </span>
       </span>
       {isStarting ? (
-        <LoaderCircle className="size-5 shrink-0 animate-spin text-white/80" aria-hidden />
+        <LoaderCircle className="size-5 shrink-0 animate-spin text-primary" aria-hidden />
       ) : (
-        <ChevronLeft className="size-5 shrink-0 text-white/60" aria-hidden />
+        <ChevronLeft className="size-5 shrink-0 text-muted-foreground" aria-hidden />
       )}
     </>
   );

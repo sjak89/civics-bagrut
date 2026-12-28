@@ -1,6 +1,8 @@
+import { History, PencilLine } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { Disclosure } from "@/components/shared/disclosure";
 import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
 import { Section } from "@/components/shared/section";
@@ -12,7 +14,7 @@ import { FocusRounds, RecurringMistakes } from "@/features/practice/focus-rounds
 import { dimensionNames, findPracticeMode, roundTitle } from "@/features/practice/modes";
 import { RoundBuilder } from "@/features/practice/round-builder";
 import { WaitingAnswers } from "@/features/practice/waiting-answers";
-import { formatDate } from "@/lib/format";
+import { countLabel, formatDate } from "@/lib/format";
 import { services } from "@/services";
 
 export const metadata: Metadata = { title: "תרגול" };
@@ -24,7 +26,7 @@ export default async function PracticePage({ searchParams }: PageProps<"/practic
   ]);
   const chapterId = overview.chapters.find((item) => item.id === chapter)?.id ?? null;
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <PageHeader title="תרגול" description="שאלות מהחומרים שלך, בסגנון הבגרות, עם בדיקה מיידית." />
       {overview.waiting > 0 && <WaitingAnswers count={overview.waiting} />}
       <FocusRounds
@@ -61,8 +63,12 @@ export default async function PracticePage({ searchParams }: PageProps<"/practic
       )}
 
       {overview.gaps.length > 0 && (
-        <Section title="מה חסר בתשובות הפתוחות שלך">
-          <Card className="space-y-4 p-5 sm:p-6">
+        <Disclosure
+          icon={<PencilLine />}
+          title="מה חסר בתשובות הפתוחות שלך"
+          detail={"לפי התשובות האחרונות"}
+        >
+          <div className="space-y-4 border-t p-5">
             {overview.gaps.map((gap) => (
               <div key={gap.dimension}>
                 <p className="mb-2 flex items-baseline justify-between gap-3 text-[0.9375rem]">
@@ -77,18 +83,22 @@ export default async function PracticePage({ searchParams }: PageProps<"/practic
                 <Progress value={gap.average} label={`ממוצע ${dimensionNames[gap.dimension]}`} />
               </div>
             ))}
-          </Card>
-        </Section>
+          </div>
+        </Disclosure>
       )}
 
       {overview.rounds.length > 0 && (
-        <Section title="התרגולים האחרונים">
-          <Card className="divide-y">
+        <Disclosure
+          icon={<History />}
+          title="התרגולים האחרונים"
+          detail={countLabel(overview.rounds.length, "תרגול אחד", "תרגולים")}
+        >
+          <div className="divide-y border-t">
             {overview.rounds.map((round) => (
               <Link
                 key={round.id}
                 href={routes.practiceRound(round.id)}
-                className="flex min-h-16 items-center gap-4 px-5 py-3 transition-colors first:rounded-t-xl last:rounded-b-xl hover:bg-accent sm:px-6"
+                className="flex min-h-16 items-center gap-4 px-5 py-3 transition-colors last:rounded-b-xl hover:bg-accent sm:px-6"
               >
                 <span className="min-w-0 flex-1">
                   <span className="block font-medium">{roundTitle(round.mode, round.focus)}</span>
@@ -105,8 +115,8 @@ export default async function PracticePage({ searchParams }: PageProps<"/practic
                 )}
               </Link>
             ))}
-          </Card>
-        </Section>
+          </div>
+        </Disclosure>
       )}
     </div>
   );

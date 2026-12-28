@@ -3,6 +3,7 @@ import "server-only";
 import { cache } from "react";
 
 import { requireSession } from "@/lib/auth/session";
+import { totalPoints } from "@/lib/points";
 import { chapterProgress } from "@/lib/progress";
 import { addDays, currentWeek, israelDate, streakDays, type DayRecord } from "@/lib/study-days";
 import { unwrap } from "@/lib/supabase/result";
@@ -158,6 +159,7 @@ export const learningService: LearningService = {
         : null,
       studyMinutesThisWeek: currentWeek(days, today).reduce((sum, day) => sum + day.minutes, 0),
       streakDays: streakDays(days, today),
+      points: totalPoints(chapters),
     };
   },
   getNextLesson: nextLesson,

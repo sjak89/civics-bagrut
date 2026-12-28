@@ -75,6 +75,8 @@ export interface LearningSummary {
   averageGrade: number | null;
   studyMinutesThisWeek: number;
   streakDays: number;
+  /** From finished lessons and their checks. */
+  points: number;
 }
 
 export interface NextLesson {

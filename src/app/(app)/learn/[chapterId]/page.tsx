@@ -1,4 +1,4 @@
-import { ArrowRight, Clock, MessageCircle, PencilLine, ThumbsUp } from "lucide-react";
+import { ArrowRight, Clock, MessageCircle, PencilLine, Star, ThumbsUp } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -13,6 +13,7 @@ import { Card } from "@/components/ui/card";
 import { routes } from "@/config/navigation";
 import { LessonToggle } from "@/features/learn/lesson-toggle";
 import { countLabel, formatDuration, formatPercent } from "@/lib/format";
+import { lessonPoints } from "@/lib/points";
 import { chapterProgress, nextLessonOf, splitByMaterial } from "@/lib/progress";
 import { cn } from "@/lib/utils";
 import { services } from "@/services";
@@ -176,7 +177,12 @@ function LessonInfo({ lesson }: { lesson: Lesson }) {
           {state === "writing" && <span className="text-ai">בכתיבה</span>}
           {state === "failed" && <span className="text-destructive">הכתיבה נכשלה</span>}
           {started && <span>נקרא {formatPercent(lesson.position)}</span>}
-          {lesson.checkScore !== null && <span>בדיקת הבנה: {lesson.checkScore}</span>}
+          {lessonPoints(lesson) > 0 && (
+            <span className="inline-flex items-center gap-1 font-medium text-foreground">
+              <Star className="size-3.5 fill-current text-star" aria-hidden />
+              {lessonPoints(lesson)} נקודות
+            </span>
+          )}
         </>
       )}
     </p>

@@ -1,4 +1,4 @@
-import { ArrowLeft, Clock, FileText } from "lucide-react";
+import { ArrowLeft, FileText } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -11,7 +11,7 @@ import { routes } from "@/config/navigation";
 import { CompleteLesson } from "@/features/learn/complete-lesson";
 import { LessonBody } from "@/features/learn/lesson-body";
 import { LessonUpdate, LessonWriter } from "@/features/learn/lesson-writer";
-import { countLabel, formatDuration } from "@/lib/format";
+import { countLabel } from "@/lib/format";
 import { services } from "@/services";
 
 type Props = PageProps<"/learn/[chapterId]/[lessonId]">;
@@ -36,24 +36,16 @@ export default async function LessonPage({ params }: Props) {
   const hasMaterial = lesson.conceptCount > 0;
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-4xl space-y-4 sm:space-y-5">
       <BackLink href={routes.chapter(chapter.id)}>{chapter.title}</BackLink>
-      <header>
+      <header className="-mt-2">
         <h1 className="text-[1.75rem] leading-tight font-bold tracking-tight sm:text-[2rem]">
           {lesson.title}
         </h1>
-        {content && (
-          <p className="mt-2.5 flex flex-wrap gap-x-5 gap-y-1 text-muted-foreground">
-            <span className="inline-flex items-center gap-1.5">
-              <Clock className="size-4" aria-hidden />
-              {formatDuration(lesson.minutes)}
-            </span>
-            {hasMaterial && (
-              <span className="inline-flex items-center gap-1.5">
-                <FileText className="size-4" aria-hidden />
-                מבוסס על {countLabel(details.documentCount, "קובץ אחד", "קבצים")} שלך
-              </span>
-            )}
+        {content && hasMaterial && (
+          <p className="mt-1.5 flex items-center gap-1.5 text-sm text-muted-foreground">
+            <FileText className="size-4" aria-hidden />
+            מבוסס על {countLabel(details.documentCount, "קובץ אחד", "קבצים")} שלך
           </p>
         )}
       </header>
@@ -93,17 +85,19 @@ export default async function LessonPage({ params }: Props) {
         </Card>
       )}
 
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <CompleteLesson lessonId={lesson.id} completed={lesson.completed} />
-        {next && (
-          <Button asChild variant="secondary" className="max-w-full">
-            <Link href={routes.lesson(next.chapterId, next.lesson.id)}>
-              <span className="truncate">השיעור הבא: {next.lesson.title}</span>
-              <ArrowLeft aria-hidden />
-            </Link>
-          </Button>
-        )}
-      </div>
+      {!content && (
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <CompleteLesson lessonId={lesson.id} completed={lesson.completed} />
+          {next && (
+            <Button asChild variant="secondary" className="max-w-full">
+              <Link href={routes.lesson(next.chapterId, next.lesson.id)}>
+                <span className="truncate">השיעור הבא: {next.lesson.title}</span>
+                <ArrowLeft aria-hidden />
+              </Link>
+            </Button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

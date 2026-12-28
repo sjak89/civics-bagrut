@@ -1,3 +1,4 @@
+import { openBoxes } from "./layout";
 import { expect, test } from "./student";
 import { admin } from "./support";
 
@@ -62,10 +63,12 @@ test("settings persist and feed the header and countdown", async ({ page }) => {
 
 test("a new student starts from zero and sees what to do", async ({ page }) => {
   await page.goto("/");
+  await openBoxes(page);
   await expect(page.getByText("עוד 51 שיעורים להשלמת החומר")).toBeVisible();
   await expect(page.getByText("אין עדיין")).toBeVisible();
   await expect(page.getByText("אחרי כמה תרגולים יופיעו כאן")).toBeVisible();
   await page.goto("/statistics");
+  await openBoxes(page);
   await expect(page.getByText("עוד אין ציונים")).toBeVisible();
 });
 

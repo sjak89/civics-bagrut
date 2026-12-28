@@ -1,6 +1,6 @@
 "use client";
 
-import { LoaderCircle, Play } from "lucide-react";
+import { ChevronDown, LoaderCircle, Play } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 
 import { Notice } from "@/components/shared/notice";
@@ -74,77 +74,107 @@ export function RoundBuilder({
           </div>
         </fieldset>
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label htmlFor={ids.chapter} className="mb-2 block text-sm font-medium">
-              פרק
-            </label>
-            <Select
-              dir="rtl"
-              value={chapterId}
-              onValueChange={(value) => {
-                setChapterId(value);
-                setLessonId(ALL);
-              }}
-            >
-              <SelectTrigger id={ids.chapter}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ALL}>כל הפרקים</SelectItem>
-                {chapters.map((chapter) => (
-                  <SelectItem key={chapter.id} value={chapter.id}>
-                    {chapter.title}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div>
-            <label htmlFor={ids.lesson} className="mb-2 block text-sm font-medium">
-              נושא
-            </label>
-            <Select
-              dir="rtl"
-              value={lessonId}
-              onValueChange={setLessonId}
-              disabled={lessons.length === 0}
-            >
-              <SelectTrigger id={ids.lesson} className="disabled:opacity-50">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ALL}>כל הנושאים</SelectItem>
-                {lessons.map((lesson) => (
-                  <SelectItem key={lesson.id} value={lesson.id}>
-                    {lesson.title}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
+        <details className="group/more rounded-lg bg-secondary/60" open={initialChapterId !== null}>
+          <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-lg px-4 py-2.5 [&::-webkit-details-marker]:hidden">
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold">פרק, רמה ואורך</span>
+              <span className="block truncate text-sm text-muted-foreground">
+                {[
+                  lessons.find((lesson) => lesson.id === lessonId)?.title ??
+                    chapters.find((chapter) => chapter.id === chapterId)?.title ??
+                    "כל הפרקים",
+                  hasDifficulty && (difficulty === null ? "מדורג" : difficultyNames[difficulty]),
+                  `${count} ${mode === "flashcards" ? "כרטיסיות" : "שאלות"}`,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </span>
+            </span>
+            <ChevronDown
+              aria-hidden
+              className="size-5 shrink-0 text-muted-foreground transition-transform duration-300 group-open/more:rotate-180"
+            />
+          </summary>
+          <div className="space-y-5 px-4 pt-2 pb-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label htmlFor={ids.chapter} className="mb-2 block text-sm font-medium">
+                  פרק
+                </label>
+                <Select
+                  dir="rtl"
+                  value={chapterId}
+                  onValueChange={(value) => {
+                    setChapterId(value);
+                    setLessonId(ALL);
+                  }}
+                >
+                  <SelectTrigger id={ids.chapter}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={ALL}>כל הפרקים</SelectItem>
+                    {chapters.map((chapter) => (
+                      <SelectItem key={chapter.id} value={chapter.id}>
+                        {chapter.title}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <label htmlFor={ids.lesson} className="mb-2 block text-sm font-medium">
+                  נושא
+                </label>
+                <Select
+                  dir="rtl"
+                  value={lessonId}
+                  onValueChange={setLessonId}
+                  disabled={lessons.length === 0}
+                >
+                  <SelectTrigger id={ids.lesson} className="disabled:opacity-50">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={ALL}>כל הנושאים</SelectItem>
+                    {lessons.map((lesson) => (
+                      <SelectItem key={lesson.id} value={lesson.id}>
+                        {lesson.title}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
 
-        <div className="grid gap-5 sm:grid-cols-2">
-          <Choice
-            legend="רמת קושי"
-            name="difficulty"
-            value={difficulty}
-            onChange={setDifficulty}
-            disabled={!hasDifficulty}
-            options={[
-              { value: null, label: "מדורג" },
-              ...([1, 2, 3] as const).map((value) => ({ value, label: difficultyNames[value] })),
-            ]}
-          />
-          <Choice
-            legend={mode === "flashcards" ? "מספר כרטיסיות" : "מספר שאלות"}
-            name="count"
-            value={count}
-            onChange={setCount}
-            options={ROUND_SIZES.map((value) => ({ value: value as number, label: String(value) }))}
-          />
-        </div>
+            <div className="grid gap-5 sm:grid-cols-2">
+              <Choice
+                legend="רמת קושי"
+                name="difficulty"
+                value={difficulty}
+                onChange={setDifficulty}
+                disabled={!hasDifficulty}
+                options={[
+                  { value: null, label: "מדורג" },
+                  ...([1, 2, 3] as const).map((value) => ({
+                    value,
+                    label: difficultyNames[value],
+                  })),
+                ]}
+              />
+              <Choice
+                legend={mode === "flashcards" ? "מספר כרטיסיות" : "מספר שאלות"}
+                name="count"
+                value={count}
+                onChange={setCount}
+                options={ROUND_SIZES.map((value) => ({
+                  value: value as number,
+                  label: String(value),
+                }))}
+              />
+            </div>
+          </div>
+        </details>
 
         {error && (
           <Notice variant="error" role="alert">
@@ -216,7 +246,7 @@ function Choice<T extends string | number | null>({
   return (
     <fieldset disabled={disabled} className={cn(disabled && "opacity-50")}>
       <legend className="mb-2 text-sm font-medium">{legend}</legend>
-      <div className="flex rounded-md bg-secondary p-1">
+      <div className="flex rounded-md bg-track p-1">
         {options.map((option) => (
           <label
             key={String(option.value)}

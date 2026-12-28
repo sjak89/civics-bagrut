@@ -4,6 +4,8 @@ import { useEffect } from "react";
 
 import { callApi } from "@/lib/api/client";
 
+import { isShown, lessonRoot } from "./open-place";
+
 const SAVE_DELAY_MS = 1500;
 /** A paragraph counts as reached when it enters the upper part of the screen. */
 const READING_LINE = 0.45;
@@ -17,12 +19,17 @@ export function useReadingPosition(lessonId: string) {
     function save() {
       window.clearTimeout(timer);
       timer = undefined;
-      const blocks = [...document.querySelectorAll<HTMLElement>("[data-block]")];
+      const blocks = [
+        ...(lessonRoot(lessonId)?.querySelectorAll<HTMLElement>("[data-block]") ?? []),
+      ];
       const line = window.innerHeight * READING_LINE;
-      let index = blocks.findLastIndex((block) => block.getBoundingClientRect().top <= line);
+      let index = blocks.findLastIndex(
+        (block) => isShown(block) && block.getBoundingClientRect().top <= line,
+      );
       const { scrollHeight } = document.documentElement;
       // The last paragraphs of a page can never reach the line.
-      if (window.scrollY + window.innerHeight >= scrollHeight - 4) index = blocks.length - 1;
+      if (window.scrollY + window.innerHeight >= scrollHeight - 4)
+        index = blocks.findLastIndex(isShown);
       const block = blocks[index];
       if (!block || block.id === saved) return;
       saved = block.id;

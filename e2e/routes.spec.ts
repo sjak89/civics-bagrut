@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { expectFits } from "./layout";
+import { expectFits, openBoxes } from "./layout";
 
 const routes = [
   "/",
@@ -45,6 +45,8 @@ for (const [name, viewport] of Object.entries(viewports)) {
         await expect(page.locator("html")).toHaveAttribute("lang", "he");
         await expect(page.locator("main h1")).toHaveCount(1);
 
+        await expectFits(page);
+        await openBoxes(page);
         await expectFits(page);
         expect(errors).toEqual([]);
       });
