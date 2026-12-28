@@ -16,7 +16,7 @@ import {
 /** After this the part is shown with scenes from the written text. */
 const MAX_WAIT_MS = 85_000;
 const RETRY_WITHIN_MS = 45_000;
-const LESSON_STORE = "live-lesson:v4:";
+const LESSON_STORE = "live-lesson:v5:";
 const FILM_STORE = "films:v1";
 const MAX_FILMS = 12;
 
