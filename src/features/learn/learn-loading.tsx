@@ -30,7 +30,7 @@ function Outline({ chapterId, lessonId }: { chapterId?: string; lessonId?: strin
       style={chapterId ? chapterHue(chapterId) : undefined}
       className={
         lessonId
-          ? "aspect-[3/4] max-h-[38rem] w-full rounded-2xl poster min-[480px]:aspect-video"
+          ? "aspect-[3/4] max-h-[clamp(22rem,100svh-17.5rem,38rem)] w-full rounded-2xl poster min-[480px]:aspect-video"
           : "h-[23rem] w-full rounded-2xl poster sm:h-96"
       }
     />

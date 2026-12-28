@@ -15,7 +15,7 @@ interface Screen {
 
 const screens: Record<string, Screen> = {
   [routes.learn]: { title: "למידה" },
-  [routes.savedPlaces]: { title: "סימניות והדגשות", back: routes.learn },
+  [routes.savedPlaces]: { title: "סימניות", back: routes.learn },
   [routes.practice]: { title: "תרגול" },
   [routes.oralExam]: { title: "בחינה בעל פה" },
   [routes.simulator]: { title: "סימולטור בגרות" },
@@ -23,7 +23,7 @@ const screens: Record<string, Screen> = {
   [routes.materials]: { title: "חומרי לימוד" },
   [routes.knowledge]: { title: "בסיס הידע שלי", back: routes.materials },
   [routes.statistics]: { title: "ההתקדמות שלי" },
-  [routes.history()]: { title: "היסטוריית הלמידה", back: routes.statistics },
+  [routes.history()]: { title: "היסטוריה", back: routes.statistics },
   [routes.settings]: { title: "הגדרות" },
 };
 
@@ -34,7 +34,7 @@ function innerScreen(pathname: string): Screen | undefined {
   if (part === "learn")
     return page
       ? { title: "לפרק", back: routes.chapter(id) }
-      : { title: "לכל הפרקים", back: routes.learn };
+      : { title: "הפרקים", back: routes.learn };
   // A round and an oral exam have an X of their own, which asks before it leaves.
   if (part === "practice") return { title: "תרגול" };
   if (part === "oral-exam") return { title: "בחינה בעל פה" };

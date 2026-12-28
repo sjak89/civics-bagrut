@@ -26,6 +26,7 @@ test("one wrong answer is not a weakness, and several are", async ({ page, stude
   await addRound(student.id, 2, [{ topic, chapter: "rule-of-law", scores: [0] }]);
   await page.goto("/statistics");
   await expect(page.getByText("עוד אין המלצות")).toBeVisible();
+  await openBoxes(page);
   await expect(page.getByText("בנושא אחד עוד אין מספיק תשובות כדי לקבוע.")).toBeVisible();
 
   await addRound(student.id, 1, [{ topic, chapter: "rule-of-law", scores: [0, 40] }]);

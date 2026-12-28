@@ -1,8 +1,9 @@
 "use client";
 
-import { ChevronDown, LoaderCircle, Play } from "lucide-react";
+import { LoaderCircle, Play } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 
+import { MoreOptions } from "@/components/shared/more-options";
 import { Notice } from "@/components/shared/notice";
 import { IconTile } from "@/components/shared/icon-tile";
 import { Button } from "@/components/ui/button";
@@ -46,14 +47,14 @@ export function RoundBuilder({
 
   return (
     <Card>
-      <CardContent className="space-y-6 sm:p-7">
+      <CardContent className="space-y-4 p-4 sm:space-y-6 sm:p-7">
         <fieldset>
-          <legend className="mb-3 font-semibold">מה מתרגלים?</legend>
-          <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-3">
+          <legend className="mb-3 font-semibold max-sm:sr-only">מה מתרגלים?</legend>
+          <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-3">
             {practiceModes.map(({ mode: value, title, description, icon: Icon, hue }) => (
               <label
                 key={value}
-                className="relative flex cursor-pointer flex-col gap-2.5 rounded-lg border p-3.5 transition-colors hover:bg-accent has-checked:border-primary has-checked:bg-primary-soft has-focus-visible:ring-3 has-focus-visible:ring-primary/25 sm:flex-row sm:items-center sm:p-4"
+                className="relative flex cursor-pointer items-center gap-2 rounded-lg border p-2 transition-colors hover:bg-accent has-checked:border-primary has-checked:bg-primary-soft has-focus-visible:ring-3 has-focus-visible:ring-primary/25 sm:gap-3 sm:p-4"
               >
                 <input
                   type="radio"
@@ -67,8 +68,10 @@ export function RoundBuilder({
                   <Icon />
                 </IconTile>
                 <span>
-                  <span className="block leading-snug font-semibold">{title}</span>
-                  <span className="mt-0.5 block text-sm leading-snug text-muted-foreground">
+                  <span className="block text-[0.9375rem] leading-snug font-semibold sm:text-base">
+                    {title}
+                  </span>
+                  <span className="mt-0.5 block text-sm leading-snug text-muted-foreground max-sm:sr-only">
                     {description}
                   </span>
                 </span>
@@ -77,27 +80,19 @@ export function RoundBuilder({
           </div>
         </fieldset>
 
-        <details className="group/more rounded-lg bg-secondary/60" open={initialChapterId !== null}>
-          <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-lg px-4 py-2.5 [&::-webkit-details-marker]:hidden">
-            <span className="min-w-0 flex-1">
-              <span className="block font-semibold">פרק, רמה ואורך</span>
-              <span className="block truncate text-sm text-muted-foreground">
-                {[
-                  lessons.find((lesson) => lesson.id === lessonId)?.title ??
-                    chapters.find((chapter) => chapter.id === chapterId)?.title ??
-                    "כל הפרקים",
-                  hasDifficulty && (difficulty === null ? "מדורג" : difficultyNames[difficulty]),
-                  `${count} ${mode === "flashcards" ? "כרטיסיות" : "שאלות"}`,
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </span>
-            </span>
-            <ChevronDown
-              aria-hidden
-              className="size-5 shrink-0 text-muted-foreground transition-transform duration-300 group-open/more:rotate-180"
-            />
-          </summary>
+        <MoreOptions
+          title="פרק, רמה ואורך"
+          isOpen={initialChapterId !== null}
+          detail={[
+            lessons.find((lesson) => lesson.id === lessonId)?.title ??
+              chapters.find((chapter) => chapter.id === chapterId)?.title ??
+              "כל הפרקים",
+            hasDifficulty && (difficulty === null ? "מדורג" : difficultyNames[difficulty]),
+            `${count} ${mode === "flashcards" ? "כרטיסיות" : "שאלות"}`,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        >
           <div className="space-y-5 px-4 pt-2 pb-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
@@ -177,7 +172,7 @@ export function RoundBuilder({
               />
             </div>
           </div>
-        </details>
+        </MoreOptions>
 
         {error && (
           <Notice variant="error" role="alert">

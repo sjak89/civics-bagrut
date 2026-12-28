@@ -71,26 +71,29 @@ export function ExamStart() {
   }
 
   return (
-    <Card className="p-5 sm:p-8">
-      <div className="flex flex-col items-center gap-5 text-center sm:flex-row sm:text-start">
+    <Card className="p-4 sm:p-8">
+      <div className="flex items-center gap-4 sm:gap-5">
         <ExaminerAvatar active={isPreparing} />
         <div>
-          <h2 className="text-2xl font-bold">בחינה חדשה</h2>
-          <p className="mt-2 max-w-[58ch] leading-relaxed text-muted-foreground">
+          <h2 className="text-xl font-bold sm:text-2xl">בחינה חדשה</h2>
+          <p className="mt-1 text-sm leading-relaxed text-muted-foreground sm:hidden">
+            שאלות מבחינות בגרות קודמות. עונים בקול או בכתב, ובסוף מקבלים ציון ודוח.
+          </p>
+          <p className="mt-2 max-w-[58ch] leading-relaxed text-muted-foreground max-sm:hidden">
             כל השאלות לקוחות מבחינות בגרות קודמות באזרחות. הבוחן שואל בקול, ועונים לו בקול או בכתב.
             הציון נקבע לפי נקודות המחוון של משרד החינוך, ובסוף מקבלים דוח מפורט.
           </p>
         </div>
       </div>
 
-      <fieldset className="mt-7" disabled={isPreparing}>
+      <fieldset className="mt-5 sm:mt-7" disabled={isPreparing}>
         <legend className="font-semibold">אורך הבחינה</legend>
-        <div className="mt-3 grid gap-3 sm:grid-cols-3">
+        <div className="mt-2 grid grid-cols-3 gap-2 sm:mt-3 sm:gap-3">
           {Object.values(oralExamModes).map((option) => (
             <label
               key={option.id}
               className={cn(
-                "cursor-pointer rounded-lg border-2 p-4 transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring",
+                "cursor-pointer rounded-lg border-2 px-2 py-3 transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring max-sm:text-center sm:p-4",
                 mode === option.id ? "border-ai bg-ai-soft" : "border-border hover:bg-accent",
               )}
             >
@@ -102,12 +105,12 @@ export function ExamStart() {
                 onChange={() => setMode(option.id)}
                 className="sr-only"
               />
-              <span className="font-semibold">{option.title}</span>
-              <span className="mt-1 flex items-center gap-1.5 text-sm font-medium text-ai">
-                <Clock className="size-4" aria-hidden />
+              <span className="font-semibold max-sm:text-[0.9375rem]">{option.title}</span>
+              <span className="mt-1 flex items-center justify-center gap-1.5 text-[0.8125rem] font-medium text-ai sm:justify-start sm:text-sm">
+                <Clock className="size-4 max-sm:hidden" aria-hidden />
                 {option.length}
               </span>
-              <span className="mt-2 block text-sm leading-relaxed text-muted-foreground">
+              <span className="mt-2 block text-sm leading-relaxed text-muted-foreground max-sm:sr-only">
                 {option.description}
               </span>
             </label>
@@ -115,14 +118,14 @@ export function ExamStart() {
         </div>
       </fieldset>
 
-      <fieldset className="mt-6" disabled={isPreparing}>
+      <fieldset className="mt-4 sm:mt-6" disabled={isPreparing}>
         <legend className="font-semibold">עזרה בזמן הבחינה</legend>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+        <div className="mt-2 grid grid-cols-2 gap-2 sm:mt-3 sm:gap-3">
           {helpOptions.map(({ icon: Icon, ...option }) => (
             <label
               key={option.title}
               className={cn(
-                "flex cursor-pointer gap-3 rounded-lg border-2 p-4 transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring",
+                "flex cursor-pointer items-center gap-2 rounded-lg border-2 px-3 py-2.5 transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring sm:items-start sm:gap-3 sm:p-4",
                 withHelp === option.withHelp
                   ? "border-ai bg-ai-soft"
                   : "border-border hover:bg-accent",
@@ -135,10 +138,12 @@ export function ExamStart() {
                 onChange={() => setWithHelp(option.withHelp)}
                 className="sr-only"
               />
-              <Icon className="mt-0.5 size-5 shrink-0 text-ai" aria-hidden />
+              <Icon className="size-5 shrink-0 text-ai sm:mt-0.5" aria-hidden />
               <span>
-                <span className="font-semibold">{option.title}</span>
-                <span className="mt-1 block text-sm leading-relaxed text-muted-foreground">
+                <span className="block leading-snug font-semibold max-sm:text-[0.9375rem]">
+                  {option.title}
+                </span>
+                <span className="mt-1 block text-sm leading-relaxed text-muted-foreground max-sm:sr-only">
                   {option.description}
                 </span>
               </span>
@@ -152,8 +157,14 @@ export function ExamStart() {
           {error}
         </Notice>
       )}
-      <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
-        <Button variant="ai" size="lg" onClick={start} disabled={isPreparing}>
+      <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 sm:mt-6">
+        <Button
+          variant="ai"
+          size="lg"
+          className="w-full sm:w-auto"
+          onClick={start}
+          disabled={isPreparing}
+        >
           {isPreparing ? (
             <LoaderCircle className="animate-spin" aria-hidden />
           ) : (
@@ -167,7 +178,7 @@ export function ExamStart() {
             : "השעון יתחיל רק אחרי לחיצה נוספת, במסך הבחינה."}
         </p>
       </div>
-      <p className="mt-6 border-t pt-4 text-sm leading-relaxed text-muted-foreground">
+      <p className="mt-4 border-t pt-3 text-[0.8125rem] leading-relaxed text-muted-foreground sm:mt-6 sm:pt-4 sm:text-sm">
         הציון הוא הערכה של AI לצורך תרגול, ולא ציון רשמי של משרד החינוך. הקול נשלח ל־Google, וגם
         עוזר לה לשפר את המוצרים שלה, ולכן לא כדאי לומר פרטים אישיים. אצלנו נשמר רק התמלול.
       </p>

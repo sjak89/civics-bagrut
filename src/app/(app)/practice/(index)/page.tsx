@@ -26,7 +26,7 @@ export default async function PracticePage({ searchParams }: PageProps<"/practic
   ]);
   const chapterId = overview.chapters.find((item) => item.id === chapter)?.id ?? null;
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       <PageHeader
         inBar
         title="תרגול"

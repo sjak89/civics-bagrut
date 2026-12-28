@@ -102,11 +102,13 @@ export function TutorChat({
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="flex items-center gap-3 border-b px-4 py-3 sm:px-6">
-          <TutorAvatar />
+        <div className="flex items-center gap-2 border-b px-3 py-2 sm:gap-3 sm:px-6 sm:py-3">
+          <span className="max-lg:hidden">
+            <TutorAvatar />
+          </span>
           <div className="min-w-0 flex-1">
-            <h1 className="text-lg leading-tight font-bold">המורה האישי</h1>
-            <p className="truncate text-sm text-muted-foreground">
+            <h1 className="text-lg leading-tight font-bold max-lg:sr-only">המורה האישי</h1>
+            <p className="truncate text-sm text-muted-foreground max-lg:ps-1">
               {title ?? "עונה לפי חומרי הלימוד שלך"}
             </p>
           </div>
@@ -316,10 +318,10 @@ function Welcome({
           look="teacher"
           mood="happy"
           isActive
-          className="relative h-40 w-28 max-lg:h-28 max-lg:w-20"
+          className="relative h-28 w-20 sm:h-40 sm:w-28"
         />
       </div>
-      <h2 className="mt-4 text-2xl font-bold tracking-tight max-lg:mt-2">מה נלמד עכשיו?</h2>
+      <h2 className="mt-3 text-xl font-bold tracking-tight sm:mt-4 sm:text-2xl">מה נלמד עכשיו?</h2>
       {hasMaterial ? (
         <p className="mt-1 max-w-[42ch] leading-relaxed text-muted-foreground">
           אפשר לשאול כל שאלה באזרחות. התשובות נשענות על החומרים שלך, ומה שלא כתוב בהם מסומן.
