@@ -3,6 +3,7 @@ import { ApiError, privateRoute } from "@/lib/api/route";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { unwrap } from "@/lib/supabase/result";
 import { askAi } from "@/server/ai/client";
+import { countToday } from "@/server/daily-limit";
 import { IngestionError } from "@/server/ingestion/types";
 import { answerQuestion } from "@/server/lessons/ask";
 import { blocksOf } from "@/server/lessons/content";
@@ -14,9 +15,6 @@ import type { LessonAnswer } from "@/types/domain";
 export const maxDuration = 60;
 
 const ANSWER_TIMEOUT_MS = 50_000;
-/** Keeps one student from using up the shared daily quota of the AI service. */
-const QUESTIONS_PER_DAY = 40;
-const DAY_MS = 86_400_000;
 
 const labels = { simpler: "הסבר פשוט יותר", example: "דוגמה נוספת" };
 
@@ -30,20 +28,17 @@ export const POST = privateRoute<typeof askSchema, { lessonId: string }>(
     if (!block) {
       throw new ApiError(409, "changed", "הפסקה הזאת השתנתה. צריך לרענן את העמוד.");
     }
-    const { count, error } = await supabase
-      .from("lesson_questions")
-      .select("id", { count: "exact", head: true })
-      .gte("created_at", new Date(Date.now() - DAY_MS).toISOString());
-    if (error) throw error;
-    if ((count ?? 0) >= QUESTIONS_PER_DAY) {
-      throw new ApiError(429, "daily_limit", "הגעת למספר השאלות היומי. אפשר להמשיך לשאול מחר.");
-    }
-
     const db = createAdminClient();
     const loaded = await loadLessonSource(db, userId, params.lessonId);
     if (!loaded) {
       throw new ApiError(409, "no_material", "החומר של השיעור הזה נמחק, ולכן אי אפשר לשאול עליו.");
     }
+    await countToday(
+      db,
+      userId,
+      "lesson-questions",
+      "הגעת למספר השאלות היומי. אפשר להמשיך לשאול מחר.",
+    );
     const question = input.kind === "question" ? input.question : labels[input.kind];
     const answer = await answerQuestion(
       {
@@ -59,13 +54,7 @@ export const POST = privateRoute<typeof askSchema, { lessonId: string }>(
     ).catch((failure) => {
       if (failure instanceof IngestionError) {
         console.error("A lesson question failed:", failure.message, failure.cause ?? "");
-        throw new ApiError(
-          503,
-          "ai_failed",
-          failure.reason === "quota"
-            ? "המכסה החינמית של ה־AI מלאה כרגע. אפשר לנסות שוב מאוחר יותר."
-            : failure.message,
-        );
+        throw new ApiError(503, "ai_failed", failure.message);
       }
       if (failure instanceof DOMException && failure.name === "TimeoutError") {
         throw new ApiError(503, "ai_slow", "התשובה מתעכבת. אפשר לנסות שוב.");

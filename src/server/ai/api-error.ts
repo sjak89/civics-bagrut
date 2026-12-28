@@ -13,11 +13,7 @@ export function toApiError(error: unknown, what: string): ApiError {
     return new ApiError(
       503,
       error.reason ?? "ai_failed",
-      error.reason === "quota"
-        ? "המכסה החינמית של ה־AI מלאה כרגע. אפשר לנסות שוב מאוחר יותר."
-        : error.reason === "busy"
-          ? "שירות ה־AI עמוס כרגע. אפשר לנסות שוב בעוד רגע."
-          : error.message,
+      error.reason === "busy" ? "שירות ה־AI עמוס כרגע. אפשר לנסות שוב בעוד רגע." : error.message,
     );
   }
   if (error instanceof DOMException && error.name === "TimeoutError") {

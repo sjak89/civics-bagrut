@@ -65,6 +65,43 @@ describe("askAi", () => {
     await expect(askAi(request)).rejects.toMatchObject({ reason: "busy", retry: "auto" });
   });
 
+  it("asks the next model at once when a student waits and the minute of the first is full", async () => {
+    const askAi = await loadClient();
+    const full = { error: { code: "rate_limit", message: "Please retry in 50s." } };
+    fetchMock.mockImplementation(async (_, init) =>
+      String(init?.body).includes("gemini-3.5-flash-lite") ? answer(429, full) : completed(),
+    );
+    const watched = { ...request, task: "tutor" } as const;
+    expect(await askAi(watched)).toEqual({ ok: true });
+    expect(await askAi(watched)).toEqual({ ok: true });
+    expect(calls().map((call) => call.model)).toEqual([
+      "gemini-3.5-flash-lite",
+      "gemini-3.1-flash-lite",
+      "gemini-3.1-flash-lite",
+    ]);
+  });
+
+  it("does not leave a waiting student without an answer when every minute is full", async () => {
+    const askAi = await loadClient();
+    const full = { error: { code: "rate_limit", message: "Please retry in 50s." } };
+    fetchMock.mockImplementation(async () => answer(429, full));
+    await expect(askAi({ ...request, task: "tutor" })).rejects.toMatchObject({
+      reason: "quota",
+      message: "כמה תלמידים משתמשים עכשיו ב־AI יחד. אפשר לנסות שוב בעוד דקה.",
+    });
+    expect(calls()).toHaveLength(3);
+  });
+
+  it("says when the quota of the day comes back", async () => {
+    const askAi = await loadClient();
+    const used = { error: { code: "quota_exceeded", message: "limit: 20 requests per day" } };
+    fetchMock.mockImplementation(async () => answer(429, used));
+    await expect(askAi(request)).rejects.toMatchObject({
+      reason: "quota",
+      message: expect.stringMatching(/נגמרה לכל התלמידים. היא מתחדשת (היום|מחר) בשעה \d\d:\d\d/),
+    });
+  });
+
   it("writes Hebrew abbreviations so that they cannot end a JSON text", async () => {
     const askAi = await loadClient();
     fetchMock.mockImplementation(async () => completed());

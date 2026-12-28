@@ -57,7 +57,7 @@ const getLesson = cache<LessonsService["getLesson"]>(async (chapterId, lessonId)
   const lesson = chapter?.lessons.find((item) => item.id === lessonId);
   if (!chapter || !lesson) return null;
 
-  const { supabase } = await requireSession();
+  const { supabase, userId } = await requireSession();
   const [state, stored, marks, questions, progress] = await Promise.all([
     supabase
       .from("lesson_sources")
@@ -104,6 +104,7 @@ const getLesson = cache<LessonsService["getLesson"]>(async (chapterId, lessonId)
   const index = course.findIndex((item) => item.lesson.id === lessonId);
   const later = course.slice(index + 1);
   return {
+    studentId: userId,
     lesson,
     chapter: { id: chapter.id, title: chapter.title },
     next: later.find((item) => item.lesson.state !== "no-material") ?? later[0] ?? null,
