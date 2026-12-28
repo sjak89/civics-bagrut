@@ -1,12 +1,11 @@
 import { voiceSchema } from "@/features/learn/schemas";
 import { ApiError, privateRoute } from "@/lib/api/route";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createLiveConnection, LIVE_MODELS } from "@/server/ai/client";
 import { countToday } from "@/server/daily-limit";
 import { topicMaterial } from "@/server/lessons/topic";
 import { requireLesson } from "@/server/lessons/student-actions";
 import { lessonSubject, teacherSetup } from "@/server/voice/teacher";
-
-const CONNECTIONS_PER_DAY = 150;
 
 /** Prepares one live connection to the teacher's voice. The browser opens it by itself. */
 export const POST = privateRoute(voiceSchema, async ({ input, supabase, userId }) => {
@@ -19,7 +18,7 @@ export const POST = privateRoute(voiceSchema, async ({ input, supabase, userId }
     const { text, terms } = await topicMaterial(supabase, userId, input.topic);
     subject = { title: input.topic, material: text, terms };
   }
-  countToday("voice", userId, CONNECTIONS_PER_DAY);
+  await countToday(createAdminClient(), userId, "voice");
   const model = LIVE_MODELS[input.attempt % LIVE_MODELS.length];
   try {
     return await createLiveConnection(teacherSetup(model, subject));

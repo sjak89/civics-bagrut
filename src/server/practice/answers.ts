@@ -7,6 +7,7 @@ import type { Json } from "@/lib/supabase/database.types";
 import { unwrap } from "@/lib/supabase/result";
 import { toApiError } from "@/server/ai/api-error";
 import { isAiConfigured, type AskAi } from "@/server/ai/client";
+import { countToday } from "@/server/daily-limit";
 import { gradeAnswers } from "@/server/questions/grade";
 import type { AnswerToGrade } from "@/server/questions/types";
 import type { CardRating, PracticeAnswer } from "@/types/domain";
@@ -28,8 +29,6 @@ type StudentClient = NonNullable<Awaited<ReturnType<typeof getSession>>>["supaba
 
 /** An open answer with this score counts as a success, and leaves the list of mistakes. */
 export const PASS_SCORE = 70;
-/** Keeps one student from using up the shared daily quota of the AI service. */
-const GRADINGS_PER_DAY = 60;
 const GRADING_TIMEOUT_MS = 80_000;
 /** One request grades this many answers that were waiting. */
 const WAITING_PER_REQUEST = 5;
@@ -214,16 +213,7 @@ export async function gradeWaiting(db: AdminClient, userId: string, ask: AskAi, 
   );
   if (rows.length === 0) return 0;
 
-  const allowed = unwrap(
-    await db.rpc("count_ai_use", {
-      p_user_id: userId,
-      p_kind: "grading",
-      p_limit: GRADINGS_PER_DAY,
-    }),
-  );
-  if (!allowed) {
-    throw new ApiError(429, "daily_limit", "הגעת למספר הבדיקות היומי. התשובה תיבדק מחר.");
-  }
+  await countToday(db, userId, "grading", "הגעת למספר הבדיקות היומי. התשובה תיבדק מחר.");
 
   const statements = await loadStatements(
     db,

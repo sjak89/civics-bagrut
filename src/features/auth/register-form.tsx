@@ -7,6 +7,7 @@ import { AuthCard } from "@/features/auth/auth-card";
 import { AuthForm } from "@/features/auth/auth-form";
 import { Field } from "@/features/auth/field";
 import { ResendButton } from "@/features/auth/resend-button";
+import { announceAccountChange } from "@/lib/account-change";
 import { PASSWORD_MIN } from "@/lib/auth/validation";
 
 /** `canRecover` is false when a forgotten password cannot be reset by email. */
@@ -46,8 +47,9 @@ export function RegisterForm({ canRecover }: { canRecover: boolean }) {
         action="/api/auth/register"
         submitLabel="יצירת חשבון"
         onSuccess={({ signedIn }, { email }) => {
-          if (signedIn) window.location.assign(routes.dashboard);
-          else setSentTo(email);
+          if (!signedIn) return setSentTo(email);
+          announceAccountChange();
+          window.location.assign(routes.dashboard);
         }}
       >
         <Field label="שם" name="displayName" autoComplete="given-name" maxLength={40} />

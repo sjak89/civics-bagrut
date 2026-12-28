@@ -15,8 +15,10 @@ import {
 
 /** After this the film is made of the written text, without the AI. */
 const MAX_WAIT_MS = 85_000;
-const LESSON_STORE = "live-lesson:v6:";
-const SEEN_STORE = "live-lesson:seen:";
+const LESSON_STORE = "live-lesson:v7:";
+const SEEN_STORE = "live-lesson:seen:v2:";
+/** Films of earlier versions, which did not say whose they were. */
+const OLD_STORE = /^live-lesson:(v[0-6]|seen):(?!v2:)/;
 const MAX_SEEN = 10;
 const FILM_STORE = "films:v1";
 const MAX_FILMS = 12;
@@ -56,30 +58,39 @@ interface SavedLesson {
   place: number;
 }
 
-function savedLesson({ lesson, writtenAt }: LessonDetails) {
-  const saved = read<SavedLesson>(`${LESSON_STORE}${lesson.id}`);
+/** Two students may use the same device, one after the other. */
+const ownKey = ({ studentId, lesson }: LessonDetails) => `${studentId}:${lesson.id}`;
+
+function savedLesson(details: LessonDetails) {
+  const { writtenAt } = details;
+  const saved = read<SavedLesson>(`${LESSON_STORE}${ownKey(details)}`);
   return saved?.writtenAt === writtenAt ? saved : null;
 }
 /** Long films fill the room of the site on the device, so the others make place when needed. */
-function saveLesson(id: string, film: SavedLesson) {
-  const key = `${LESSON_STORE}${id}`;
+function saveLesson(details: LessonDetails, film: SavedLesson) {
+  const key = `${LESSON_STORE}${ownKey(details)}`;
+  removeStored((other) => OLD_STORE.test(other));
   if (write(key, film)) return;
+  removeStored((other) => other.startsWith("live-lesson:v") && other !== key);
+  write(key, film);
+}
+function removeStored(isOld: (key: string) => boolean) {
   try {
     Object.keys(localStorage)
-      .filter((other) => other.startsWith("live-lesson:v") && other !== key)
-      .forEach((other) => localStorage.removeItem(other));
+      .filter(isOld)
+      .forEach((key) => localStorage.removeItem(key));
   } catch {}
-  write(key, film);
 }
 
 /** Where the student stopped in the last film of this lesson. 0 when there is none. */
 export const placeInLesson = (details: LessonDetails) => savedLesson(details)?.place ?? 0;
 
-const seenFilms = (id: string) => read<string[]>(`${SEEN_STORE}${id}`) ?? [];
-const addSeen = (id: string, film: string) =>
+const seenFilms = (details: LessonDetails) =>
+  read<string[]>(`${SEEN_STORE}${ownKey(details)}`) ?? [];
+const addSeen = (details: LessonDetails, film: string) =>
   write(
-    `${SEEN_STORE}${id}`,
-    [film, ...seenFilms(id).filter((other) => other !== film)].slice(0, MAX_SEEN),
+    `${SEEN_STORE}${ownKey(details)}`,
+    [film, ...seenFilms(details).filter((other) => other !== film)].slice(0, MAX_SEEN),
   );
 
 interface FilmAnswer {
@@ -88,13 +99,13 @@ interface FilmAnswer {
   wantsNew: boolean;
 }
 
-async function askForFilm(id: string, want: "any" | "unseen" | "new") {
+async function askForFilm(details: LessonDetails, want: "any" | "unseen" | "new") {
   const late = new Promise<ApiResult<FilmAnswer>>((resolve) =>
     setTimeout(resolve, MAX_WAIT_MS, { ok: false, status: 0, code: "slow", message: "" }),
   );
   return Promise.race([
-    callApi<FilmAnswer>(`/api/lessons/${encodeURIComponent(id)}/film`, {
-      body: { want, seen: seenFilms(id) },
+    callApi<FilmAnswer>(`/api/lessons/${encodeURIComponent(details.lesson.id)}/film`, {
+      body: { want, seen: seenFilms(details) },
     }),
     late,
   ]);
@@ -108,7 +119,7 @@ const preparedKey = ({ lesson, writtenAt }: LessonDetails) => `${lesson.id} ${wr
 export function prepareLessonFilm(details: LessonDetails) {
   const key = preparedKey(details);
   if (prepared.has(key)) return;
-  keepAnswer(key, askForFilm(details.lesson.id, "any"));
+  keepAnswer(key, askForFilm(details, "any"));
 }
 function keepAnswer(key: string, answer: ReturnType<typeof askForFilm>) {
   prepared.set(key, answer);
@@ -146,16 +157,16 @@ export function lessonFilm(
       const key = preparedKey(details);
       const waiting = isNew ? undefined : prepared.get(key);
       if (waiting) prepared.delete(key);
-      let result = await (waiting ?? askForFilm(lesson.id, isNew ? "unseen" : "any"));
-      if (!result.ok && waiting) result = await askForFilm(lesson.id, "any");
+      let result = await (waiting ?? askForFilm(details, isNew ? "unseen" : "any"));
+      if (!result.ok && waiting) result = await askForFilm(details, "any");
       if (isStopped()) return { ok: true, data: null };
       if (result.ok) {
         const { id, parts } = result.data.film;
         film = { writtenAt, parts, place: 0 };
-        saveLesson(lesson.id, film);
-        addSeen(lesson.id, id);
+        saveLesson(details, film);
+        addSeen(details, id);
         show(parts);
-        if (result.data.wantsNew) keepAnswer(key, askForFilm(lesson.id, "new"));
+        if (result.data.wantsNew) keepAnswer(key, askForFilm(details, "new"));
       } else {
         // Without the AI: an earlier film, or the written words.
         show(old?.parts ?? lessonParts(content).map((items) => items.map((item) => item.scene)));
@@ -165,7 +176,7 @@ export function lessonFilm(
     keepPlace(index) {
       if (!film) return;
       film.place = index;
-      saveLesson(lesson.id, film);
+      saveLesson(details, film);
     },
     askInWriting,
   };

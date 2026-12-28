@@ -5,6 +5,7 @@ import { routes } from "@/config/navigation";
 import { AuthForm } from "@/features/auth/auth-form";
 import { Field } from "@/features/auth/field";
 import { ResendButton } from "@/features/auth/resend-button";
+import { announceAccountChange } from "@/lib/account-change";
 
 export function LoginForm({ next }: { next: string }) {
   return (
@@ -12,7 +13,10 @@ export function LoginForm({ next }: { next: string }) {
       action="/api/auth/login"
       submitLabel="כניסה"
       // A full page load, so nothing from a previous account stays in memory.
-      onSuccess={() => window.location.assign(next)}
+      onSuccess={() => {
+        announceAccountChange();
+        window.location.assign(next);
+      }}
       renderFailure={({ code }, { email }) =>
         code === "email_not_confirmed" && <ResendButton email={email} />
       }
