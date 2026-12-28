@@ -251,7 +251,7 @@
   }
 }
 
-/* The colours of a chapter. `ChapterPoster` sets --hue. White text is readable on all of it. */
+/* The colours of a chapter. `chapterHue` and the parts that use this set --hue. White text is readable on all of it. */
 @utility poster {
   background:
     radial-gradient(120% 90% at 100% 0%, oklch(0.62 0.21 var(--hue)), transparent 70%),
