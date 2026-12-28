@@ -163,3 +163,31 @@ test("the server refuses other sites, and hides what it runs on", async ({ reque
   });
   expect(daily.status()).toBe(202);
 });
+
+test("an app that stayed open loads a new version when the student returns to it", async ({
+  page,
+}) => {
+  const comeBack = () => page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  let version = "local";
+  await page.route("**/api/version", (route) => route.fulfill({ json: { version } }));
+  await page.goto("/login");
+  await page.waitForLoadState("networkidle");
+  await page.evaluate(() => Object.assign(window, { isOldCopy: true }));
+  const isOldCopy = () => page.evaluate(() => "isOldCopy" in window);
+
+  const asked = page.waitForResponse("**/api/version");
+  await comeBack();
+  await asked;
+  expect(await isOldCopy()).toBe(true);
+
+  // Words that were typed and not sent are not lost.
+  version = "newer";
+  await page.getByLabel("מייל").fill("noa@example.com");
+  await comeBack();
+  await page.waitForTimeout(500);
+  expect(await isOldCopy()).toBe(true);
+
+  await page.getByLabel("מייל").fill("");
+  await comeBack();
+  await expect.poll(isOldCopy).toBe(false);
+});

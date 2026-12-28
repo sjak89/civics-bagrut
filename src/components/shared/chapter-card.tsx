@@ -49,7 +49,7 @@ export function ChapterCard({ chapter, className }: { chapter: Chapter; classNam
                 {completed === 0
                   ? countLabel(total, "שיעור אחד", "שיעורים")
                   : `${completed} מתוך ${total} שיעורים`}
-                {taught > 0 ? " עם חומר" : ", אין עדיין חומר שלך"}
+                {taught > 0 ? " עם חומר" : ", עוד בלי חומר שלך"}
               </span>
             </span>
             <span className="font-semibold tabular-nums">{formatPercent(percent)}</span>

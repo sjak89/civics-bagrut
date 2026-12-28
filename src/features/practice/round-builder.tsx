@@ -53,7 +53,7 @@ export function RoundBuilder({
             {practiceModes.map(({ mode: value, title, description, icon: Icon, hue }) => (
               <label
                 key={value}
-                className="flex cursor-pointer flex-col gap-2.5 rounded-lg border p-3.5 transition-colors hover:bg-accent has-checked:border-primary has-checked:bg-primary-soft has-focus-visible:ring-3 has-focus-visible:ring-primary/25 sm:flex-row sm:items-center sm:p-4"
+                className="relative flex cursor-pointer flex-col gap-2.5 rounded-lg border p-3.5 transition-colors hover:bg-accent has-checked:border-primary has-checked:bg-primary-soft has-focus-visible:ring-3 has-focus-visible:ring-primary/25 sm:flex-row sm:items-center sm:p-4"
               >
                 <input
                   type="radio"
@@ -253,7 +253,7 @@ function Choice<T extends string | number | null>({
         {options.map((option) => (
           <label
             key={String(option.value)}
-            className="flex min-h-10 flex-1 cursor-pointer items-center justify-center rounded-sm px-2 text-[0.9375rem] font-medium text-muted-foreground transition-colors has-checked:bg-card has-checked:text-foreground has-checked:shadow-card has-focus-visible:ring-3 has-focus-visible:ring-primary/25"
+            className="relative flex min-h-10 flex-1 cursor-pointer items-center justify-center rounded-sm px-2 text-[0.9375rem] font-medium text-muted-foreground transition-colors has-checked:bg-card has-checked:text-foreground has-checked:shadow-card has-focus-visible:ring-3 has-focus-visible:ring-primary/25"
           >
             <input
               type="radio"

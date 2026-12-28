@@ -264,7 +264,7 @@
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(26px) scale(0.985);
+    transform: translateY(26px);
   }
 }
 #main > :not([role="status"]) > :not([data-lesson], [data-still]) {
