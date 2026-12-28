@@ -1,3 +1,10 @@
+/**
+ * The lesson on the screen. The app keeps the pages before it in the document, hidden, and
+ * another lesson there has parts with the same names.
+ */
+export const lessonRoot = (lessonId: string) =>
+  document.querySelector<HTMLElement>(`[data-lesson="${CSS.escape(lessonId)}"]`);
+
 /** Text inside a closed box is not on the screen, whatever its measured place says. */
 export const isShown = (element: Element) => !element.closest("details:not([open])");
 
@@ -13,3 +20,6 @@ export function openPlace(element: Element | null | undefined, behavior?: Scroll
   }
   element.scrollIntoView({ behavior, block: "start" });
 }
+
+export const openPart = (lessonId: string, id: string, behavior?: ScrollBehavior) =>
+  openPlace(lessonRoot(lessonId)?.querySelector(`#${CSS.escape(id)}`), behavior);

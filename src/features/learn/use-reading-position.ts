@@ -4,7 +4,7 @@ import { useEffect } from "react";
 
 import { callApi } from "@/lib/api/client";
 
-import { isShown } from "./open-place";
+import { isShown, lessonRoot } from "./open-place";
 
 const SAVE_DELAY_MS = 1500;
 /** A paragraph counts as reached when it enters the upper part of the screen. */
@@ -19,7 +19,9 @@ export function useReadingPosition(lessonId: string) {
     function save() {
       window.clearTimeout(timer);
       timer = undefined;
-      const blocks = [...document.querySelectorAll<HTMLElement>("[data-block]")];
+      const blocks = [
+        ...(lessonRoot(lessonId)?.querySelectorAll<HTMLElement>("[data-block]") ?? []),
+      ];
       const line = window.innerHeight * READING_LINE;
       let index = blocks.findLastIndex(
         (block) => isShown(block) && block.getBoundingClientRect().top <= line,

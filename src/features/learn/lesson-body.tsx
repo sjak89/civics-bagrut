@@ -20,7 +20,7 @@ import { LessonQuiz } from "./lesson-quiz";
 import { LessonScore } from "./lesson-score";
 import { DistinctionTable, VisualFigure } from "./lesson-visuals";
 import { LiveLesson } from "./live/live-lesson";
-import { openPlace } from "./open-place";
+import { lessonRoot, openPart, openPlace } from "./open-place";
 import { SelectionBar } from "./selection-bar";
 import { useLessonResult } from "./use-lesson-result";
 import { useReadingPosition } from "./use-reading-position";
@@ -63,7 +63,7 @@ function Reader({ details, chapterOf }: React.ComponentProps<typeof LessonBody>)
   // A link to a paragraph arrives before the lesson does, and its text is in a closed box.
   React.useEffect(() => {
     const open = () => {
-      if (window.location.hash) openPlace(document.getElementById(window.location.hash.slice(1)));
+      if (window.location.hash) openPart(lesson.id, window.location.hash.slice(1));
     };
     const timer = window.setTimeout(open);
     window.addEventListener("hashchange", open);
@@ -71,20 +71,31 @@ function Reader({ details, chapterOf }: React.ComponentProps<typeof LessonBody>)
       window.clearTimeout(timer);
       window.removeEventListener("hashchange", open);
     };
-  }, []);
+  }, [lesson.id]);
   const parts = lessonParts(details, chapterOf);
   const hasCheck = content.quiz.length > 0;
 
   return (
-    <div className="space-y-4 sm:space-y-5">
+    <div data-lesson={lesson.id} className="space-y-4 sm:space-y-5">
       <LiveLesson
         details={details}
         onFinished={() => void result.setCompleted(true)}
         ending={(close) => (
-          <LessonEnding result={result} hasCheck={hasCheck} next={next} close={close} />
+          <LessonEnding
+            result={result}
+            hasCheck={hasCheck}
+            next={next}
+            close={close}
+            openCheck={() => openPart(lesson.id, "check", "smooth")}
+          />
         )}
       />
-      <LessonScore result={result} hasCheck={hasCheck} next={next} />
+      <LessonScore
+        result={result}
+        hasCheck={hasCheck}
+        next={next}
+        openPart={(id) => openPart(lesson.id, id, "smooth")}
+      />
       <Card className="p-5 sm:p-6">
         <section aria-labelledby="check">
           <h2 id="check" className="mb-3 scroll-mt-24 text-lg font-bold sm:text-xl">
@@ -193,9 +204,10 @@ function ContinueReading({ details }: { details: LessonDetails }) {
         type="button"
         className="min-h-10 flex-1 text-start text-[0.9375rem] font-medium text-primary"
         onClick={() => {
-          const block = document.getElementById(lastBlockId);
+          const root = lessonRoot(lesson.id);
+          const block = root?.querySelector(`#${CSS.escape(lastBlockId)}`);
           // A rewritten lesson may not have the paragraph any more. The percent still helps.
-          const blocks = document.querySelectorAll("[data-block]");
+          const blocks = root?.querySelectorAll("[data-block]") ?? [];
           openPlace(
             block ?? blocks[Math.floor(((blocks.length - 1) * lesson.position) / 100)],
             "smooth",

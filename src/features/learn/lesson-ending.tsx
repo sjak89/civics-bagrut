@@ -16,11 +16,13 @@ export function LessonEnding({
   hasCheck,
   next,
   close,
+  openCheck,
 }: {
   result: LessonResult;
   hasCheck: boolean;
   next: LessonDetails["next"];
   close(): void;
+  openCheck(): void;
 }) {
   const { completed, checkScore, error, setCompleted } = result;
   if (!completed) {
@@ -56,9 +58,7 @@ export function LessonEnding({
             onClick={() => {
               close();
               // The page can scroll only after the film has left the screen.
-              window.setTimeout(() => {
-                document.getElementById("check")?.scrollIntoView({ behavior: "smooth" });
-              }, 100);
+              window.setTimeout(openCheck, 100);
             }}
           >
             <ListChecks aria-hidden />

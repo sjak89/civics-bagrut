@@ -338,7 +338,7 @@ test("mixed practice has every type, fits the screen and is saved", async ({ pag
   }
   await expect(finished(page)).toBeVisible();
   await expectFits(page);
-  for (const row of await main(page).locator("summary").all()) await row.click();
+  for (const row of await main(page).locator("summary:visible").all()) await row.click();
   await expectFits(page);
   expect(types.size).toBe(5);
 

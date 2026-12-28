@@ -18,10 +18,12 @@ export function LessonScore({
   result,
   hasCheck,
   next,
+  openPart,
 }: {
   result: LessonResult;
   hasCheck: boolean;
   next: LessonDetails["next"];
+  openPart(id: string): void;
 }) {
   const { completed, checkScore, isSaving, error, setCompleted } = result;
   const most = FINISH_POINTS + (hasCheck ? CHECK_POINTS : 0);
@@ -55,7 +57,7 @@ export function LessonScore({
         <ul className="mt-4 grid gap-2 sm:grid-cols-2">
           <Goal
             icon={CirclePlay}
-            href="#live-lesson"
+            onOpen={() => openPart("live-lesson")}
             title="לסיים את השיעור"
             points={completed ? FINISH_POINTS : 0}
             most={FINISH_POINTS}
@@ -64,7 +66,7 @@ export function LessonScore({
           {hasCheck && (
             <Goal
               icon={ListChecks}
-              href="#check"
+              onOpen={() => openPart("check")}
               title="בדיקת הבנה"
               points={checkPoints(checkScore)}
               most={CHECK_POINTS}
@@ -104,14 +106,14 @@ export function LessonScore({
 
 function Goal({
   icon: Icon,
-  href,
+  onOpen,
   title,
   points,
   most,
   isDone,
 }: {
   icon: typeof Check;
-  href: string;
+  onOpen(): void;
   title: string;
   points: number;
   most: number;
@@ -119,9 +121,10 @@ function Goal({
 }) {
   return (
     <li>
-      <a
-        href={href}
-        className="flex min-h-13 items-center gap-3 rounded-md bg-secondary/70 px-3.5 py-2 transition-colors hover:bg-secondary"
+      <button
+        type="button"
+        onClick={onOpen}
+        className="flex min-h-13 w-full items-center gap-3 rounded-md bg-secondary/70 px-3.5 py-2 transition-colors hover:bg-secondary"
       >
         <span
           className={cn(
@@ -135,13 +138,13 @@ function Goal({
             <Icon className="size-4" aria-hidden />
           )}
         </span>
-        <span className="flex-1 text-[0.9375rem] font-medium">{title}</span>
+        <span className="flex-1 text-start text-[0.9375rem] font-medium">{title}</span>
         <span className="text-sm font-semibold text-muted-foreground tabular-nums">
           <bdi>
             {points}/{most}
           </bdi>
         </span>
-      </a>
+      </button>
     </li>
   );
 }

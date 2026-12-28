@@ -277,3 +277,25 @@ test("a lesson can be marked as finished by hand, and back", async ({ page, stud
   await expect(page.getByText("הסיום לא נשמר. אין חיבור.")).toBeVisible();
   await expect(page.getByText("עוד לא סיימת את השיעור")).toBeVisible();
 });
+
+test("the next lesson leads to its own parts, not to those of the one before", async ({ page }) => {
+  await page.setViewportSize({ width: 393, height: 852 });
+  await addMaterial(page, "חומר.txt", rule);
+  await addMaterial(
+    page,
+    "שלישי.txt",
+    "# נושא חדש",
+    "זהו נושא שלא מופיע ברשימת הנושאים של הבגרות, והוא מתואר רק בקובץ הזה.",
+  );
+  await openLesson(page);
+  await page.getByRole("link", { name: /השיעור הבא/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "שיעור חדש מהקובץ" })).toBeVisible();
+  // By role, because the page before stays in the document, hidden.
+  await expect(page.getByRole("heading", { name: "עוד לא סיימת את השיעור" })).toBeVisible({
+    timeout: 30_000,
+  });
+  const question = page.getByRole("group", { name: /שאלה ראשונה/ });
+  await expect(question).not.toBeInViewport({ ratio: 0.9 });
+  await page.getByRole("button", { name: /בדיקת הבנה/ }).click();
+  await expect(question).toBeInViewport({ ratio: 0.9 });
+});
