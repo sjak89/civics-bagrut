@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { Notice } from "@/components/shared/notice";
+import { SkeletonText } from "@/components/shared/page-skeleton";
 import { Card } from "@/components/ui/card";
 import { callApi } from "@/lib/api/client";
 
@@ -58,6 +59,8 @@ export function ExamGrading({ examId, error }: { examId: string; error: string |
             {message}
           </Notice>
         )}
+        {/* The place of what is on its way. */}
+        <SkeletonText lines={5} className="mt-8 w-full max-w-2xl" />
       </div>
     </Card>
   );
