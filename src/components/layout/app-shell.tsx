@@ -2,6 +2,7 @@ import * as React from "react";
 
 import { AppHeader } from "@/components/layout/app-header";
 import { Aurora } from "@/components/layout/aurora";
+import { KeepFresh } from "@/components/layout/keep-fresh";
 import { MobileNav } from "@/components/layout/mobile-nav";
 import { PageMotion } from "@/components/layout/page-motion";
 import { Sidebar } from "@/components/layout/sidebar";
@@ -31,6 +32,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <MobileNav />
       <React.Suspense>
         <StudyTimer />
+        <KeepFresh />
       </React.Suspense>
     </div>
   );

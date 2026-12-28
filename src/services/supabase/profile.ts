@@ -5,11 +5,14 @@ import { cache } from "react";
 
 import { routes } from "@/config/navigation";
 import { requireSession } from "@/lib/auth/session";
+import { keep } from "@/lib/kept";
 import type { Preferences } from "@/types/domain";
 
 import type { ProfileService } from "../contracts";
 
 const getProfile = cache(async () => {
+  "use cache: private";
+  keep();
   const { supabase, userId } = await requireSession();
   const { data, error } = await supabase
     .from("users")

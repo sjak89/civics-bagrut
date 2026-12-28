@@ -10,7 +10,7 @@ import { Progress } from "@/components/ui/progress";
 import { routes } from "@/config/navigation";
 import { ChapterBrowser } from "@/features/learn/chapter-browser";
 import { FilmMaker } from "@/features/learn/live/film-maker";
-import { requireSession } from "@/lib/auth/session";
+import { requireUserId } from "@/lib/auth/session";
 import { countLabel } from "@/lib/format";
 import { splitByMaterial } from "@/lib/progress";
 import { services } from "@/services";
@@ -18,8 +18,8 @@ import { services } from "@/services";
 export const metadata: Metadata = { title: "מרכז הלמידה" };
 
 export default async function LearnPage() {
-  const [{ userId }, chapters, summary] = await Promise.all([
-    requireSession(),
+  const [userId, chapters, summary] = await Promise.all([
+    requireUserId(),
     services.learning.getChapters(),
     services.learning.getSummary(),
   ]);

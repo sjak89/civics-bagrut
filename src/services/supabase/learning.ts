@@ -3,6 +3,7 @@ import "server-only";
 import { cache } from "react";
 
 import { requireSession } from "@/lib/auth/session";
+import { keep } from "@/lib/kept";
 import { totalPoints } from "@/lib/points";
 import { chapterProgress } from "@/lib/progress";
 import { addDays, currentWeek, israelDate, streakDays, type DayRecord } from "@/lib/study-days";
@@ -13,6 +14,8 @@ import type { LearningService } from "../contracts";
 
 /** The curriculum with this student's progress in it. Loaded once per request. */
 export const loadCourse = cache(async () => {
+  "use cache: private";
+  keep();
   const { supabase, userId } = await requireSession();
   const [chapterRows, progressRows, masteryRows, sourceRows, contentRows] = await Promise.all([
     supabase
@@ -100,6 +103,8 @@ function lessonState(concepts: number, status: string | undefined, hasText: bool
 
 /** Every day with study time, answers or finished lessons, for a little over a year. */
 export const loadDays = cache(async () => {
+  "use cache: private";
+  keep();
   const { supabase, userId } = await requireSession();
   const today = israelDate();
   const rows = await supabase

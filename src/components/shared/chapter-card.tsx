@@ -22,6 +22,7 @@ export function ChapterCard({ chapter, className }: { chapter: Chapter; classNam
     <Morph name={`chapter-${chapter.id}`}>
       <Link
         href={routes.chapter(chapter.id)}
+        prefetch
         style={chapterHue(chapter.id)}
         className={cn(
           "group relative isolate flex h-full min-h-72 flex-col overflow-hidden rounded-2xl p-5 text-white shadow-lift transition-[scale,filter] duration-400 ease-spring poster hover:brightness-110 active:scale-[0.96]",

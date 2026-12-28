@@ -3,6 +3,7 @@ import "server-only";
 import { z } from "zod";
 
 import { requireSession } from "@/lib/auth/session";
+import { keep, readNow } from "@/lib/kept";
 import { unwrap } from "@/lib/supabase/result";
 import { allTurns } from "@/server/oral-exam/state";
 import type {
@@ -23,6 +24,8 @@ const minutesOf = (seconds: number) => Math.max(1, Math.round(seconds / 60));
 
 export const oralExamService: OralExamService = {
   async getExams() {
+    "use cache: private";
+    keep();
     const { supabase } = await requireSession();
     const rows = unwrap(
       await supabase
@@ -45,6 +48,7 @@ export const oralExamService: OralExamService = {
 
   async getExam(id) {
     if (!z.uuid().safeParse(id).success) return null;
+    await readNow();
     const { supabase } = await requireSession();
     const exam = unwrap(
       await supabase

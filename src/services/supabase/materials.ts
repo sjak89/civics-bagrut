@@ -3,6 +3,7 @@ import "server-only";
 import { cache } from "react";
 
 import { requireSession } from "@/lib/auth/session";
+import { keep } from "@/lib/kept";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { unwrap } from "@/lib/supabase/result";
 import type {
@@ -52,6 +53,8 @@ function toDocument(row: DocumentRow): StudyDocument {
 const isUuid = (value: string) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(value);
 
 const getDocument = cache<MaterialsService["getDocument"]>(async (id) => {
+  "use cache: private";
+  keep();
   if (!isUuid(id)) return null;
   const { supabase } = await requireSession();
   const row = await supabase
@@ -143,6 +146,8 @@ const OTHER_CHAPTER = "מושגים נוספים";
 
 export const materialsService: MaterialsService = {
   async getDocuments() {
+    "use cache: private";
+    keep();
     const { supabase } = await requireSession();
     const rows = await supabase
       .from("uploaded_documents")
@@ -158,6 +163,8 @@ export const materialsService: MaterialsService = {
   getDocument,
 
   async getPages(documentId) {
+    "use cache: private";
+    keep();
     if (!isUuid(documentId)) return [];
     const { supabase } = await requireSession();
     const rows = await supabase
@@ -170,6 +177,8 @@ export const materialsService: MaterialsService = {
   },
 
   async getKnowledgeChapters() {
+    "use cache: private";
+    keep();
     const { supabase } = await requireSession();
     const [chapters, concepts] = await Promise.all([
       supabase
@@ -204,6 +213,8 @@ export const materialsService: MaterialsService = {
   },
 
   async getKnowledge(chapterId) {
+    "use cache: private";
+    keep();
     const { supabase } = await requireSession();
     const source = `facts:document_facts(${SOURCE_COLUMNS})` as const;
     const [rows, labels] = await Promise.all([
