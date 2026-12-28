@@ -1,23 +1,28 @@
 "use client";
 
-import { ArrowLeft, Check, History, TriangleAlert, X } from "lucide-react";
+import { ArrowLeft, BookOpen, Check, ChevronDown, History, TriangleAlert, X } from "lucide-react";
 import Link from "next/link";
 import * as React from "react";
 
+import { Disclosure } from "@/components/shared/disclosure";
 import { Notice } from "@/components/shared/notice";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { routes } from "@/config/navigation";
+import { formatDuration } from "@/lib/format";
 import type { LessonContent, LessonDetails } from "@/types/domain";
 
 import { AskDialog } from "./ask-dialog";
 import { Block, LessonText } from "./lesson-block";
 import { LessonProvider, useLesson } from "./lesson-context";
-import { LessonOutline, type OutlineItem } from "./lesson-outline";
+import { LessonEnding } from "./lesson-ending";
 import { LessonQuiz } from "./lesson-quiz";
+import { LessonScore } from "./lesson-score";
 import { DistinctionTable, VisualFigure } from "./lesson-visuals";
 import { LiveLesson } from "./live/live-lesson";
+import { openPlace } from "./open-place";
 import { SelectionBar } from "./selection-bar";
+import { useLessonResult } from "./use-lesson-result";
 import { useReadingPosition } from "./use-reading-position";
 
 interface Part {
@@ -52,57 +57,128 @@ export function LessonBody({
 
 function Reader({ details, chapterOf }: React.ComponentProps<typeof LessonBody>) {
   const { markError } = useLesson();
-  const { lesson, content } = details;
+  const { lesson, content, next } = details;
+  const result = useLessonResult(lesson);
   useReadingPosition(lesson.id);
-  // A link to a paragraph arrives before the lesson does, so the browser finds nothing to scroll to.
+  // A link to a paragraph arrives before the lesson does, and its text is in a closed box.
   React.useEffect(() => {
-    const timer = window.setTimeout(() =>
-      document.getElementById(window.location.hash.slice(1))?.scrollIntoView(),
-    );
-    return () => window.clearTimeout(timer);
+    const open = () => {
+      if (window.location.hash) openPlace(document.getElementById(window.location.hash.slice(1)));
+    };
+    const timer = window.setTimeout(open);
+    window.addEventListener("hashchange", open);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("hashchange", open);
+    };
   }, []);
   const parts = lessonParts(details, chapterOf);
-  const outline: OutlineItem[] = parts
-    .filter((part) => part.content)
-    .map(({ id, title }) => ({ id, title }));
+  const hasCheck = content.quiz.length > 0;
 
   return (
-    <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_14rem] lg:gap-8">
-      <div className="min-w-0 space-y-6">
-        <LiveLesson details={details} />
-        <h2 className="pt-2 text-xl font-bold">השיעור בכתב</h2>
-        <ContinueReading details={details} />
-        <LessonOutline items={outline} variant="menu" />
-        <p className="text-sm leading-relaxed text-muted-foreground">
-          כדי להדגיש מילים או לשאול עליהן, מסמנים אותן בטקסט.
-        </p>
-        {parts.map((part) =>
-          part.content || part.empty ? (
-            <Card key={part.id} className="p-5 sm:p-7">
-              <section aria-labelledby={part.id}>
-                <h2 id={part.id} className="mb-4 scroll-mt-24 text-xl font-bold">
-                  {part.title}
-                </h2>
+    <div className="space-y-4 sm:space-y-5">
+      <LiveLesson
+        details={details}
+        onFinished={() => void result.setCompleted(true)}
+        ending={(close) => (
+          <LessonEnding result={result} hasCheck={hasCheck} next={next} close={close} />
+        )}
+      />
+      <LessonScore result={result} hasCheck={hasCheck} next={next} />
+      <Card className="p-5 sm:p-6">
+        <section aria-labelledby="check">
+          <h2 id="check" className="mb-3 scroll-mt-24 text-lg font-bold sm:text-xl">
+            בדיקת הבנה
+          </h2>
+          {hasCheck ? (
+            <LessonQuiz
+              lessonId={lesson.id}
+              questions={content.quiz}
+              bestScore={result.checkScore}
+              onSaved={result.addCheck}
+            />
+          ) : (
+            <p className="leading-relaxed text-muted-foreground">
+              אין עדיין בדיקת הבנה לשיעור הזה.
+            </p>
+          )}
+        </section>
+      </Card>
+      <ContinueReading details={details} />
+      <Disclosure
+        id="lesson-text"
+        icon={<BookOpen />}
+        title="השיעור בכתב"
+        detail={`${formatDuration(lesson.minutes)} קריאה, למי שרוצה גם לקרוא`}
+      >
+        <div className="border-t">
+          <p className="px-4 pt-3.5 pb-2 text-sm leading-relaxed text-muted-foreground sm:px-5">
+            כדי להדגיש מילים או לשאול עליהן, מסמנים אותן בטקסט.
+          </p>
+          {parts.map((part) =>
+            part.content || part.empty ? (
+              <TextPart key={part.id} id={part.id} title={part.title}>
                 {part.content || (
                   <p className="leading-relaxed text-muted-foreground">{part.empty}</p>
                 )}
-              </section>
-            </Card>
-          ) : null,
-        )}
-        <Gaps gaps={content.gaps} />
-        {markError && (
-          <Notice
-            variant="error"
-            role="alert"
-            className="sticky bottom-[calc(6rem+env(safe-area-inset-bottom))] z-30 lg:bottom-6"
-          >
-            הסימון לא נשמר. {markError}
-          </Notice>
-        )}
-      </div>
-      <LessonOutline items={outline} variant="side" />
+              </TextPart>
+            ) : null,
+          )}
+          {content.gaps.length > 0 && (
+            <TextPart id="gaps" title="מה חסר בחומרים שלך" isWarning>
+              <ul className="list-disc space-y-1.5 ps-5 leading-relaxed">
+                {content.gaps.map((gap) => (
+                  <li key={gap}>{gap}</li>
+                ))}
+              </ul>
+              <Button asChild variant="secondary" size="sm" className="mt-4">
+                <Link href={routes.materials}>הוספת חומר</Link>
+              </Button>
+            </TextPart>
+          )}
+        </div>
+      </Disclosure>
+      {markError && (
+        <Notice
+          variant="error"
+          role="alert"
+          className="sticky bottom-[calc(6rem+env(safe-area-inset-bottom))] z-30 lg:bottom-6"
+        >
+          הסימון לא נשמר. {markError}
+        </Notice>
+      )}
     </div>
+  );
+}
+
+/** One line in the box of the written lesson, which opens to its text. */
+function TextPart({
+  id,
+  title,
+  isWarning,
+  children,
+}: {
+  id: string;
+  title: string;
+  isWarning?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <details className="group/part border-t">
+      <summary className="flex min-h-13 cursor-pointer list-none items-center gap-3 px-4 transition-colors hover:bg-accent sm:px-5 [&::-webkit-details-marker]:hidden">
+        {isWarning && <TriangleAlert className="size-5 shrink-0 text-warning" aria-hidden />}
+        <h3 id={id} className="flex-1 scroll-mt-24 font-medium group-open/part:font-bold">
+          {title}
+        </h3>
+        <ChevronDown
+          aria-hidden
+          className="size-4.5 shrink-0 text-muted-foreground transition-transform duration-300 ease-out-soft group-open/part:rotate-180"
+        />
+      </summary>
+      <section aria-labelledby={id} className="px-4 pt-2 pb-6 sm:px-5">
+        {children}
+      </section>
+    </details>
   );
 }
 
@@ -111,7 +187,7 @@ function ContinueReading({ details }: { details: LessonDetails }) {
   const [dismissed, setDismissed] = React.useState(false);
   if (dismissed || !lastBlockId || lesson.position < 5 || lesson.position >= 100) return null;
   return (
-    <div className="flex items-center gap-2 rounded-md bg-primary-soft py-1.5 ps-4 pe-1.5">
+    <div className="flex items-center gap-2 rounded-lg bg-primary-soft py-1.5 ps-4 pe-1.5">
       <History className="size-[1.125rem] shrink-0 text-primary" aria-hidden />
       <button
         type="button"
@@ -120,12 +196,14 @@ function ContinueReading({ details }: { details: LessonDetails }) {
           const block = document.getElementById(lastBlockId);
           // A rewritten lesson may not have the paragraph any more. The percent still helps.
           const blocks = document.querySelectorAll("[data-block]");
-          const target = block ?? blocks[Math.floor(((blocks.length - 1) * lesson.position) / 100)];
-          target?.scrollIntoView({ behavior: "smooth", block: "start" });
+          openPlace(
+            block ?? blocks[Math.floor(((blocks.length - 1) * lesson.position) / 100)],
+            "smooth",
+          );
           setDismissed(true);
         }}
       >
-        להמשיך מהמקום שבו עצרת ({lesson.position}%)
+        להמשיך לקרוא מהמקום שבו עצרת ({lesson.position}%)
       </button>
       <button
         type="button"
@@ -139,29 +217,9 @@ function ContinueReading({ details }: { details: LessonDetails }) {
   );
 }
 
-function Gaps({ gaps }: { gaps: string[] }) {
-  if (gaps.length === 0) return null;
-  return (
-    <section className="rounded-xl bg-warning-soft p-5 sm:p-7" aria-labelledby="gaps">
-      <h2 id="gaps" className="flex items-center gap-2 text-lg font-semibold text-warning">
-        <TriangleAlert className="size-5 shrink-0" aria-hidden />
-        מה חסר בחומרים שלך
-      </h2>
-      <ul className="mt-3 list-disc space-y-1.5 ps-5 leading-relaxed">
-        {gaps.map((gap) => (
-          <li key={gap}>{gap}</li>
-        ))}
-      </ul>
-      <Button asChild variant="outline" size="sm" className="mt-4">
-        <Link href={routes.materials}>הוספת חומר</Link>
-      </Button>
-    </section>
-  );
-}
-
 /** The parts of a lesson, always in the same order. */
 function lessonParts(
-  { lesson, content }: LessonDetails & { content: LessonContent },
+  { content }: LessonDetails & { content: LessonContent },
   chapterOf: Record<string, string>,
 ): Part[] {
   const list = (items: React.ReactNode[], className = "space-y-5") =>
@@ -358,14 +416,6 @@ function lessonParts(
           <Block key={block.id} block={block} className="border-b pb-2 last:border-b-0 last:pb-0" />
         )),
         "space-y-4",
-      ),
-    },
-    {
-      id: "check",
-      title: "בדיקת הבנה",
-      empty: "אין עדיין בדיקת הבנה לשיעור הזה.",
-      content: content.quiz.length > 0 && (
-        <LessonQuiz lessonId={lesson.id} questions={content.quiz} bestScore={lesson.checkScore} />
       ),
     },
   ];

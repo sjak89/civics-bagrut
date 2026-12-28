@@ -1,34 +1,37 @@
 "use client";
 
-import { CircleCheck, CircleX } from "lucide-react";
+import { ArrowLeft, CircleCheck, CircleX, LoaderCircle, RotateCcw } from "lucide-react";
 import { useState } from "react";
 
 import { Notice } from "@/components/shared/notice";
 import { Button } from "@/components/ui/button";
 import { callApi } from "@/lib/api/client";
+import { CHECK_POINTS, checkPoints } from "@/lib/points";
 import { cn } from "@/lib/utils";
 import type { LessonQuizQuestion } from "@/types/domain";
 
-/** The check at the end of a lesson. The server grades it and keeps the best score. */
+/** The check of a lesson, one question at a time. The server grades it and keeps the best score. */
 export function LessonQuiz({
   lessonId,
   questions,
   bestScore,
+  onSaved,
 }: {
   lessonId: string;
   questions: LessonQuizQuestion[];
   bestScore: number | null;
+  onSaved(score: number): void;
 }) {
-  const [answers, setAnswers] = useState<(number | null)[]>(() => questions.map(() => null));
-  const [checked, setChecked] = useState(false);
+  const [answers, setAnswers] = useState<number[]>([]);
+  /** The question on the screen. After the last one comes the result. */
+  const [index, setIndex] = useState(0);
   const [saving, setSaving] = useState(false);
-  const [best, setBest] = useState(bestScore);
   const [error, setError] = useState<string | null>(null);
-  const correct = questions.filter((item, index) => answers[index] === item.correctIndex).length;
-  const complete = answers.every((answer) => answer !== null);
+  const question = questions[index];
+  const chosen = answers.at(index) ?? null;
+  const correct = questions.filter((item, place) => answers[place] === item.correctIndex).length;
 
   async function save() {
-    setChecked(true);
     setSaving(true);
     setError(null);
     const result = await callApi<{ score: number }>(
@@ -36,102 +39,132 @@ export function LessonQuiz({
       { body: { answers } },
     );
     setSaving(false);
-    if (result.ok) setBest((current) => Math.max(current ?? 0, result.data.score));
+    if (result.ok) onSaved(result.data.score);
     else setError(result.message);
+  }
+  function goOn() {
+    setIndex(index + 1);
+    if (index === questions.length - 1) void save();
   }
 
   return (
-    <div className="space-y-6">
-      {best !== null && !checked && (
-        <p className="text-sm text-muted-foreground">התוצאה הטובה ביותר שלך: {best}</p>
-      )}
-      <ol className="space-y-7">
-        {questions.map((item, index) => (
-          <li key={index}>
-            <fieldset disabled={checked}>
-              <legend className="leading-relaxed font-medium">
-                {index + 1}. {item.question}
-              </legend>
-              <div className="mt-3 space-y-2">
-                {item.options.map((option, value) => {
-                  const chosen = answers[index] === value;
-                  const right = checked && value === item.correctIndex;
-                  const wrong = checked && chosen && !right;
-                  return (
-                    <label
-                      key={value}
-                      className={cn(
-                        "flex min-h-12 cursor-pointer items-center gap-3 rounded-md border px-4 py-2.5 leading-relaxed transition-colors has-focus-visible:outline-2 has-focus-visible:outline-ring",
-                        !checked && "hover:bg-accent",
-                        chosen && !checked && "border-primary bg-primary-soft",
-                        right && "border-success bg-success-soft",
-                        wrong && "border-destructive bg-destructive-soft",
-                      )}
-                    >
-                      <input
-                        type="radio"
-                        name={`check-${index}`}
-                        checked={chosen}
-                        onChange={() =>
-                          setAnswers((current) =>
-                            current.map((answer, place) => (place === index ? value : answer)),
-                          )
-                        }
-                        className="size-4 shrink-0 accent-primary"
-                      />
-                      <span className="min-w-0 flex-1">{option}</span>
-                      {right && (
-                        <CircleCheck
-                          className="size-5 shrink-0 text-success"
-                          aria-label="התשובה הנכונה"
-                        />
-                      )}
-                      {wrong && (
-                        <CircleX
-                          className="size-5 shrink-0 text-destructive"
-                          aria-label="התשובה שלך, לא נכונה"
-                        />
-                      )}
-                    </label>
-                  );
-                })}
-              </div>
-            </fieldset>
-            {checked && (
-              <p className="mt-2.5 leading-relaxed text-muted-foreground">{item.explanation}</p>
+    <div>
+      <div className="flex items-center justify-between gap-3 text-sm text-muted-foreground">
+        <span>{question ? `שאלה ${index + 1} מתוך ${questions.length}` : "סיימת את הבדיקה"}</span>
+        <span>
+          {bestScore === null
+            ? `עד ${CHECK_POINTS} נקודות`
+            : `התוצאה הטובה ביותר שלך: ${bestScore}`}
+        </span>
+      </div>
+      <div aria-hidden className="mt-2.5 flex gap-1.5">
+        {questions.map((item, place) => (
+          <span
+            key={place}
+            className={cn(
+              "h-1.5 flex-1 rounded-full transition-colors duration-300",
+              answers[place] === undefined
+                ? place === index
+                  ? "bg-primary/35"
+                  : "bg-track"
+                : answers[place] === item.correctIndex
+                  ? "bg-success"
+                  : "bg-destructive",
             )}
-          </li>
+          />
         ))}
-      </ol>
+      </div>
 
-      {checked ? (
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-md bg-secondary p-4">
-          <p role="status" className="font-semibold">
-            {correct} מתוך {questions.length} תשובות נכונות
+      {question ? (
+        <div key={index} className="mt-5 animate-in duration-300 fade-in slide-in-from-left-4">
+          <fieldset disabled={chosen !== null}>
+            <legend className="text-lg leading-snug font-semibold">{question.question}</legend>
+            <div className="mt-4 space-y-2.5">
+              {question.options.map((option, value) => {
+                const right = chosen !== null && value === question.correctIndex;
+                const wrong = chosen === value && !right;
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    onClick={() => setAnswers([...answers, value])}
+                    className={cn(
+                      "flex min-h-13 w-full items-center gap-3 rounded-lg bg-secondary/70 px-4 py-3 text-start leading-snug font-medium transition-[background-color,transform] duration-200",
+                      chosen === null && "hover:bg-secondary active:scale-[0.985]",
+                      chosen !== null && !right && !wrong && "opacity-55",
+                      right && "bg-success-soft text-success",
+                      wrong && "bg-destructive-soft text-destructive",
+                    )}
+                  >
+                    <span className="min-w-0 flex-1">{option}</span>
+                    {right && (
+                      <CircleCheck className="size-5 shrink-0" aria-label="התשובה הנכונה" />
+                    )}
+                    {wrong && (
+                      <CircleX className="size-5 shrink-0" aria-label="התשובה שלך, לא נכונה" />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
+          <div aria-live="polite">
+            {chosen !== null && (
+              <p className="mt-4 leading-relaxed">
+                <strong className="font-semibold">
+                  {chosen === question.correctIndex ? "נכון! " : "לא בדיוק. "}
+                </strong>
+                <span className="text-muted-foreground">{question.explanation}</span>
+              </p>
+            )}
+          </div>
+          {chosen !== null && (
+            <Button className="mt-4 w-full sm:w-auto" onClick={goOn}>
+              {index === questions.length - 1 ? "לתוצאה" : "לשאלה הבאה"}
+              <ArrowLeft aria-hidden />
+            </Button>
+          )}
+        </div>
+      ) : (
+        <div className="mt-6 animate-in text-center duration-300 zoom-in-95 fade-in">
+          <p role="status">
+            <span className="block text-2xl font-bold">
+              {correct} מתוך {questions.length} תשובות נכונות
+            </span>
+            {!error && (
+              <span className="mt-1 block text-muted-foreground">
+                {saving
+                  ? "שומרים את התוצאה"
+                  : `${checkPoints(Math.round((100 * correct) / questions.length))} מתוך ${CHECK_POINTS} נקודות בניסיון הזה`}
+              </span>
+            )}
           </p>
           <Button
-            variant="outline"
+            variant="secondary"
+            className="mt-4"
+            disabled={saving}
             onClick={() => {
-              setAnswers(questions.map(() => null));
-              setChecked(false);
+              setAnswers([]);
+              setIndex(0);
               setError(null);
             }}
           >
+            {saving ? (
+              <LoaderCircle className="animate-spin" aria-hidden />
+            ) : (
+              <RotateCcw aria-hidden />
+            )}
             ניסיון נוסף
           </Button>
+          {error && (
+            <Notice variant="error" role="alert" className="mt-4 text-start">
+              התוצאה לא נשמרה. {error}{" "}
+              <button type="button" onClick={save} disabled={saving} className="min-h-10 underline">
+                שמירה מחדש
+              </button>
+            </Notice>
+          )}
         </div>
-      ) : (
-        <Button onClick={save} disabled={!complete}>
-          בדיקת התשובות
-        </Button>
-      )}
-      {error && (
-        <Notice variant="error" role="alert">
-          התוצאה לא נשמרה. {error}{" "}
-          <button type="button" onClick={save} disabled={saving} className="min-h-10 underline">
-            שמירה מחדש
-          </button>
-        </Notice>
       )}
     </div>
   );

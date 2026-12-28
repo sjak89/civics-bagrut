@@ -35,7 +35,7 @@ test("an iPhone gets its icon, its name and a launch image of the exact size", a
   const meta = (name: string) => page.locator(`meta[name="${name}"]`);
   await expect(meta("apple-mobile-web-app-capable")).toHaveAttribute("content", "yes");
   await expect(meta("apple-mobile-web-app-title")).toHaveAttribute("content", "אזרחות בגרות");
-  await expect(meta("theme-color")).toHaveAttribute("content", "#f5f7fa");
+  await expect(meta("theme-color")).toHaveAttribute("content", "#f5f5f7");
   await expect(meta("viewport")).toHaveAttribute("content", /viewport-fit=cover/);
 
   const touchIcon = await page.locator('link[rel="apple-touch-icon"]').getAttribute("href");

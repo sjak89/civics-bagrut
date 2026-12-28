@@ -4,6 +4,7 @@ import { expectFits } from "./layout";
 import { card, textFile, upload } from "./materials";
 import { writeSpeech } from "./speech";
 import { expect, test } from "./student";
+import { admin } from "./support";
 
 test.use({
   permissions: ["microphone"],
@@ -34,7 +35,7 @@ const start = (page: Page) => page.getByRole("button", { name: "התחלת הש�
 const isScene = (page: Page, kind: string) =>
   expect(theatre(page).locator(`[data-scene="${kind}"]`)).toBeVisible({ timeout: 20_000 });
 
-test("the teacher speaks and shows the whole lesson", async ({ page }) => {
+test("the teacher speaks and shows the whole lesson", async ({ page, student }) => {
   await openLesson(page);
   // The smallest iPhone.
   await page.setViewportSize({ width: 320, height: 568 });
@@ -53,10 +54,25 @@ test("the teacher speaks and shows the whole lesson", async ({ page }) => {
   await expect(async () => {
     const option = theatre(page).locator('[data-scene="check"] li button:enabled').first();
     if (await option.isVisible()) await option.click({ timeout: 1000 });
-    await expect(theatre(page).getByText("סיימנו! רוצים עוד סיבוב?")).toBeVisible({
-      timeout: 1000,
-    });
+    await expect(theatre(page).getByText("סיימת את השיעור!")).toBeVisible({ timeout: 1000 });
   }).toPass({ timeout: 30_000 });
+  // The end of the film finishes the lesson, gives its points and leads to the check.
+  await expect(theatre(page).getByText("50 נקודות על הסיום")).toBeVisible();
+  await expect
+    .poll(async () => {
+      const { data } = await admin
+        .from("learning_progress")
+        .select("status")
+        .eq("user_id", student.id);
+      return data;
+    })
+    .toEqual([{ status: "completed" }]);
+  await theatre(page)
+    .getByRole("button", { name: /בדיקת הבנה/ })
+    .click();
+  await expect(theatre(page)).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "בדיקת הבנה" })).toBeInViewport();
+  await expect(page.getByText("צברת 50 מתוך 100 נקודות")).toBeVisible();
 });
 
 test("a pause, a typed question and a spoken question", async ({ page }) => {

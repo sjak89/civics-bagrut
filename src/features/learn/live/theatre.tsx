@@ -33,10 +33,13 @@ const round =
 export function TheatreDialog({
   player,
   title,
+  ending,
   onClose,
 }: {
   player: LessonPlayer | null;
   title: string;
+  /** Shown when the film is over, instead of a plain sentence. */
+  ending?: React.ReactNode;
   onClose(): void;
 }) {
   React.useEffect(() => () => player?.close(), [player]);
@@ -50,14 +53,22 @@ export function TheatreDialog({
           className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-navy pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-white outline-none lg:inset-x-[max(2rem,calc(50%-32rem))] lg:rounded-2xl lg:[@media(min-height:760px)]:inset-y-8"
         >
           <DialogPrimitive.Title className="sr-only">סרטון עם המורה: {title}</DialogPrimitive.Title>
-          {player && <Theatre player={player} title={title} />}
+          {player && <Theatre player={player} title={title} ending={ending} />}
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
   );
 }
 
-function Theatre({ player, title }: { player: LessonPlayer; title: string }) {
+function Theatre({
+  player,
+  title,
+  ending,
+}: {
+  player: LessonPlayer;
+  title: string;
+  ending?: React.ReactNode;
+}) {
   const state = React.useSyncExternalStore(
     player.subscribe,
     player.getSnapshot,
@@ -164,10 +175,14 @@ function Theatre({ player, title }: { player: LessonPlayer; title: string }) {
           </Button>
         </div>
       ) : phase === "finished" ? (
-        <div className="space-y-3 p-4 sm:p-5">
-          <p className="text-lg font-semibold">סיימנו! רוצים עוד סיבוב?</p>
+        <div className="space-y-4 p-4 sm:p-5">
+          {ending ?? <p className="text-lg font-semibold">סיימנו! רוצים עוד סיבוב?</p>}
           <div className="flex flex-wrap gap-2.5">
-            <Button variant="inverse" onClick={player.again}>
+            <Button
+              variant="inverse"
+              className={cn(ending && "bg-white/10 text-white hover:bg-white/20")}
+              onClick={player.again}
+            >
               <Sparkles aria-hidden />
               הסבר חדש עם דוגמאות אחרות
             </Button>

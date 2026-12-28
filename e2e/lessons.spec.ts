@@ -17,7 +17,20 @@ async function addMaterial(page: Page, name: string, ...lines: string[]) {
 
 async function openLesson(page: Page) {
   await page.goto(LESSON);
-  await expect(page.getByRole("heading", { name: "הסבר מלא" })).toBeVisible({ timeout: 30_000 });
+  await openText(page);
+}
+
+/** The written lesson waits in a closed box, and every part of it in another one. */
+async function openText(page: Page) {
+  await expect(page.getByRole("heading", { name: "השיעור בכתב" })).toBeVisible({
+    timeout: 30_000,
+  });
+  await page.locator("#lesson-text").evaluate((box: HTMLDetailsElement) => {
+    box.open = true;
+    box.querySelectorAll<HTMLDetailsElement>(":scope details:has(> section)").forEach((part) => {
+      part.open = true;
+    });
+  });
 }
 
 test("material turns into a lesson with all of its parts and sources", async ({ page }) => {
@@ -40,13 +53,20 @@ test("material turns into a lesson with all of its parts and sources", async ({ 
     "טעויות נפוצות",
     "שאלות בסגנון הבגרות",
     "לזכור לבחינה",
-    "בדיקת הבנה",
     "מה חסר בחומרים שלך",
   ];
-  await expect(page.getByRole("heading", { name: parts[0] })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("button", { name: "התחלת השיעור" })).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect(page.getByRole("heading", { level: 2, name: "בדיקת הבנה" })).toBeVisible();
+  // The text is out of the way until the student asks for it, one part at a time.
+  await expect(page.getByRole("heading", { name: parts[0] })).toBeHidden();
+  await page.getByRole("heading", { name: "השיעור בכתב" }).click();
   for (const name of parts) {
-    await expect(page.getByRole("heading", { level: 2, name })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 3, name })).toBeVisible();
   }
+  await expect(page.getByText(court).first()).toBeHidden();
+  await page.getByRole("heading", { level: 3, name: parts[0] }).click();
   await expect(page.getByText(court).first()).toBeVisible();
   // What the AI added is told apart from what the file says, and the file opens at the source.
   await expect(page.getByText("נכתב על ידי ה־AI").first()).toBeVisible();
@@ -101,27 +121,34 @@ test("marks, highlights, questions and the check are saved", async ({ page, stud
   await page.keyboard.press("Escape");
 
   const check = page.getByRole("region", { name: "בדיקת הבנה" });
-  await expect(check.getByRole("button", { name: "בדיקת התשובות" })).toBeDisabled();
+  await expect(page.getByText("עוד לא סיימת את השיעור")).toBeVisible();
   await check
     .getByRole("group", { name: /שאלה ראשונה/ })
-    .getByText("נכון", { exact: true })
+    .getByRole("button", { name: "נכון", exact: true })
     .click();
+  await expect(check.getByText("נכון!")).toBeVisible();
+  await check.getByRole("button", { name: "לשאלה הבאה" }).click();
   await check
     .getByRole("group", { name: /שאלה שנייה/ })
-    .getByText("שגוי", { exact: true })
+    .getByRole("button", { name: "שגוי", exact: true })
     .click();
+  await expect(check.getByText("לא בדיוק.")).toBeVisible();
   const graded = page.waitForResponse("**/check");
-  await check.getByRole("button", { name: "בדיקת התשובות" }).click();
+  const saved = page.waitForResponse("**/progress");
+  await check.getByRole("button", { name: "לתוצאה" }).click();
   await expect(check.getByText("1 מתוך 2 תשובות נכונות")).toBeVisible();
   expect((await (await graded).json()).data).toEqual({ score: 50 });
 
-  const saved = page.waitForResponse("**/progress");
-  await page.getByRole("button", { name: "סימון השיעור כהושלם" }).click();
+  // Answering the check finishes the lesson: 50 points, and half of the other 50.
   await saved;
-  await expect(page.getByRole("button", { name: "השיעור הושלם" })).toBeVisible();
+  await expect(page.getByText("סיימת את השיעור!")).toBeVisible();
+  await expect(page.getByText("צברת 75 מתוך 100 נקודות")).toBeVisible();
+  await expect(page.getByRole("banner").getByRole("link", { name: /^75 נקודות/ })).toBeVisible();
 
   // Everything is still there after a new visit.
   await page.reload();
+  await expect(page.getByText("סיימת את השיעור!")).toBeVisible();
+  await openText(page);
   await expect(block.locator("mark")).toBeVisible();
   await expect(block.getByRole("button", { name: /שאלה ל־AI/ })).toContainText("2");
   await expect(page.getByText("התוצאה הטובה ביותר שלך: 50")).toBeVisible();
@@ -143,7 +170,7 @@ test("the lesson continues from the last position", async ({ page }) => {
   await page.setViewportSize({ width: 393, height: 852 });
   await addMaterial(page, "חומר.txt", rule, court);
   await openLesson(page);
-  await expect(page.getByRole("button", { name: /להמשיך מהמקום/ })).toBeHidden();
+  await expect(page.getByRole("button", { name: /להמשיך לקרוא/ })).toBeHidden();
   await page.waitForLoadState("networkidle");
   const saved = page.waitForResponse("**/position");
   await page
@@ -153,7 +180,7 @@ test("the lesson continues from the last position", async ({ page }) => {
 
   await page.goto("/");
   await page.getByRole("link", { name: "המשך השיעור" }).click();
-  await page.getByRole("button", { name: /להמשיך מהמקום שבו עצרת/ }).click();
+  await page.getByRole("button", { name: /להמשיך לקרוא מהמקום שבו עצרת/ }).click();
   await expect(page.getByText("תיקון לדוגמה.")).toBeInViewport();
 });
 
@@ -171,7 +198,7 @@ test("new material updates a lesson that was written, and adds new topics", asyn
   );
   await expect(async () => {
     await page.goto(LESSON);
-    await expect(page.getByText(court).first()).toBeVisible({ timeout: 2000 });
+    await expect(page.locator("#lesson-text")).toContainText(court, { timeout: 2000 });
   }).toPass({ timeout: 30_000 });
   await expect(page.getByText("מבוסס על 2 קבצים שלך")).toBeVisible();
 
@@ -197,7 +224,9 @@ test("a failed lesson says why, and continues after another try", async ({ page 
     timeout: 30_000,
   });
   await page.getByRole("button", { name: "ניסיון חוזר" }).click();
-  await expect(page.getByRole("heading", { name: "הסבר מלא" })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("button", { name: "התחלת השיעור" })).toBeVisible({
+    timeout: 30_000,
+  });
 });
 
 test("another student cannot read, write, mark or ask", async ({ page, browser, baseURL }) => {
@@ -222,4 +251,29 @@ test("another student cannot read, write, mark or ask", async ({ page, browser, 
     expect((await direct.from(table).select("*")).data).toEqual([]);
   }
   await other.context.close();
+});
+
+test("a lesson can be marked as finished by hand, and back", async ({ page, student }) => {
+  await addMaterial(page, "חומר.txt", rule);
+  await openLesson(page);
+  const status = async () =>
+    (await admin.from("learning_progress").select("status").eq("user_id", student.id)).data;
+  let saved = page.waitForResponse("**/progress");
+  await page.getByRole("button", { name: "סימון כהושלם" }).click();
+  await expect(page.getByText("סיימת את השיעור!")).toBeVisible();
+  await saved;
+  expect(await status()).toEqual([{ status: "completed" }]);
+  saved = page.waitForResponse("**/progress");
+  await page.getByRole("button", { name: "ביטול הסיום" }).click();
+  await saved;
+  await expect(page.getByText("עוד לא סיימת את השיעור")).toBeVisible();
+  expect(await status()).toEqual([{ status: "in_progress" }]);
+
+  // A finish that was not saved is not shown as one.
+  await page.route("**/progress", (route) =>
+    route.fulfill({ status: 503, json: { error: { code: "down", message: "אין חיבור." } } }),
+  );
+  await page.getByRole("button", { name: "סימון כהושלם" }).click();
+  await expect(page.getByText("הסיום לא נשמר. אין חיבור.")).toBeVisible();
+  await expect(page.getByText("עוד לא סיימת את השיעור")).toBeVisible();
 });

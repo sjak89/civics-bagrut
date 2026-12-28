@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 
-import { expectFits } from "./layout";
+import { expectFits, openBoxes } from "./layout";
 import { addHistory, addOralExam, addRound, addStudyTime, addWrittenExam } from "./learning-data";
 import { card, textFile, upload } from "./materials";
 import { expect, test } from "./student";
@@ -69,6 +69,7 @@ for (const [name, viewport] of Object.entries({
     await page.setViewportSize(viewport);
     await addHistory(student.id);
     await page.goto("/statistics");
+    await openBoxes(page);
     for (const name of [
       "ציון ממוצע בכל שבוע",
       "הציון בכל בחינה בעל פה",
@@ -86,6 +87,7 @@ for (const [name, viewport] of Object.entries({
     await expectFits(page);
     await page.goto("/");
     await expect(page.getByRole("heading", { name: "מה כדאי לחזק" })).toBeVisible();
+    await openBoxes(page);
     await expectFits(page);
   });
 }

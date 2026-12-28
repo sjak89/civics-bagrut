@@ -84,7 +84,7 @@ export function FocusRounds({
               type="button"
               disabled={isBusy || count === 0}
               onClick={() => start(name, input)}
-              className="group flex h-full w-full items-center gap-4 rounded-xl border bg-card p-4 text-start shadow-card transition-[box-shadow,transform] duration-300 ease-out-soft enabled:hover:-translate-y-0.5 enabled:hover:shadow-lift disabled:text-muted-foreground sm:p-5"
+              className="group flex h-full w-full items-center gap-4 rounded-xl bg-card p-4 text-start shadow-card transition-[box-shadow,transform] duration-300 ease-out-soft enabled:hover:-translate-y-0.5 enabled:hover:shadow-lift disabled:text-muted-foreground sm:p-5"
             >
               <span className="grid size-11 shrink-0 place-items-center rounded-md bg-primary-soft text-primary group-disabled:bg-secondary group-disabled:text-muted-foreground">
                 {starting === name ? (

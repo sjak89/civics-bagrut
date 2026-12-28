@@ -45,3 +45,13 @@ export async function expectFits(page: Page) {
     expect(small, "touch targets under 40px").toEqual([]);
   }
 }
+
+/** Opens everything on the page that waits in a closed box. */
+export async function openBoxes(page: Page) {
+  await page.waitForLoadState("networkidle"); // The boxes stream in after the page itself.
+  await page.locator("main details").evaluateAll((boxes: HTMLDetailsElement[]) =>
+    boxes.forEach((box) => {
+      box.open = true;
+    }),
+  );
+}

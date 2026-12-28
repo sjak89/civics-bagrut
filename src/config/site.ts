@@ -4,5 +4,5 @@ export const siteConfig = {
   description:
     "פלטפורמת למידה בעברית להכנה לבגרות באזרחות: שיעורים, תרגול, סימולציות ומעקב התקדמות.",
   /** The page background. Browsers and the launch screen need it before the styles load. */
-  background: "#f5f7fa",
+  background: "#f5f5f7",
 } as const;

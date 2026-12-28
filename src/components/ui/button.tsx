@@ -14,8 +14,8 @@ const buttonVariants = cva(
         secondary: "bg-secondary text-secondary-foreground hover:bg-track",
         outline: "border border-input bg-card hover:bg-accent",
         ghost: "hover:bg-accent",
-        soft: "bg-primary-soft text-primary hover:bg-[#dde7ff]",
-        inverse: "bg-white text-navy hover:bg-[#e8eefc]",
+        soft: "bg-primary-soft text-primary hover:bg-[#d8e8f9]",
+        inverse: "bg-white text-navy hover:bg-[#e8e8ed]",
         destructive: "bg-destructive text-white hover:bg-[#a52531]",
       },
       size: {

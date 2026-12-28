@@ -64,7 +64,7 @@ function SourceNumber({ source }: { source: TutorSource }) {
       <PopoverTrigger
         aria-label={`מקור ${source.number}`}
         // The area for a finger is larger than the number itself.
-        className="relative ms-1 inline-grid h-5 min-w-5 place-items-center rounded-full bg-primary-soft px-1 align-[0.1em] text-xs leading-none font-semibold text-primary tabular-nums after:absolute after:-inset-2.5 hover:bg-[#dde7ff]"
+        className="relative ms-1 inline-grid h-5 min-w-5 place-items-center rounded-full bg-primary-soft px-1 align-[0.1em] text-xs leading-none font-semibold text-primary tabular-nums after:absolute after:-inset-2.5 hover:bg-[#d8e8f9]"
       >
         {source.number}
       </PopoverTrigger>
