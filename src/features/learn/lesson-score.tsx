@@ -83,7 +83,7 @@ export function LessonScore({
         <div className="mt-3 flex flex-wrap items-center gap-2 sm:mt-4">
           {next && (
             <Button asChild variant={completed ? "default" : "secondary"} className="max-w-full">
-              <Link href={routes.lesson(next.chapterId, next.lesson.id)}>
+              <Link href={routes.lesson(next.chapterId, next.lesson.id)} prefetch>
                 <span className="truncate">השיעור הבא: {next.lesson.title}</span>
                 <ArrowLeft aria-hidden />
               </Link>

@@ -28,7 +28,11 @@ export function DocumentCard({ document }: { document: StudyDocument }) {
         <div className="min-w-0 flex-1">
           <h3 className="line-clamp-2 leading-snug font-semibold wrap-anywhere">
             {finished ? (
-              <Link href={routes.document(document.id)} className="after:absolute after:inset-0">
+              <Link
+                href={routes.document(document.id)}
+                prefetch
+                className="after:absolute after:inset-0"
+              >
                 <bdi>{document.title ?? document.fileName}</bdi>
               </Link>
             ) : (

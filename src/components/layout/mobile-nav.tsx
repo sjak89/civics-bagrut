@@ -101,6 +101,8 @@ function MobileNavBar({ pathname }: { pathname: string | null }) {
                   <li key={href}>
                     <Link
                       href={href}
+                      // Loaded when the sheet opens, before one of them is chosen.
+                      prefetch
                       onClick={() => setOpen(false)}
                       aria-current={isActive(href) ? "page" : undefined}
                       className={cn(

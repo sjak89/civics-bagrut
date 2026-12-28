@@ -70,7 +70,7 @@ export function TodayHero({ next, plan }: { next: NextLesson; plan: StudyPlan })
               size="lg"
               className="mt-4 h-13 w-full rounded-full text-lg font-semibold sm:w-fit sm:px-10"
             >
-              <Link href={routes.lesson(next.chapterId, next.lesson.id)}>
+              <Link href={routes.lesson(next.chapterId, next.lesson.id)} prefetch>
                 <Play className="fill-current" aria-hidden />
                 {next.lesson.position > 0 ? "המשך השיעור" : "מעבר לשיעור"}
               </Link>
