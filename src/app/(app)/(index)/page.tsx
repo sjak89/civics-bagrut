@@ -12,6 +12,7 @@ import { Journey } from "@/features/dashboard/journey";
 import { Overview } from "@/features/dashboard/overview";
 import { QuickActions } from "@/features/dashboard/quick-actions";
 import { TodayHero } from "@/features/dashboard/today-hero";
+import { InstallRow } from "@/features/install/install-offer";
 import { FilmMaker } from "@/features/learn/live/film-maker";
 import { requireSession } from "@/lib/auth/session";
 import { services } from "@/services";
@@ -39,6 +40,7 @@ export default async function DashboardPage() {
           <ExamCountdown initial={profile.preferences} />
         </div>
         {next && <TodayHero next={next} plan={plan} />}
+        <InstallRow />
         <QuickActions />
       </div>
       <Section title="המסע לבגרות" link={{ href: routes.learn, label: "לכל הפרקים" }}>

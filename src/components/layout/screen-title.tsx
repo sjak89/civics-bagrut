@@ -23,7 +23,7 @@ const screens: Record<string, Screen> = {
   [routes.materials]: { title: "חומרי לימוד" },
   [routes.knowledge]: { title: "בסיס הידע שלי", back: routes.materials },
   [routes.statistics]: { title: "ההתקדמות שלי" },
-  [routes.history()]: { title: "היסטוריית הלמידה", back: routes.statistics },
+  [routes.history()]: { title: "היסטוריה", back: routes.statistics },
   [routes.settings]: { title: "הגדרות" },
 };
 

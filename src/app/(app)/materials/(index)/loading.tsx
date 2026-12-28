@@ -5,7 +5,7 @@ import { SkeletonGrid, SkeletonHeading, SkeletonPage } from "@/components/shared
 export default function MaterialsLoading() {
   return (
     <SkeletonPage action>
-      <Card className="flex h-60 flex-col sm:h-72 items-center justify-center gap-4 rounded-2xl p-5">
+      <Card className="flex h-60 flex-col items-center justify-center gap-4 rounded-2xl p-5 sm:h-72">
         <Skeleton className="size-12 rounded-xl sm:size-16" />
         <Skeleton className="h-5 w-32" />
         <Skeleton className="h-4 w-64 max-w-full" />
