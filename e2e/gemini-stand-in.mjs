@@ -21,9 +21,6 @@ const FAIL_LESSON_ONCE = "שיעורנכשל";
 /** Exams with this word in their material, and gradings with it in an answer, fail once. */
 const FAIL_EXAM_ONCE = "בחינהנכשלת";
 
-/** Questions with this word find the quota of the minute used up. */
-const QUOTA_USED_UP = "מכסהמלאה";
-
 /** The numbered statements of a lesson request. */
 const statementsIn = (text) =>
   [...text.slice(text.indexOf("Statements:")).matchAll(/^(\d+)\. (.*)$/gm)].map(
@@ -681,11 +678,6 @@ async function handle(request, response) {
     return response.end(JSON.stringify({ embeddings }));
   }
   const text = body.input[0].text;
-  if (text.includes(QUOTA_USED_UP)) {
-    response.writeHead(429, { "Content-Type": "application/json" });
-    const message = "Please retry in 50s.";
-    return response.end(JSON.stringify({ error: { code: "rate_limit", message } }));
-  }
   if (body.stream) {
     const tutorMark = text.match(new RegExp(`${FAIL_TUTOR_ONCE}\\S*`))?.[0];
     if (tutorMark && !failed.has(tutorMark)) {

@@ -99,14 +99,18 @@ test("one student who used up the daily part does not stop another", async ({
   expect((await ask(0)).status).toBe(200);
 });
 
-test("a full quota is explained within seconds", async ({ page }) => {
+test("a full quota is explained to the student", async ({ page }) => {
   await logIn(page, await createStudent());
+  // Played here, because a full quota of the stand-in would stop the other tests too.
+  // tests/ai/client.test.ts checks that the server answers at once.
+  const message = "כמה תלמידים משתמשים עכשיו ב־AI יחד. אפשר לנסות שוב בעוד דקה.";
+  await page.route("**/api/tutor/ask", (route) =>
+    route.fulfill({ status: 503, json: { error: { code: "quota", message } } }),
+  );
   await page.goto("/tutor");
-  await page.getByRole("textbox").fill("מכסהמלאה מהי דמוקרטיה?");
+  await page.getByRole("textbox").fill("מהי דמוקרטיה?");
   await page.keyboard.press("Enter");
-  await expect(page.getByText("כמה תלמידים משתמשים עכשיו ב־AI יחד")).toBeVisible({
-    timeout: 10_000,
-  });
+  await expect(page.getByText(message)).toBeVisible();
 });
 
 async function points({ id }: Student) {
