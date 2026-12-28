@@ -5,7 +5,7 @@ import { useEffect } from "react";
 import { appVersion } from "@/config/version";
 
 /** A reload here would stop an exam, a round or a film. */
-const busyPaths = ["/take", "/rounds/", "/oral-exam"];
+const busyPaths = ["/take", "/rounds/", "/oral-exam/"];
 
 function isBusy() {
   return (

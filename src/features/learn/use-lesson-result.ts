@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
 import { callApi } from "@/lib/api/client";
+import { checkPoints, FINISH_POINTS } from "@/lib/points";
+import { addPoints } from "@/lib/shown-points";
 import type { Lesson } from "@/types/domain";
 
 /** A phone often loses the network for a moment, so the save is tried again after each of these. */
@@ -34,6 +36,7 @@ export function useLessonResult(lesson: Lesson): LessonResult {
     if (saved.current === value) return;
     saved.current = value;
     show(value);
+    addPoints(value ? FINISH_POINTS : -FINISH_POINTS);
     setError(null);
     setIsSaving(true);
     const save = () =>
@@ -51,6 +54,7 @@ export function useLessonResult(lesson: Lesson): LessonResult {
     if (result.ok) return router.refresh();
     saved.current = !value;
     show(!value);
+    addPoints(value ? -FINISH_POINTS : FINISH_POINTS);
     setError(result.message);
   }
 
@@ -61,7 +65,9 @@ export function useLessonResult(lesson: Lesson): LessonResult {
     error,
     setCompleted,
     addCheck(score) {
-      setCheckScore((best) => Math.max(best ?? 0, score));
+      const best = Math.max(checkScore ?? 0, score);
+      addPoints(checkPoints(best) - checkPoints(checkScore));
+      setCheckScore(best);
       if (saved.current) router.refresh();
       else void setCompleted(true);
     },
