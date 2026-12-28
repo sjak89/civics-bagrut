@@ -42,7 +42,7 @@ export function Block({
         <button
           type="button"
           onClick={() => setAsking({ blockId: block.id, paragraph: words })}
-          className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-md px-2 text-sm text-ai transition-colors hover:bg-ai-soft"
+          className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-md px-2 text-sm text-ai transition-colors hover:bg-ai-soft"
         >
           <MessageCircleQuestion className="size-[1.125rem]" aria-hidden />
           <span className="max-sm:sr-only">שאלה ל־AI</span>
@@ -71,7 +71,7 @@ function BookmarkButton({ blockId, text }: { blockId: string; text: string }) {
         saved ? removeMark(saved) : addMark("bookmark", blockId, text.slice(0, MAX_MARK_LENGTH))
       }
       className={cn(
-        "grid size-10 shrink-0 place-items-center rounded-md transition-colors hover:bg-accent",
+        "grid size-11 shrink-0 place-items-center rounded-md transition-colors hover:bg-accent",
         saved ? "text-primary" : "text-muted-foreground",
       )}
     >
@@ -112,7 +112,7 @@ export function SourceDetails({ sources }: { sources: KnowledgeSource[] }) {
   }
   return (
     <details>
-      <summary className="inline-flex min-h-10 cursor-pointer list-none items-center rounded-md text-sm font-medium text-primary underline-offset-4 hover:underline [&::-webkit-details-marker]:hidden">
+      <summary className="inline-flex min-h-11 cursor-pointer list-none items-center rounded-md text-sm font-medium text-primary underline-offset-4 hover:underline [&::-webkit-details-marker]:hidden">
         {sources.length} מקורות בחומרים שלך
       </summary>
       <ul className="border-s-2 border-input ps-3">
@@ -164,7 +164,7 @@ export function LessonText({ block, className }: { block: LessonBlock; className
               <button
                 type="button"
                 onClick={() => removeMark(mark)}
-                className="inline-flex min-h-10 max-w-full items-center text-sm text-muted-foreground underline-offset-4 hover:underline"
+                className="inline-flex min-h-11 max-w-full items-center text-sm text-muted-foreground underline-offset-4 hover:underline"
               >
                 <span className="truncate">
                   הסרת ההדגשה ״{mark.text.slice(0, 24)}

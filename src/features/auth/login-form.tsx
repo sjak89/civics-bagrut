@@ -22,7 +22,7 @@ export function LoginForm({ next }: { next: string }) {
         <Field label="סיסמה" name="password" type="password" autoComplete="current-password" />
         <Link
           href={routes.forgotPassword}
-          className="mt-1 inline-flex min-h-10 items-center text-sm font-medium text-primary hover:underline"
+          className="mt-1 inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline"
         >
           שכחתי את הסיסמה
         </Link>

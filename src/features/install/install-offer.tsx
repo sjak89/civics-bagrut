@@ -1,10 +1,11 @@
 "use client";
 
-import { CirclePlay, X } from "lucide-react";
+import { CirclePlay } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { Suspense, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { CloseButton } from "@/components/ui/close-button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { routes } from "@/config/navigation";
 import { cn } from "@/lib/utils";
@@ -55,15 +56,7 @@ function Offer() {
             <span className="block text-sm text-muted-foreground">סרטון קצר, פחות מדקה</span>
           </span>
         </button>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label="סגירה"
-          className="shrink-0 rounded-full text-muted-foreground"
-          onClick={closeOffer}
-        >
-          <X aria-hidden />
-        </Button>
+        <CloseButton onClick={closeOffer} />
       </aside>
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
         <DialogContent side="bottom" className="mx-auto max-w-lg">

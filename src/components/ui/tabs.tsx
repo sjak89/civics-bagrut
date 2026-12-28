@@ -51,7 +51,7 @@ function TabsTrigger({ className, ...props }: React.ComponentProps<typeof TabsPr
   return (
     <TabsPrimitive.Trigger
       className={cn(
-        "relative h-10 flex-1 rounded-full px-4 text-sm font-medium whitespace-nowrap text-muted-foreground transition-[background-color,color,box-shadow] hover:text-foreground focus-visible:-outline-offset-2 data-[state=active]:bg-white/16 data-[state=active]:text-foreground data-[state=active]:shadow-card group-data-measured/tabs:data-[state=active]:bg-transparent group-data-measured/tabs:data-[state=active]:shadow-none",
+        "relative h-11 flex-1 rounded-full px-4 text-sm font-medium whitespace-nowrap text-muted-foreground transition-[background-color,color,box-shadow] hover:text-foreground focus-visible:-outline-offset-2 data-[state=active]:bg-white/16 data-[state=active]:text-foreground data-[state=active]:shadow-card group-data-measured/tabs:data-[state=active]:bg-transparent group-data-measured/tabs:data-[state=active]:shadow-none",
         className,
       )}
       {...props}

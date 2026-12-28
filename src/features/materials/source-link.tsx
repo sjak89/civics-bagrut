@@ -17,7 +17,7 @@ interface Source {
 export function SourceLink({ documentId, documentName, isPdf, page, pageLabel }: Source) {
   const place = pageName(pageLabel, page);
   const className =
-    "inline-flex min-h-10 max-w-full items-center gap-1.5 rounded-md text-sm font-medium text-primary hover:underline";
+    "inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-md text-sm font-medium text-primary hover:underline";
   const content = (
     <>
       <FileText className="size-4 shrink-0" aria-hidden />
@@ -52,7 +52,7 @@ export function SourceLink({ documentId, documentName, isPdf, page, pageLabel }:
 export function Quote({ children, label = "הציטוט מהמקור" }: { children: string; label?: string }) {
   return (
     <details className="group text-sm">
-      <summary className="inline-flex min-h-10 cursor-pointer list-none items-center rounded-md text-muted-foreground underline-offset-4 hover:underline [&::-webkit-details-marker]:hidden">
+      <summary className="inline-flex min-h-11 cursor-pointer list-none items-center rounded-md text-muted-foreground underline-offset-4 hover:underline [&::-webkit-details-marker]:hidden">
         {label}
       </summary>
       <blockquote className="border-s-2 border-input ps-3 pb-1 leading-relaxed text-muted-foreground">

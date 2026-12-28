@@ -66,7 +66,7 @@ export function ConversationList({
                   >
                     <Ellipsis className="size-[1.125rem]" aria-hidden />
                   </PopoverTrigger>
-                  <PopoverContent className="w-44 p-1.5">
+                  <PopoverContent hasClose={false} className="w-44 p-1.5">
                     <MenuItem onClick={() => setChange({ kind: "rename", conversation })}>
                       <PencilLine className="size-4" aria-hidden />
                       שינוי שם

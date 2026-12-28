@@ -7,6 +7,7 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import Link from "@/components/shared/link";
 import { Notice } from "@/components/shared/notice";
 import { Button } from "@/components/ui/button";
+import { CloseButton } from "@/components/ui/close-button";
 import { Card } from "@/components/ui/card";
 import {
   Dialog,
@@ -38,6 +39,7 @@ export function ExamRoom({ exam }: { exam: WrittenExam }) {
   const { secondsLeft, expired } = useDeadline(exam.id, exam.deadlineAt);
   const [partIndex, setPartIndex] = useState(0);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [leaveOpen, setLeaveOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const target = useRef<string | null>(null);
@@ -152,6 +154,11 @@ export function ExamRoom({ exam }: { exam: WrittenExam }) {
           >
             הגשה
           </Button>
+          <CloseButton
+            aria-label="יציאה מהבחינה"
+            className="-me-1.5 sm:-ms-2"
+            onClick={() => setLeaveOpen(true)}
+          />
         </div>
         <Progress
           value={(done / required) * 100}
@@ -180,7 +187,7 @@ export function ExamRoom({ exam }: { exam: WrittenExam }) {
                     aria-current={index === partIndex ? "step" : undefined}
                     onClick={() => goTo(index)}
                     className={cn(
-                      "flex min-h-10 items-center rounded-md px-1 text-sm font-medium whitespace-nowrap transition-colors",
+                      "flex min-h-11 items-center rounded-md px-1 text-sm font-medium whitespace-nowrap transition-colors",
                       index === partIndex ? "text-primary" : "text-muted-foreground",
                     )}
                   >
@@ -280,18 +287,19 @@ export function ExamRoom({ exam }: { exam: WrittenExam }) {
           </div>
           <p className="px-1 text-sm text-muted-foreground">
             השאלות נכתבו על ידי AI מהחומרים שלך, והן לא מבחינה רשמית.{" "}
-            <Link
-              href={routes.simulator}
-              className="font-medium text-primary underline-offset-4 hover:underline"
+            <button
+              type="button"
+              onClick={() => setLeaveOpen(true)}
+              className="min-h-11 font-medium text-primary underline-offset-4 hover:underline"
             >
               יציאה בלי להגיש
-            </Link>
+            </button>
           </p>
         </div>
       </main>
 
       <Dialog open={isOver || confirmOpen} onOpenChange={(open) => !isOver && setConfirmOpen(open)}>
-        <DialogContent>
+        <DialogContent canClose={!isOver}>
           <DialogTitle>
             {expired ? "הזמן נגמר" : isOver ? "הבחינה נסגרה" : "להגיש את הבחינה?"}
           </DialogTitle>
@@ -321,6 +329,26 @@ export function ExamRoom({ exam }: { exam: WrittenExam }) {
                 <Button variant="secondary">חזרה לבחינה</Button>
               </DialogClose>
             )}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={leaveOpen && !isOver} onOpenChange={setLeaveOpen}>
+        <DialogContent>
+          <DialogTitle>לצאת בלי להגיש?</DialogTitle>
+          <DialogDescription>
+            {state === "offline"
+              ? "אין עכשיו חיבור לשרת. מה שלא נשמר בו נשאר רק במכשיר הזה, ויישלח בכניסה הבאה לבחינה."
+              : "התשובות שלך נשמרות, ואפשר להמשיך אחר כך מאותו מקום."}
+            {exam.deadlineAt && " השעון ממשיך לרוץ גם אחרי היציאה."}
+          </DialogDescription>
+          <div className="mt-6 flex flex-col gap-2 sm:flex-row">
+            <DialogClose asChild>
+              <Button>להישאר בבחינה</Button>
+            </DialogClose>
+            <Button asChild variant="secondary">
+              <Link href={routes.simulator}>יציאה</Link>
+            </Button>
           </div>
         </DialogContent>
       </Dialog>
@@ -370,7 +398,7 @@ function QuestionButton({
       aria-label={`שאלה ${question.number}, ${status}`}
       onClick={onClick}
       className={cn(
-        "grid size-10 place-items-center rounded-sm text-sm font-semibold tabular-nums transition-colors",
+        "grid size-11 place-items-center rounded-sm text-sm font-semibold tabular-nums transition-colors",
         isAnswered ? "bg-primary text-primary-foreground" : "bg-secondary hover:bg-track",
         isFlagged && "ring-2 ring-warning",
         isFlagged && !isAnswered && "bg-warning-soft text-warning",

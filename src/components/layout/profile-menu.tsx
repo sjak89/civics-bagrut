@@ -38,7 +38,7 @@ export function ProfileMenu({ profile }: { profile: Profile }) {
         </span>
       </PopoverTrigger>
       <PopoverContent className="w-64 p-2">
-        <div className="px-3 pt-2 pb-3">
+        <div className="ps-3 pe-11 pt-2 pb-3">
           <p className="truncate font-semibold">{name || "החשבון שלי"}</p>
           <p className="mt-0.5 truncate text-sm text-muted-foreground">
             <bdi>{profile.email}</bdi>

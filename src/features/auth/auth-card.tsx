@@ -28,7 +28,7 @@ export function AuthCard({
           {footer.text}{" "}
           <Link
             href={footer.href}
-            className="inline-flex min-h-10 items-center font-semibold text-primary hover:underline"
+            className="inline-flex min-h-11 items-center font-semibold text-primary hover:underline"
           >
             {footer.label}
           </Link>

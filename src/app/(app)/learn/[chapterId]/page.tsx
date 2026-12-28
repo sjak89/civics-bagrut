@@ -129,7 +129,7 @@ export default async function ChapterPage({ params }: PageProps<"/learn/[chapter
                     <h3 className="leading-snug font-medium">
                       <Link
                         href={routes.lesson(chapter.id, lesson.id)}
-                        className="flex min-h-10 items-center hover:underline"
+                        className="flex min-h-11 items-center hover:underline"
                       >
                         {lesson.title}
                       </Link>
@@ -152,7 +152,7 @@ export default async function ChapterPage({ params }: PageProps<"/learn/[chapter
                 <li key={lesson.id}>
                   <Link
                     href={routes.lesson(chapter.id, lesson.id)}
-                    className="inline-flex min-h-10 items-center hover:underline"
+                    className="inline-flex min-h-11 items-center hover:underline"
                   >
                     {lesson.title}
                   </Link>

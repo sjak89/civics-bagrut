@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import type { Page } from "@playwright/test";
 
+import { expectFits } from "./layout";
 import { card, textFile, upload } from "./materials";
 import { expect, test } from "./student";
 import { admin, openAs } from "./support";
@@ -173,6 +174,27 @@ test("answers survive a lost connection, and the end of the time hands the exam 
     timeout: 30_000,
   });
   expect(await texts()).toContain("תשובה מלאה ברגע האחרון");
+});
+
+test("the X asks before leaving, and the exam goes on from the same place", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await addMaterial(page);
+  const id = await create(page, "בחינה קצרה", "משולב");
+  await start(page);
+  await page.getByRole("radio").first().check({ force: true });
+  await expectFits(page);
+  const leave = page.getByRole("button", { name: "יציאה מהבחינה" });
+  await leave.click();
+  const question = page.getByRole("dialog", { name: "לצאת בלי להגיש?" });
+  await expect(question).toContainText("השעון ממשיך לרוץ");
+  await question.getByRole("button", { name: "סגירה" }).click();
+  await expect(question).toHaveCount(0);
+  await expect(page).toHaveURL(/\/take$/);
+  await leave.click();
+  await question.getByRole("link", { name: "יציאה" }).click();
+  await page.waitForURL(/\/simulator$/);
+  await page.goto(`/simulator/${id}/take`);
+  await expect(page.getByRole("radio").first()).toBeChecked();
 });
 
 test("a failure while writing or grading can be tried again", async ({ page }) => {

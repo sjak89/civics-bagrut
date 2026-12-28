@@ -14,16 +14,20 @@ import {
 import { useRouter } from "next/navigation";
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 
+import Link from "@/components/shared/link";
 import { Notice } from "@/components/shared/notice";
 import { Button } from "@/components/ui/button";
+import { CloseButton } from "@/components/ui/close-button";
 import { Card } from "@/components/ui/card";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { routes } from "@/config/navigation";
 import { ExaminerAvatar } from "@/features/oral-exam/examiner-avatar";
 import { ExamRunner, type ExamSnapshot } from "@/features/oral-exam/live/runner";
 import { useHydrated } from "@/hooks/use-hydrated";
@@ -94,9 +98,16 @@ export function OralExamRoom({ session }: { session: OralExamSession }) {
             <Clock className="size-5 text-muted-foreground" aria-hidden />
             {formatClock(exam.secondsLeft)}
           </span>
-          {(isRunning ||
-            (phase === "stopped" && isResumed) ||
-            (phase === "ready" && isResumed)) && <EndExam onEnd={() => runner.finish()} />}
+          <div className="-me-2 flex items-center gap-1.5">
+            {(isRunning ||
+              (phase === "stopped" && isResumed) ||
+              (phase === "ready" && isResumed)) && <EndExam onEnd={() => runner.finish()} />}
+            {isRunning ? (
+              <LeaveExam />
+            ) : (
+              <CloseButton href={routes.oralExam} aria-label="יציאה מהבחינה" />
+            )}
+          </div>
         </div>
 
         <div className="flex flex-1 flex-col items-center px-5 py-6 text-center sm:px-10 sm:py-8">
@@ -407,6 +418,32 @@ function EndExam({ onEnd }: { onEnd: () => void }) {
           </Button>
           <Button variant="ghost" onClick={() => setIsOpen(false)}>
             המשך הבחינה
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** Leaving keeps the exam open. The room saves what was said when it closes. */
+function LeaveExam() {
+  return (
+    <Dialog>
+      <DialogTrigger asChild>
+        <CloseButton aria-label="יציאה מהבחינה" />
+      </DialogTrigger>
+      <DialogContent>
+        <DialogTitle>לצאת מהבחינה?</DialogTitle>
+        <DialogDescription>
+          מה שכבר ענית נשמר, השעון עוצר, ואפשר להמשיך אחר כך מאותו מקום. תשובה שהתחלת ולא סיימת לא
+          תישמר.
+        </DialogDescription>
+        <div className="mt-6 flex flex-col gap-2 sm:flex-row">
+          <DialogClose asChild>
+            <Button>להישאר בבחינה</Button>
+          </DialogClose>
+          <Button asChild variant="secondary">
+            <Link href={routes.oralExam}>יציאה</Link>
           </Button>
         </div>
       </DialogContent>

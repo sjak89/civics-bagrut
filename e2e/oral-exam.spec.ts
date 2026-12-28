@@ -172,6 +172,14 @@ test("goes on after the page was closed in the middle", async ({ page }) => {
   await prepare(page);
   await page.getByRole("button", { name: "התחלה בקול" }).click();
   await expect(student(page)).toHaveCount(2, { timeout: 30_000 });
+  await page.getByRole("button", { name: "יציאה מהבחינה" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "להישאר בבחינה" }).click();
+  await expect(page.getByRole("timer")).toBeVisible();
+  await page.getByRole("button", { name: "יציאה מהבחינה" }).click();
+  await page.getByRole("dialog").getByRole("link", { name: "יציאה" }).click();
+  await page.waitForURL(/\/oral-exam$/);
+  await page.getByRole("link", { name: /אפשר להמשיך/ }).click();
+  await expect(page.getByRole("heading", { name: "ממשיכים מאותו מקום?" })).toBeVisible();
   await page.reload();
   await expect(page.getByRole("heading", { name: "ממשיכים מאותו מקום?" })).toBeVisible();
   await expect(student(page).first()).toContainText("מספר 1");

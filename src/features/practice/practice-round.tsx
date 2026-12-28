@@ -1,12 +1,10 @@
 "use client";
 
-import { ArrowRight } from "lucide-react";
 import { useRef, useState } from "react";
 
-import Link from "@/components/shared/link";
 import { Notice } from "@/components/shared/notice";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { CloseButton } from "@/components/ui/close-button";
 import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { routes } from "@/config/navigation";
@@ -61,17 +59,13 @@ export function PracticeRoundView({ round }: { round: PracticeRound }) {
   return (
     <div className="mx-auto max-w-3xl">
       <div className="mb-6 flex items-center gap-2">
-        <Button asChild variant="ghost" size="icon" className="-ms-2">
-          <Link href={routes.practice} aria-label="חזרה לתרגול">
-            <ArrowRight className="size-5!" />
-          </Link>
-        </Button>
         <h1 ref={heading} tabIndex={-1} className="flex-1 text-xl font-bold outline-none">
           {roundTitle(round.mode, round.focus)}
         </h1>
         <span className="text-sm text-muted-foreground tabular-nums">
           {Math.min(index + 1, steps.length)} מתוך {steps.length}
         </span>
+        <CloseButton href={routes.practice} aria-label="חזרה לתרגול" className="-me-1.5" />
       </div>
       <Progress value={(answered / steps.length) * 100} label="התקדמות בתרגול" className="mb-6" />
       {round.note && index === 0 && (

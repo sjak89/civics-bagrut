@@ -159,7 +159,7 @@ export function LessonQuiz({
           {error && (
             <Notice variant="error" role="alert" className="mt-4 text-start">
               התוצאה לא נשמרה. {error}{" "}
-              <button type="button" onClick={save} disabled={saving} className="min-h-10 underline">
+              <button type="button" onClick={save} disabled={saving} className="min-h-11 underline">
                 שמירה מחדש
               </button>
             </Notice>
