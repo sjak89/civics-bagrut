@@ -22,6 +22,7 @@ export function Section({
         {link && (
           <Link
             href={link.href}
+            prefetch
             className="-me-3 inline-flex h-11 items-center gap-1 rounded-md px-3 text-sm font-medium text-primary transition-colors hover:bg-primary-soft"
           >
             {link.label}

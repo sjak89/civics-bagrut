@@ -62,6 +62,7 @@ export default async function HistoryPage({ searchParams }: PageProps<"/statisti
             <li key={filter.label}>
               <Link
                 href={routes.history(filter.value ?? undefined)}
+                prefetch
                 aria-current={filter.value === kind ? "true" : undefined}
                 className={cn(
                   "inline-flex h-11 items-center rounded-full border bg-card px-4 text-sm font-medium transition-colors hover:bg-accent",

@@ -37,3 +37,27 @@ test("a page that was loaded ahead shows what was saved since", async ({ page })
   await expect(points).toHaveText("50");
   await expect(page.getByRole("main").getByText("1 מתוך 51 שיעורים הושלמו")).toBeVisible();
 });
+
+test("a finished lesson shows in learning, at home and in the progress", async ({ page }) => {
+  // All of these pages are on the device before the lesson is finished.
+  await page.goto("/statistics");
+  await expect(page.getByText("שיעורים שהושלמו").filter({ visible: true }).first()).toBeVisible();
+  const bar = page.getByRole("navigation", { name: "ניווט תחתון" });
+  const main = page.getByRole("main");
+  await bar.getByRole("link", { name: "בית" }).click();
+  await expect(main.getByText("הרקע ההיסטורי").filter({ visible: true }).first()).toBeVisible();
+  await bar.getByRole("link", { name: "למידה" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "מרכז הלמידה" })).toBeVisible();
+  await main.getByRole("link", { name: /^פרק 1 / }).click();
+  await page.getByRole("checkbox", { name: "השלמת השיעור הרקע ההיסטורי" }).click();
+
+  await bar.getByRole("link", { name: "למידה" }).click();
+  await expect(main.getByText("1 מתוך 51 שיעורים הושלמו")).toBeVisible();
+  await bar.getByRole("link", { name: "בית" }).click();
+  await expect(
+    main.getByText("החלטה 181 של האו״ם", { exact: true }).filter({ visible: true }).first(),
+  ).toBeVisible();
+  await bar.getByRole("button", { name: "עוד" }).click();
+  await page.getByRole("dialog").getByRole("link", { name: "ההתקדמות שלי" }).click();
+  await expect(main).toContainText(/שיעורים שהושלמו\s*1(?!\d)|1\s*שיעורים שהושלמו/);
+});
