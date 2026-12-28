@@ -35,5 +35,5 @@ test("a page that was loaded ahead shows what was saved since", async ({ page })
     .getByRole("link", { name: "למידה" })
     .click();
   await expect(points).toHaveText("50");
-  await expect(page.getByRole("main").getByText("50 נקודות").first()).toBeVisible();
+  await expect(page.getByRole("main").getByText("1 מתוך 51 שיעורים הושלמו")).toBeVisible();
 });
