@@ -103,7 +103,7 @@ export class LiveVoice implements Voice {
    * While the student is at a question nothing is made ahead: its words would show up under the
    * answer. This ends when the film goes on.
    */
-  private hasAnswered = false;
+  private isAsking = false;
   private listening = 0;
   private silentSince = 0;
   private closesSoon = false;
@@ -151,7 +151,7 @@ export class LiveVoice implements Voice {
     this.connection?.close();
     this.connection = null;
     this.unended = 0;
-    this.hasAnswered = false;
+    this.isAsking = false;
   }
   /** Leaves what the AI is saying, so that it does not mix with what comes next. */
   private dropMaking() {
@@ -265,7 +265,7 @@ export class LiveVoice implements Voice {
           (live) => {
             if (this.turn !== turn) return;
             turn.lastEvent = Date.now();
-            this.hasAnswered = true;
+            this.isAsking = true;
             send(live);
           },
           (error: Error) => this.turn === turn && this.fail(error.message),
@@ -284,6 +284,7 @@ export class LiveVoice implements Voice {
 
   speak(parts: string[], onPart: (index: number) => void) {
     this.stop();
+    this.isAsking = false;
     return this.newTurn(this.takeOf(parts), onPart, {}, (turn) => {
       const take = turn.take!;
       take.sound.forEach((pcm) => this.playIn(turn, pcm));
@@ -311,12 +312,11 @@ export class LiveVoice implements Voice {
     if (this.closed || this.making || (this.turn && !this.turn.take && !this.turn.complete)) return;
     const now = this.turn?.take;
     const isNeeded = now && !now.complete;
-    if (!isNeeded && (this.hasAnswered || Date.now() < this.retryAt)) return;
+    if (!isNeeded && (this.isAsking || Date.now() < this.retryAt)) return;
     const take = isNeeded
       ? now
       : this.wanted.map((parts) => this.takeOf(parts)).find((item) => !item.complete);
     if (!take) return;
-    this.hasAnswered = false;
     this.making = take;
     this.lastSound = Date.now();
     this.connect().then(
@@ -345,6 +345,8 @@ export class LiveVoice implements Voice {
     this.dropMaking();
     // The AI does not listen while it counts the time of what it said before.
     if (this.unended > 0) this.disconnect();
+    // It takes a while until the microphone opens, above all when the phone asks for permission.
+    this.isAsking = true;
     const listening = ++this.listening;
     let level = 0;
     const waiting: Int16Array[] = [];
