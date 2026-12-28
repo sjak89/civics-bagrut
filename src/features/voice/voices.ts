@@ -100,8 +100,8 @@ export class LiveVoice implements Voice {
   /** Turns whose sound is all here, while the AI still counts the time until they were heard. */
   private unended = 0;
   /**
-   * After an answer the AI may read the sign [say] aloud too, so the film goes on with a new
-   * connection. Until then the old one stays, for more questions about the same thing.
+   * While the student is at a question nothing is made ahead: its words would show up under the
+   * answer. This ends when the film goes on.
    */
   private hasAnswered = false;
   private listening = 0;
@@ -316,7 +316,7 @@ export class LiveVoice implements Voice {
       ? now
       : this.wanted.map((parts) => this.takeOf(parts)).find((item) => !item.complete);
     if (!take) return;
-    if (this.hasAnswered) this.disconnect();
+    this.hasAnswered = false;
     this.making = take;
     this.lastSound = Date.now();
     this.connect().then(
