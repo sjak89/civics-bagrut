@@ -251,6 +251,130 @@
   }
 }
 
+/*
+ * Glass that floats over the page: the page is seen through it, blurred and brighter, and light
+ * runs along its edge from two opposite corners. An element with a filter or a
+ * `view-transition-name` hides the page from what is inside it, so the glass is that element
+ * itself and never its child. `glass` needs a positioned element; `glass-panel` holds text.
+ */
+@utility glass {
+  isolation: isolate;
+  background:
+    linear-gradient(
+      170deg,
+      rgb(255 255 255 / 0.15),
+      rgb(255 255 255 / 0.03) 48%,
+      rgb(255 255 255 / 0.08)
+    ),
+    rgb(22 22 34 / 0.46);
+  backdrop-filter: blur(16px) saturate(200%) brightness(1.12);
+  box-shadow:
+    inset 0 0 14px rgb(255 255 255 / 0.07),
+    inset 0 -6px 12px -8px rgb(255 255 255 / 0.18),
+    0 14px 40px -8px rgb(0 0 0 / 0.65),
+    0 2px 8px rgb(0 0 0 / 0.3);
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1.25px;
+    background: linear-gradient(
+      140deg,
+      rgb(255 255 255 / 0.75),
+      rgb(255 255 255 / 0.14) 28%,
+      rgb(255 255 255 / 0.08) 66%,
+      rgb(255 255 255 / 0.55)
+    );
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+    pointer-events: none;
+  }
+}
+@utility glass-panel {
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.08), transparent 9rem), rgb(24 24 35 / 0.78);
+  backdrop-filter: blur(30px) saturate(190%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.28),
+    inset 0 0 0 1px rgb(255 255 255 / 0.09),
+    0 24px 70px -10px rgb(0 0 0 / 0.85);
+}
+
+/* The drop of glass on the navigation bar. liquid-lens.ts sets its place, lift and stretch. */
+.lens {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 20%;
+  border-radius: 999px;
+  pointer-events: none;
+  transform: translateX(calc(var(--place) * -100%))
+    scale(
+      calc(1 + var(--lift, 0) * 0.2 + var(--stretch, 0)),
+      calc(1 + var(--lift, 0) * 0.24 - var(--stretch, 0) * 0.7)
+    );
+}
+.lens::before,
+.lens::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+/* Resting: a quiet, milky drop. */
+.lens::before {
+  background: linear-gradient(170deg, rgb(255 255 255 / 0.2), rgb(255 255 255 / 0.1));
+  box-shadow:
+    inset 0 1px 0.5px rgb(255 255 255 / 0.32),
+    inset 0 -1px 0.5px rgb(255 255 255 / 0.12);
+  opacity: calc(1 - var(--lift, 0) * 0.75);
+}
+/* Lifted: clear, with a bright edge, a little colour in it, and a shadow on the bar. */
+.lens::after {
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.34),
+    inset 3px 3px 5px -2px rgb(255 255 255 / 0.85),
+    inset -3px -3px 5px -2px rgb(255 255 255 / 0.6),
+    inset 6px 0 10px -6px rgb(120 190 255 / 0.8),
+    inset -6px 0 10px -6px rgb(255 140 220 / 0.6),
+    0 8px 20px -4px rgb(0 0 0 / 0.55);
+  opacity: var(--lift, 0);
+}
+.lens-window {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+}
+.lens-copy {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  display: grid;
+  width: 500%;
+  transform: translateX(calc(var(--place) * 20%));
+}
+.lens-hole {
+  --from: calc((var(--place) - var(--i)) * 100% - var(--lift, 0) * 10%);
+  --to: calc((var(--place) - var(--i) + 1) * 100% + var(--lift, 0) * 10%);
+  mask-image: linear-gradient(
+    to left,
+    #000 var(--from),
+    transparent var(--from),
+    transparent var(--to),
+    #000 var(--to)
+  );
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .glass,
+  .glass-panel {
+    background: var(--popover);
+    backdrop-filter: none;
+  }
+}
+
 /* The colours of a chapter. `chapterHue` and the parts that use this set --hue. White text is readable on all of it. */
 @utility poster {
   background:
@@ -391,24 +515,38 @@
 }
 /* The menus stay in their place, above what moves, and only their live picture is shown. */
 ::view-transition-group(app-header),
+::view-transition-group(app-brand),
+::view-transition-group(app-tools),
 ::view-transition-group(app-nav),
 ::view-transition-group(app-side) {
   z-index: 10;
 }
 ::view-transition-old(app-header),
+::view-transition-old(app-brand),
+::view-transition-old(app-tools),
 ::view-transition-old(app-nav),
 ::view-transition-old(app-side) {
   display: none;
 }
 ::view-transition-new(app-header),
+::view-transition-new(app-brand),
+::view-transition-new(app-tools),
 ::view-transition-new(app-nav),
 ::view-transition-new(app-side) {
   animation: none;
 }
-/* In a picture of a glass bar the blur ignores the round corners, so the bar is solid meanwhile. */
-html:active-view-transition .app-bar {
-  background-color: rgb(24 24 34 / 0.94);
+/* The picture of a glass bar has nothing behind it, so meanwhile its frame is the glass. */
+html:active-view-transition :is(.glass, .app-bar) {
   backdrop-filter: none;
+}
+::view-transition-group(app-nav),
+::view-transition-group(app-tools) {
+  border-radius: 999px;
+  backdrop-filter: blur(16px) saturate(200%) brightness(1.12);
+}
+::view-transition-group(app-header) {
+  backdrop-filter: blur(24px);
+  mask-image: linear-gradient(to bottom, #000 60%, transparent);
 }
 ::view-transition-old(.go-in) {
   animation: page-leave 0.3s ease-in both;

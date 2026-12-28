@@ -100,3 +100,61 @@ test("study time is counted while a study page is in use", async ({ page, studen
     .eq("user_id", student.id);
   expect(data).toEqual([{ study_seconds: 30 }]);
 });
+
+test("a finger slides the glass drop along the bottom bar", async ({ page }) => {
+  await page.setViewportSize({ width: 393, height: 852 });
+  await page.goto("/");
+  const bar = page.getByRole("navigation", { name: "ניווט תחתון" });
+  const middle = async (name: string) => {
+    const item = bar.getByRole(name === "עוד" ? "button" : "link", { name });
+    const box = (await item.boundingBox())!;
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  };
+  const slide = async (from: string, to: string) => {
+    const [start, end] = [await middle(from), await middle(to)];
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+    await page.mouse.move(end.x, end.y, { steps: 12 });
+    // The drop comes to rest under the finger, so the item does not depend on the speed.
+    await page.waitForTimeout(400);
+    await page.mouse.up();
+  };
+  // Not by its role: an open sheet hides the bar from it.
+  const place = () =>
+    page
+      .locator('nav[aria-label="ניווט תחתון"] > ul[style*="--lift"]')
+      .evaluate((list: HTMLElement) => Number(list.style.getPropertyValue("--place")));
+
+  // The drop is drawn once the page can be used.
+  await expect.poll(place).toBe(0);
+  await slide("בית", "תרגול");
+  await page.waitForURL("/practice");
+  await expect(bar.getByRole("link", { name: "תרגול" })).toHaveAttribute("aria-current", "page");
+  await expect.poll(place).toBe(2);
+
+  // Back to where it was: nothing opens.
+  const [practice, learn] = [await middle("תרגול"), await middle("למידה")];
+  await page.mouse.move(practice.x, practice.y);
+  await page.mouse.down();
+  await page.mouse.move(learn.x, learn.y, { steps: 6 });
+  await page.mouse.move(practice.x, practice.y, { steps: 6 });
+  await page.waitForTimeout(400);
+  await page.mouse.up();
+  await expect.poll(place).toBe(2);
+  await expect(page).toHaveURL("/practice");
+
+  // A tap right after a slide still works.
+  await bar.getByRole("link", { name: "למידה" }).click();
+  await page.waitForURL("/learn");
+  await expect.poll(place).toBe(1);
+
+  // "עוד" opens its sheet, and the drop goes back when the sheet closes.
+  await slide("למידה", "עוד");
+  const sheet = page.getByRole("dialog", { name: "עוד באפליקציה" });
+  await expect(sheet).toBeVisible();
+  await expect.poll(place).toBe(4);
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+  await expect.poll(place).toBe(1);
+  await expect(page).toHaveURL("/learn");
+});
