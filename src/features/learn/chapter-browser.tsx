@@ -45,14 +45,14 @@ export function ChapterBrowser({ chapters }: { chapters: Chapter[] }) {
           </TabsTrigger>
         ))}
       </TabsList>
-      <TabsContent value={filter} className="mt-5 outline-none">
+      <TabsContent value={filter} className="mt-4 outline-none lg:mt-5">
         {visible.length === 0 ? (
           <p className="py-16 text-center text-muted-foreground">אין פרקים במצב הזה כרגע.</p>
         ) : (
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
+          <ul className="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 lg:gap-5">
             {visible.map((chapter) => (
               <li key={chapter.id} className="scroll-in">
-                <ChapterCard chapter={chapter} />
+                <ChapterCard chapter={chapter} compact />
               </li>
             ))}
           </ul>

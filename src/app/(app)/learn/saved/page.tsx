@@ -15,7 +15,7 @@ export default async function SavedPage() {
   return (
     <div className="space-y-6">
       <BackLink href={routes.learn}>למרכז הלמידה</BackLink>
-      <PageHeader title="סימניות והדגשות" description="כל מה שסימנת בשיעורים, במקום אחד." />
+      <PageHeader inBar title="סימניות והדגשות" description="כל מה שסימנת בשיעורים, במקום אחד." />
       {lessons.length === 0 && (
         <Card>
           <EmptyState

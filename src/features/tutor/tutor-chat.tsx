@@ -367,7 +367,7 @@ function Message({ message }: { message: TutorMessage }) {
   if (message.role === "student") {
     return (
       <div className="flex">
-        <div className="max-w-[88%] rounded-xl rounded-ss-sm bg-primary px-4 py-3 leading-relaxed break-words whitespace-pre-line text-primary-foreground sm:max-w-[78%]">
+        <div className="max-w-[88%] rounded-xl rounded-ss-sm bg-primary px-4 py-3 leading-relaxed break-words whitespace-pre-line text-primary-foreground selectable sm:max-w-[78%]">
           <span className="sr-only">ההודעה שלך: </span>
           {message.text}
         </div>

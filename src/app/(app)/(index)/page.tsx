@@ -30,10 +30,10 @@ export default async function DashboardPage() {
   const { averageGrade, lessonsCompleted, lessonsTotal } = summary;
 
   return (
-    <div className="space-y-8">
-      <div className="space-y-4 sm:space-y-5">
-        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-          <h1 className="max-w-[14ch] text-[2.25rem] leading-[1.08] font-extrabold tracking-tight sm:max-w-none sm:text-[2.75rem]">
+    <div className="space-y-7 lg:space-y-8">
+      <div className="space-y-3.5 sm:space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5">
+          <h1 className="text-[clamp(1.125rem,6vw,1.625rem)] leading-tight font-extrabold tracking-tight lg:text-[2.75rem] lg:leading-[1.08]">
             שלום, בוא נתקדם לקראת הבגרות!
           </h1>
           <ExamCountdown initial={profile.preferences} />
