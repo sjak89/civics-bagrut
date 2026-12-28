@@ -16,14 +16,18 @@ export const ratings: { rating: CardRating; label: string; className: string }[]
   {
     rating: "unknown",
     label: "לא יודע",
-    className: "bg-destructive-soft text-destructive hover:bg-[#fbdde0]",
+    className: "bg-destructive-soft text-destructive hover:brightness-125",
   },
   {
     rating: "almost",
     label: "כמעט יודע",
-    className: "bg-warning-soft text-warning hover:bg-[#ffecc9]",
+    className: "bg-warning-soft text-warning hover:brightness-125",
   },
-  { rating: "known", label: "יודע", className: "bg-success-soft text-success hover:bg-[#d3efe2]" },
+  {
+    rating: "known",
+    label: "יודע",
+    className: "bg-success-soft text-success hover:brightness-125",
+  },
 ];
 
 export function Flashcard({ step: { question }, isSaving, error, onAnswer }: QuestionProps) {
