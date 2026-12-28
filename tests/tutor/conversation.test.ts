@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { toBlocks } from "@/features/tutor/rich-text";
-import { buildPrompt, openQuestion } from "@/server/tutor/prompt";
+import { buildPrompt, openQuestion, wholeSentences } from "@/server/tutor/prompt";
 import { asksForExercise, whatToSearch, type StoredMessage } from "@/server/tutor/reply";
 import { searchWords } from "@/server/tutor/search";
 import { closestLines } from "@/server/tutor/sources";
@@ -131,5 +131,19 @@ describe("showing an answer", () => {
   it("quotes the line of the passage that fits the answer", () => {
     const passage = "# כותרת ארוכה של העמוד\nהכנסת היא הרשות המחוקקת.\nהממשלה היא הרשות המבצעת.";
     expect(closestLines(passage, "הרשות המבצעת היא הממשלה")).toBe("הממשלה היא הרשות המבצעת.");
+  });
+});
+
+describe("a piece of a long page", () => {
+  const sentence = "המדינה מגינה על זכויות האזרחים. ";
+
+  it("ends with a whole sentence", () => {
+    const piece = sentence.repeat(60).slice(0, 1400);
+    expect(piece.endsWith(".")).toBe(false);
+    expect(wholeSentences(piece)).toMatch(/האזרחים\.$/);
+    expect(piece.length - wholeSentences(piece).length).toBeLessThan(sentence.length);
+  });
+  it("stays as it is when it is the end of the page", () => {
+    expect(wholeSentences("כותרת בלי נקודה")).toBe("כותרת בלי נקודה");
   });
 });

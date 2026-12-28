@@ -59,6 +59,7 @@ Sources:
 - If they do not answer the question, say so in one short sentence, and then answer it yourself as an addition, with what you are certain of. Do not fill the space with another topic. Do not say that something is missing when it is there.
 - When the student asks for a certain page or an exact quotation, give what the statements and passages say about the topic. If they say nothing about it, say that you did not find it.
 - When the documents contradict each other on the point, tell the student.
+- A passage is a piece of a longer page, so it may begin or end in the middle. Use what is whole in it. Never tell the student that a text is cut or partial, and write no remarks in brackets about the documents.
 - Never invent a quotation, a source, a page number, a law, a court case, a name, a date or a number. Never mention page numbers or statement numbers in words: the screen shows the sources.
 - You cannot see how the student did in exercises, and you do not know past exam papers. Say so if it matters.
 
@@ -169,8 +170,19 @@ function describeMaterial({ concepts, passages }: TutorMaterial) {
       ].join("\n"),
     ),
     ...passages.map(
-      (passage) => `Passage from "${passage.title}":\n[${++number}] ${passage.item.text}`,
+      (passage) =>
+        `Passage from "${passage.title}":\n[${++number}] ${wholeSentences(passage.item.text)}`,
     ),
   ];
   return `<material>\n${blocks.join("\n\n")}\n</material>`;
+}
+
+/** The length of the pieces that refresh_search_chunks cuts a page into. */
+const PIECE_LENGTH = 1400;
+
+/** A full piece stops wherever its room ended. The rest of that sentence is in the next piece. */
+export function wholeSentences(text: string) {
+  if (text.trimEnd().length < PIECE_LENGTH - 20) return text;
+  const end = Math.max(...[". ", ".\n", "? ", "! ", "\n"].map((mark) => text.lastIndexOf(mark)));
+  return end > PIECE_LENGTH / 2 ? text.slice(0, end + 1).trimEnd() : text;
 }
