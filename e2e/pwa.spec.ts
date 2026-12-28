@@ -1,4 +1,4 @@
-import { devices, expect, test } from "@playwright/test";
+import { devices, expect, test, type Browser, type Page } from "@playwright/test";
 import sharp from "sharp";
 
 import { splashFile, splashScreens } from "../src/config/splash";
@@ -88,7 +88,90 @@ test("without a connection a page is replaced by an explanation, and comes back"
   expect(kept).toEqual(["/offline.html"]);
 });
 
-test("the browser of an iPhone explains the installation, and the installed app does not", async ({
+/** A phone that is not signed in. */
+async function openPhone(browser: Browser, baseURL: string, name: string) {
+  const { defaultBrowserType, ...phone } = devices[name];
+  void defaultBrowserType;
+  const context = await browser.newContext({ ...phone, baseURL, locale: "he-IL" });
+  return { context, page: await context.newPage() };
+}
+const offerOn = (page: Page) => page.getByRole("complementary", { name: "התקנת האפליקציה" });
+const openGuide = (page: Page) =>
+  offerOn(page)
+    .getByRole("button", { name: /איך מורידים את האפליקציה/ })
+    .click();
+
+for (const { device, label, other } of [
+  { device: "iPhone 15 Pro", label: "אייפון", other: "אנדרואיד" },
+  { device: "Pixel 7", label: "אנדרואיד", other: "אייפון" },
+]) {
+  test(`${device}: the offer opens the film of this phone, and is gone once installed`, async ({
+    browser,
+    baseURL,
+  }) => {
+    const { context, page } = await openPhone(browser, baseURL!, device);
+    await page.goto("/login");
+    await openGuide(page);
+    const guide = page.getByRole("dialog", { name: "האפליקציה במסך הבית" });
+    await expect(guide.getByRole("tab", { name: label })).toHaveAttribute("aria-selected", "true");
+    const film = guide.locator("video");
+    await expect(film).toHaveAccessibleName(`סרטון: הוספה למסך הבית ב${label}`);
+    // The film opens without an account.
+    const file = await page.request.get((await film.getAttribute("src"))!);
+    expect(file.headers()["content-type"]).toBe("video/mp4");
+    await guide.getByRole("tab", { name: other }).click();
+    await expect(film).toHaveAccessibleName(`סרטון: הוספה למסך הבית ב${other}`);
+
+    await guide.getByRole("button", { name: /כבר הוספתי/ }).click();
+    await expect(guide).toBeHidden();
+    await page.reload();
+    await expect(page.getByRole("button", { name: "כניסה" })).toBeVisible();
+    await expect(offerOn(page)).toBeHidden();
+    await context.close();
+  });
+}
+
+test("the offer that was closed stays closed, and a computer never gets it", async ({
+  browser,
+  baseURL,
+  page,
+}) => {
+  await page.goto("/login");
+  await expect(page.getByRole("button", { name: "כניסה" })).toBeVisible();
+  await expect(offerOn(page)).toBeHidden();
+
+  const phone = await openPhone(browser, baseURL!, "iPhone 15 Pro");
+  await phone.page.goto("/login");
+  await offerOn(phone.page).getByRole("button", { name: "סגירה" }).click();
+  await expect(offerOn(phone.page)).toBeHidden();
+  await phone.page.goto("/register");
+  await expect(phone.page.getByRole("button", { name: "יצירת חשבון" })).toBeVisible();
+  await expect(offerOn(phone.page)).toBeHidden();
+  await phone.context.close();
+});
+
+test("Chrome on Android installs with one press, and then stops offering", async ({
+  browser,
+  baseURL,
+}) => {
+  const { context, page } = await openPhone(browser, baseURL!, "Pixel 7");
+  await page.goto("/login");
+  await expect(offerOn(page)).toBeVisible();
+  // A test window cannot install, so this stands in for the question of Chrome.
+  await page.evaluate(() => {
+    const event = new Event("beforeinstallprompt", { cancelable: true });
+    window.dispatchEvent(
+      Object.assign(event, { prompt: () => Promise.resolve({ outcome: "accepted" }) }),
+    );
+  });
+  await openGuide(page);
+  await page.getByRole("button", { name: "התקנה בלחיצה אחת" }).click();
+  await page.keyboard.press("Escape");
+  await expect(offerOn(page)).toBeHidden();
+  await context.close();
+});
+
+test("a signed-in phone gets the offer at home only, and the installed app never does", async ({
   browser,
   baseURL,
 }) => {
@@ -99,16 +182,16 @@ test("the browser of an iPhone explains the installation, and the installed app 
   void defaultBrowserType;
   const phone = await browser.newContext({ ...iPhone, baseURL, storageState, locale: "he-IL" });
   const page = await phone.newPage();
-  const title = page.getByRole("heading", { name: "האפליקציה במסך הבית" });
   await page.goto("/");
-  await expect(title).toBeVisible();
-  await page.getByRole("button", { name: "סגירת ההסבר על התקנה" }).click();
-  await expect(title).toBeHidden();
-  await page.reload();
+  await expect(offerOn(page)).toBeVisible();
+  const offer = (await offerOn(page).boundingBox())!;
+  const bar = (await page.getByRole("navigation", { name: "ניווט תחתון" }).boundingBox())!;
+  expect(offer.y + offer.height).toBeLessThanOrEqual(bar.y);
+  await page.goto("/learn");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await expect(title).toBeHidden();
+  await expect(offerOn(page)).toBeHidden();
   await page.goto("/settings");
-  await expect(page.getByText("התקנה באייפון")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "האפליקציה במסך הבית" })).toBeVisible();
 
   await page.addInitScript(() => {
     localStorage.clear();
@@ -116,10 +199,10 @@ test("the browser of an iPhone explains the installation, and the installed app 
   });
   await page.goto("/settings");
   await expect(page.getByLabel("שם", { exact: true })).toBeVisible();
-  await expect(page.getByText("התקנה באייפון")).toBeHidden();
+  await expect(page.getByRole("heading", { name: "האפליקציה במסך הבית" })).toBeHidden();
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await expect(title).toBeHidden();
+  await expect(offerOn(page)).toBeHidden();
   await phone.close();
 });
 

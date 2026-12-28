@@ -1,21 +1,41 @@
-import { Share, SquarePlus } from "lucide-react";
+import { Download, EllipsisVertical, Menu, Share, SquarePlus } from "lucide-react";
+
+import type { Phone } from "./use-install-state";
 
 const icon = "mx-0.5 inline size-5 align-text-bottom text-primary";
 
-/** How to put the app on the home screen of an iPhone. Safari has no button for it. */
-export function InstallSteps() {
+/** The same steps as in the film, for reading. */
+export function InstallSteps({ phone }: { phone: Phone }) {
   return (
     <ol className="list-decimal space-y-2 ps-5 leading-relaxed marker:font-semibold marker:text-primary">
-      <li>פותחים את האתר ב־Safari.</li>
-      <li>
-        לוחצים על <Share className={icon} aria-hidden /> שיתוף. אם הכפתור לא מופיע, פותחים קודם את
-        התפריט שליד כתובת האתר.
-      </li>
-      <li>
-        גוללים למטה ובוחרים <SquarePlus className={icon} aria-hidden /> הוספה למסך הבית.
-      </li>
-      <li>אם מופיע מתג לפתיחה כיישום, משאירים אותו דלוק, ולוחצים על הוספה.</li>
-      <li>פותחים מהסמל החדש. ייתכן שצריך להתחבר שוב פעם אחת.</li>
+      {phone === "iphone" ? (
+        <>
+          <li>
+            פותחים את האתר ב־Safari, ולוחצים על הכפתור שליד הכתובת:{" "}
+            <Menu className={icon} aria-label="שלושה פסים" /> או שלוש נקודות.
+          </li>
+          <li>
+            לוחצים על <Share className={icon} aria-hidden /> שיתוף.
+          </li>
+          <li>
+            בוחרים <SquarePlus className={icon} aria-hidden /> הוספה למסך הבית. לא רואים? גוללים
+            למטה או לוחצים על ״עוד״.
+          </li>
+          <li>לוחצים על הוספה.</li>
+        </>
+      ) : (
+        <>
+          <li>
+            פותחים את האתר ב־Chrome, ולוחצים על{" "}
+            <EllipsisVertical className={icon} aria-label="שלוש הנקודות" /> ליד הכתובת.
+          </li>
+          <li>
+            בוחרים <Download className={icon} aria-hidden /> ״התקנה ויצירת קיצור דרך״, או ״הוספה
+            למסך הבית״.
+          </li>
+          <li>לוחצים על התקנה.</li>
+        </>
+      )}
     </ol>
   );
 }
