@@ -111,7 +111,7 @@ test("without the voice and without the AI the lesson still runs", async ({ page
   await start(page);
   await expect(theatre(page).getByText("הקול של המורה לא זמין כרגע")).toBeVisible();
   await theatre(page).getByRole("button", { name: "הקטע הבא" }).click();
-  await expect(theatre(page).getByRole("heading", { name: "בפשטות" })).toBeVisible();
+  await expect(theatre(page).getByRole("heading", { name: "הסבר של שרת הבדיקות" })).toBeVisible();
   await theatre(page).getByRole("button", { name: "שאלה למורה" }).click();
   await expect(theatre(page).getByRole("button", { name: "לשאול בקול" })).toHaveCount(0);
   await theatre(page).getByRole("textbox", { name: "השאלה שלך" }).fill("מה זה חוק?");

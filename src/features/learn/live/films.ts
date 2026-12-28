@@ -1,4 +1,5 @@
-import { callApi, type ApiResult } from "@/lib/api/client";
+import { callStream } from "@/lib/api/client";
+import type { FilmEvent } from "@/server/lessons/scenes";
 import type { LessonContent, LessonDetails } from "@/types/domain";
 
 import type { Film } from "./player";
@@ -15,7 +16,7 @@ import {
 /** After this the part is shown with scenes from the written text. */
 const MAX_WAIT_MS = 85_000;
 const RETRY_WITHIN_MS = 45_000;
-const LESSON_STORE = "live-lesson:v3:";
+const LESSON_STORE = "live-lesson:v4:";
 const FILM_STORE = "films:v1";
 const MAX_FILMS = 12;
 
@@ -35,22 +36,15 @@ function write(key: string, value: unknown) {
   }
 }
 
-const inTime = <T>(answer: Promise<ApiResult<T>>): Promise<ApiResult<T>> =>
-  Promise.race([
-    answer,
-    new Promise<ApiResult<T>>((resolve) =>
-      setTimeout(
-        () =>
-          resolve({
-            ok: false,
-            status: 0,
-            code: "slow",
-            message: "זה לוקח יותר מדי זמן. אפשר לנסות שוב.",
-          }),
-        MAX_WAIT_MS,
-      ),
-    ),
-  ]);
+/** A closed film stops the AI, and one that is too slow does too. */
+function stopWhen(isStopped: () => boolean) {
+  const stopper = new AbortController();
+  const since = Date.now();
+  const timer = setInterval(() => {
+    if (isStopped() || Date.now() - since > MAX_WAIT_MS) stopper.abort();
+  }, 1000);
+  return { signal: stopper.signal, done: () => clearInterval(timer) };
+}
 
 interface SavedLesson {
   writtenAt: string | null;
@@ -103,29 +97,43 @@ export function lessonFilm(
       film = mine;
       const ready: ShownScene[][] = [];
       for (let part = 0; part < items.length; part++) {
+        const isLast = part === items.length - 1;
         let scenes = mine.parts[part];
         if (!scenes) {
-          const make = () =>
-            inTime(
-              callApi<{ scenes: ShownScene[] }>(
-                `/api/lessons/${encodeURIComponent(lesson.id)}/scenes`,
-                { body: { part, of: items.length } },
-              ),
+          const before = arrange(lesson.title, content, ready, items.length);
+          const make = async () => {
+            const made: ShownScene[] = [];
+            const limit = stopWhen(isStopped);
+            const result = await callStream<ShownScene>(
+              `/api/lessons/${encodeURIComponent(lesson.id)}/scenes`,
+              { part, of: items.length },
+              (scene) => {
+                made.push(scene);
+                // The question of the lesson still comes before the summary.
+                if (!isLast || scene.kind !== "points") onScenes([...before, ...made], false);
+              },
+              limit.signal,
             );
+            limit.done();
+            return { result, made };
+          };
           const since = Date.now();
-          let result = await make();
+          let { result, made } = await make();
           // The teacher still talks about the parts before, so there is time for another try.
           const mayRetry = part > 0 && !isStopped() && Date.now() - since < RETRY_WITHIN_MS;
-          if (!result.ok && result.status === 503 && mayRetry) result = await make();
+          if (!result.ok && result.status === 503 && mayRetry) ({ result, made } = await make());
           if (isStopped()) return { ok: true, data: null };
           if (result.ok) {
-            scenes = mine.parts[part] = result.data.scenes;
+            scenes = mine.parts[part] = made;
             saveLesson(lesson.id, mine);
+          } else if (made.length > 0) {
+            // It broke in the middle. Nobody knows what is missing, so all of it is told.
+            scenes = [...made, ...items[part].map((item) => item.scene)];
           }
         }
         // Without the AI this part is taken from an earlier film, or from the written words.
         ready.push(scenes ?? old?.parts[part] ?? items[part].map((item) => item.scene));
-        onScenes(arrange(lesson.title, content, ready, items.length), part === items.length - 1);
+        onScenes(arrange(lesson.title, content, ready, items.length), isLast);
       }
       return { ok: true, data: null };
     },
@@ -152,15 +160,27 @@ export function topicFilm(userId: string, topic: string): Film {
   return {
     subject: { topic },
     opening: filmOpening(topic),
-    async load(isNew, onScenes) {
+    async load(isNew, onScenes, isStopped) {
       const others = savedFilms(userId).filter((film) => film.topic !== topic);
       let film = isNew ? undefined : savedFilms(userId).find((item) => item.topic === topic);
       if (!film) {
-        const result = await inTime(
-          callApi<Omit<SavedFilm, "topic">>("/api/films", { body: { topic } }),
+        const made: SavedFilm = { topic, scenes: [], inMaterial: false };
+        const limit = stopWhen(isStopped);
+        const result = await callStream<FilmEvent>(
+          "/api/films",
+          { topic },
+          (event) => {
+            if (event.type === "end") made.inMaterial = event.inMaterial;
+            else {
+              made.scenes.push(event.scene);
+              onScenes([...made.scenes], false);
+            }
+          },
+          limit.signal,
         );
+        limit.done();
         if (!result.ok) return result;
-        film = { topic, ...result.data };
+        film = made;
       }
       write(`${FILM_STORE}:${userId}`, [film, ...others].slice(0, MAX_FILMS));
       onScenes(

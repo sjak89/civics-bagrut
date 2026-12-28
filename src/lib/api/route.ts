@@ -57,13 +57,13 @@ export function privateRoute<S extends z.ZodType, Params = unknown>(
  * line. What fails before the first piece is answered like in `privateRoute`. The handler gets
  * a signal that aborts when the student stops the answer or closes the page.
  */
-export function privateStream<S extends z.ZodType, Event>(
+export function privateStream<S extends z.ZodType, Event, Params = unknown>(
   schema: S,
   handler: (
-    context: { input: z.output<S>; signal: AbortSignal } & Session,
+    context: Context<z.output<S>, Params> & { signal: AbortSignal } & Session,
   ) => Promise<AsyncIterable<Event>>,
 ) {
-  return async (request: NextRequest) => {
+  return async (request: NextRequest, route: { params: Promise<Params> }) => {
     const gone = new AbortController();
     request.signal.addEventListener("abort", () => gone.abort(), { once: true });
     let events: AsyncIterable<Event>;
@@ -72,7 +72,8 @@ export function privateStream<S extends z.ZodType, Event>(
       const session = await getSession();
       if (!session) throw new ApiError(401, "unauthorized", "החיבור הסתיים. צריך להתחבר מחדש.");
       const input = await parseBody(request, schema);
-      events = await handler({ ...session, input, signal: gone.signal });
+      const params = await route.params;
+      events = await handler({ ...session, input, params, signal: gone.signal });
     } catch (error) {
       return failed(error);
     }
@@ -102,6 +103,19 @@ export function privateStream<S extends z.ZodType, Event>(
       },
     });
   };
+}
+
+/**
+ * Waits for the first piece, so that a failure before it gets its own status and message.
+ * Later pieces follow when they are ready.
+ */
+export async function afterFirst<T>(events: AsyncGenerator<T>): Promise<AsyncIterable<T>> {
+  const first = await events.next();
+  return (async function* () {
+    if (first.done) return;
+    yield first.value;
+    yield* events;
+  })();
 }
 
 async function respond(run: () => Promise<unknown>) {

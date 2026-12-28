@@ -4,7 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { routes } from "@/config/navigation";
-import { callApi } from "@/lib/api/client";
+import { callApi, readLines } from "@/lib/api/client";
 import type {
   TutorAction,
   TutorConversation,
@@ -168,7 +168,7 @@ export function useTutor(initial: {
         finished = true;
         setFailure({ conversationId: id, message: error.message });
       } else {
-        for await (const event of readLines(response.body)) handle(event);
+        for await (const event of readLines<TutorEvent>(response.body)) handle(event);
       }
       if (!finished) setFailure({ conversationId: id, message: NO_CONNECTION });
     } catch {
@@ -250,21 +250,5 @@ function extend(run: TutorRun, event: TutorEvent): TutorRun {
       return { ...run, sources: [...run.sources, event.source] };
     default:
       return run;
-  }
-}
-
-async function* readLines(stream: ReadableStream<Uint8Array>): AsyncGenerator<TutorEvent> {
-  // Safari cannot loop over a stream directly.
-  const reader = stream.pipeThrough(new TextDecoderStream() as never).getReader() as never as {
-    read(): Promise<{ done: boolean; value?: string }>;
-  };
-  let buffer = "";
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) return;
-    buffer += value;
-    const lines = buffer.split("\n");
-    buffer = lines.pop()!;
-    for (const line of lines) if (line) yield JSON.parse(line) as TutorEvent;
   }
 }

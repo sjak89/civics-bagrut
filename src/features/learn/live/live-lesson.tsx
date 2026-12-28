@@ -14,7 +14,14 @@ import { LessonPlayer } from "./player";
 import { TheatreDialog } from "./theatre";
 
 /** The main way to study a lesson: the teacher speaks, shows it and can be stopped. */
-export function LiveLesson({ details }: { details: LessonDetails & { content: LessonContent } }) {
+export function LiveLesson({
+  details,
+  onFinished,
+}: {
+  details: LessonDetails & { content: LessonContent };
+  /** The student watched the film to its end. */
+  onFinished?: () => void;
+}) {
   const { ask } = useLesson();
   const { lesson, content } = details;
   const [player, setPlayer] = React.useState<LessonPlayer | null>(null);
@@ -29,8 +36,8 @@ export function LiveLesson({ details }: { details: LessonDetails & { content: Le
   function start(goesOn: boolean) {
     const block = content.intro ?? content.simple[0] ?? content.sections[0]?.blocks[0];
     setPlayer(
-      new LessonPlayer(
-        lessonFilm(
+      new LessonPlayer({
+        ...lessonFilm(
           details,
           async (question) =>
             block
@@ -38,7 +45,8 @@ export function LiveLesson({ details }: { details: LessonDetails & { content: Le
               : { ok: false, status: 0, code: "empty", message: "אי אפשר לשאול על השיעור הזה." },
           goesOn,
         ),
-      ),
+        onEnd: onFinished,
+      }),
     );
   }
 

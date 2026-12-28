@@ -61,6 +61,8 @@ export interface Film {
   ): Promise<ApiResult<null>>;
   /** Remembers which scene is shown. 0 means that the film is over. */
   keepPlace?(index: number): void;
+  /** The film reached its end. It may happen again after another round. */
+  onEnd?(): void;
   /** Answers a question in writing, for when there is no natural voice. */
   askInWriting(question: string): Promise<ApiResult<{ answer: string }>>;
 }
@@ -252,6 +254,7 @@ export class LessonPlayer {
   private finish() {
     this.update({ phase: "finished" });
     this.film.keepPlace?.(0);
+    this.film.onEnd?.();
     void this.wakeLock?.release().catch(() => {});
     this.wakeLock = null;
   }
