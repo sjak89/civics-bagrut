@@ -5,13 +5,14 @@ import type { WrittenExamPart } from "@/types/domain";
  * The structure of an exam: parts, points, choice and time. It is fixed here and not left to
  * the AI, so that every exam adds up to 100 points.
  *
- * The full exam follows questionnaire 34281 of summer 2026: 150 minutes, and parts of 14, 34,
- * 26 and 26 points. The real exam offers a few more questions to choose from. The split of
+ * The full exam follows questionnaire 34271, which has no question about the elective cluster.
+ * Its parts have 18, 22, 32 and 28 points, as in the ministry's answer rules for 2027. Those
+ * rules do not state a duration: the 150 minutes come from questionnaire 34281. The split of
  * points inside an answer follows the ministry's answer key of winter 2026, except for the
  * argument question, where the key is not detailed enough and the split is ours.
  */
 
-export type SlotKind = "closed" | "event" | "concept" | "cluster" | "text" | "argument";
+export type SlotKind = "closed" | "event" | "concept" | "text" | "argument";
 
 /** A place in the exam that needs a question. */
 export interface ExamSlot {
@@ -50,29 +51,25 @@ const FULL: PartPlan[] = [
   {
     title: "פרק ראשון",
     instructions: `ענו על שתיים מהשאלות. ${EVENT_STEPS}`,
-    groups: [{ kind: "event", required: 2, offered: 3, points: 7 }],
+    groups: [{ kind: "event", required: 2, offered: 3, points: 9 }],
   },
   {
     title: "פרק שני",
-    instructions:
-      "ענו על שתיים משאלות המושגים ועל אחת משאלות האשכול. בכל תשובה כתבו לפחות שניים או שלושה משפטים.",
-    groups: [
-      { kind: "concept", required: 2, offered: 3, points: 10 },
-      { kind: "cluster", required: 1, offered: 2, points: 14 },
-    ],
+    instructions: "ענו על שתיים מהשאלות. בכל תשובה כתבו לפחות שניים או שלושה משפטים.",
+    groups: [{ kind: "concept", required: 2, offered: 5, points: 11 }],
   },
   {
     title: "פרק שלישי",
     instructions:
       "קראו את הקטע וענו על שתיים מהשאלות. את המושג הציגו לפי מה שלמדתם, ואת ההמשך כתבו לפי הקטע.",
-    groups: [{ kind: "text", required: 2, offered: 3, points: 13 }],
+    groups: [{ kind: "text", required: 2, offered: 3, points: 16 }],
   },
   {
     title: "פרק רביעי",
     instructions: `ענו על אחת משאלות האירוע ועל אחת משאלות הטיעון. ${ARGUMENT_STEPS}`,
     groups: [
-      { kind: "event", required: 1, offered: 2, points: 13 },
-      { kind: "argument", required: 1, offered: 2, points: 13 },
+      { kind: "event", required: 1, offered: 2, points: 14 },
+      { kind: "argument", required: 1, offered: 2, points: 14 },
     ],
   },
 ];
@@ -81,8 +78,11 @@ const FULL_MIXED: PartPlan[] = FULL.map((part, index) =>
   index === 1
     ? {
         ...part,
-        instructions: "ענו על כל השאלות הסגורות ועל אחת משאלות האשכול.",
-        groups: [{ kind: "closed", required: 5, offered: 5, points: 4 }, part.groups[1]],
+        instructions: "ענו על כל השאלות הסגורות ועל אחת משאלות המושגים.",
+        groups: [
+          { kind: "closed", required: 4, offered: 4, points: 3 },
+          { kind: "concept", required: 1, offered: 2, points: 10 },
+        ],
       }
     : part,
 );

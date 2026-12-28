@@ -37,10 +37,10 @@ describe("the structure of an exam", () => {
     }
   });
 
-  it("follows questionnaire 34281 in the full exam", () => {
+  it("follows questionnaire 34271 in the full exam", () => {
     const plan = planExam(settings, []);
     expect(plan.minutes).toBe(150);
-    expect(plan.parts.map((part) => part.points)).toEqual([14, 34, 26, 26]);
+    expect(plan.parts.map((part) => part.points)).toEqual([18, 22, 32, 28]);
   });
 
   it("applies the chosen time, level and chapters", () => {

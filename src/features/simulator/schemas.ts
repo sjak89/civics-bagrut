@@ -5,7 +5,7 @@ export const MAX_EXAMS_PER_DAY = 5;
 export const MAX_ANSWER_LENGTH = 8000;
 
 export const examSettingsSchema = z.object({
-  /** full: the structure of questionnaire 34281. short: three parts in about an hour. */
+  /** full: the structure of questionnaire 34271. short: three parts in about an hour. */
   format: z.enum(["full", "short"]),
   /** open: only written answers, as in the real exam. mixed: some multiple-choice questions. */
   style: z.enum(["open", "mixed"]),
