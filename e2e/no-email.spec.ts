@@ -34,5 +34,5 @@ test("a taken address is explained when Supabase reports it", async ({ page }) =
   await page.getByRole("textbox", { name: "מייל" }).fill(`new-${email}`);
   await page.getByRole("button", { name: "יצירת חשבון" }).click();
   await expect(page).toHaveURL("/");
-  await expect(page.getByRole("heading", { name: "מה לומדים היום?" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "השיעור הבא שלך" })).toBeVisible();
 });
