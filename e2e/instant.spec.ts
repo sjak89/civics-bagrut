@@ -61,3 +61,27 @@ test("a finished lesson shows in learning, at home and in the progress", async (
   await page.getByRole("dialog").getByRole("link", { name: "ההתקדמות שלי" }).click();
   await expect(main).toContainText(/שיעורים שהושלמו\s*1(?!\d)|1\s*שיעורים שהושלמו/);
 });
+
+test("coming back without a connection does not lose what was typed", async ({ page }) => {
+  await page.clock.install();
+  await page.goto("/tutor");
+  const box = page.getByRole("textbox", { name: "ההודעה שלך" }).or(page.locator("main textarea"));
+  await box.first().fill("מה זה שלטון החוק?");
+  await page.context().setOffline(true);
+  const show = (state: string) =>
+    page.evaluate((value) => {
+      Object.defineProperty(document, "visibilityState", { value, configurable: true });
+      document.dispatchEvent(new Event("visibilitychange"));
+    }, state);
+  await show("hidden");
+  await page.clock.fastForward("06:00");
+  await show("visible");
+  await page.waitForTimeout(1500);
+  await expect(box.first()).toHaveValue("מה זה שלטון החוק?");
+
+  // With the connection the page loads its new numbers, and still keeps the words.
+  const loaded = page.waitForRequest((request) => request.headers()["rsc"] === "1");
+  await page.context().setOffline(false);
+  await loaded;
+  await expect(box.first()).toHaveValue("מה זה שלטון החוק?");
+});
