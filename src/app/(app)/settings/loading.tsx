@@ -8,9 +8,9 @@ export default function SettingsLoading() {
         <SkeletonCard key={index}>
           <div className="space-y-5">
             {Array.from({ length: fields }, (_, field) => (
-              <div key={field} className="space-y-2.5">
+              <div key={field} className="flex items-center justify-between gap-4">
                 <Skeleton className="h-4 w-24" />
-                <Skeleton className="h-12 w-full rounded-md" />
+                <Skeleton className="h-12 w-44 rounded-md sm:w-64" />
               </div>
             ))}
           </div>

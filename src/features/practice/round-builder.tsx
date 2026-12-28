@@ -49,12 +49,12 @@ export function RoundBuilder({
     <Card>
       <CardContent className="space-y-4 p-4 sm:space-y-6 sm:p-7">
         <fieldset>
-          <legend className="mb-3 font-semibold">מה מתרגלים?</legend>
+          <legend className="mb-3 font-semibold max-sm:sr-only">מה מתרגלים?</legend>
           <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-3">
             {practiceModes.map(({ mode: value, title, description, icon: Icon, hue }) => (
               <label
                 key={value}
-                className="relative flex cursor-pointer items-center gap-2.5 rounded-lg border p-2.5 transition-colors hover:bg-accent has-checked:border-primary has-checked:bg-primary-soft has-focus-visible:ring-3 has-focus-visible:ring-primary/25 sm:gap-3 sm:p-4"
+                className="relative flex cursor-pointer items-center gap-2 rounded-lg border p-2 transition-colors hover:bg-accent has-checked:border-primary has-checked:bg-primary-soft has-focus-visible:ring-3 has-focus-visible:ring-primary/25 sm:gap-3 sm:p-4"
               >
                 <input
                   type="radio"

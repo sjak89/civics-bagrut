@@ -40,7 +40,7 @@ export function Row({
         </label>
         {hint && <p className="text-sm text-muted-foreground">{hint}</p>}
       </div>
-      <div className="w-[55%] shrink-0 sm:w-64">{children}</div>
+      <div className="w-44 max-w-[62%] shrink-0 max-sm:*:px-3 sm:w-64 sm:max-w-none">{children}</div>
     </div>
   );
 }
