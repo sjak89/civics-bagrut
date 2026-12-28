@@ -7,6 +7,7 @@ import { DeviceSetup } from "@/components/layout/device-setup";
 import { Providers } from "@/components/layout/providers";
 import { siteConfig } from "@/config/site";
 import { splashFile, splashScreens } from "@/config/splash";
+import { InstallOffer } from "@/features/install/install-offer";
 
 export const metadata: Metadata = {
   title: {
@@ -41,7 +42,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="he" dir="rtl">
       <body>
-        <Providers>{children}</Providers>
+        <Providers>
+          {children}
+          <InstallOffer />
+        </Providers>
         <DeviceSetup />
       </body>
     </html>

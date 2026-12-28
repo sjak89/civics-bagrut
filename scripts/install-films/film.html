@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<meta charset="utf-8" />
+<style>
+  @font-face { font-family: Heebo; src: url(../../node_modules/@fontsource-variable/heebo/files/heebo-hebrew-wght-normal.woff2); font-weight: 100 900; unicode-range: U+0590-05FF, U+20AA; }
+  @font-face { font-family: Heebo; src: url(../../node_modules/@fontsource-variable/heebo/files/heebo-latin-wght-normal.woff2); font-weight: 100 900; unicode-range: U+0000-00FF, U+2000-206F; }
+  * { box-sizing: border-box; margin: 0; }
+  html { overflow: hidden; }
+  body { width: 864px; height: 1080px; overflow: hidden; background: #07070c; color: #f5f5f7; font-family: Heebo; position: relative; }
+  .glow { position: absolute; border-radius: 50%; width: 900px; height: 800px; }
+  #glow1 { background: radial-gradient(closest-side, #1f5be0aa, transparent); top: -330px; right: -300px; }
+  #glow2 { background: radial-gradient(closest-side, #7c3ff099, transparent); bottom: -300px; left: -330px; }
+  #head { position: absolute; inset: 44px 48px auto; text-align: center; }
+  #step { display: inline-block; font-size: 32px; font-weight: 700; color: #04101f; background: #6cb4ff; border-radius: 99px; padding: 4px 26px; }
+  #title { font-size: 60px; font-weight: 800; line-height: 1.12; margin-top: 12px; letter-spacing: -1px; }
+  #stage { position: absolute; inset: 214px 0 176px; overflow: hidden; }
+  #stage.low { mask-image: linear-gradient(transparent, #000 90px); }
+  #stage.high { mask-image: linear-gradient(#000 calc(100% - 90px), transparent); }
+  #caption { position: absolute; inset: auto 44px 34px; height: 124px; display: grid; place-items: center; text-align: center; font-size: 39px; font-weight: 500; line-height: 1.3; text-wrap: balance; }
+  #bar { position: absolute; bottom: 0; right: 0; height: 8px; background: #6cb4ff; }
+  .phone { position: absolute; left: 112px; width: 640px; height: 1180px; border-radius: 84px; background: #000; border: 12px solid #3a3a48; overflow: hidden; box-shadow: 0 30px 90px #000; }
+  .low .phone { bottom: 6px; } .high .phone { top: 6px; } .full .phone { top: 6px; }
+  .page { position: absolute; inset: 0; background: #07070c url(site.jpg) top / 100% auto no-repeat; }
+  .dim { position: absolute; inset: 0; background: #000; opacity: 0; }
+  .glass { background: #2b2b38f5; box-shadow: inset 0 2px 0 #ffffff22, 0 20px 60px #000a; }
+  .hot { outline: 5px solid #6cb4ff; outline-offset: 3px; }
+  .grey { background: #ffffff26; border-radius: 99px; height: 18px; }
+  .row { display: flex; align-items: center; gap: 22px; height: 86px; padding: 0 28px; font-size: 36px; font-weight: 600; border-radius: 26px; white-space: nowrap; }
+  .row svg, .round svg { flex: none; }
+  .round { width: 104px; height: 104px; border-radius: 50%; background: #ffffff1f; display: grid; place-items: center; margin: auto; }
+  svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .btn { background: #6cb4ff; color: #04101f; font-weight: 800; font-size: 36px; border-radius: 99px; padding: 12px 40px; }
+  .icon { border-radius: 23%; display: block; }
+  .home { position: absolute; inset: 0; background: linear-gradient(160deg, #27408f, #6a3fb8 60%, #b0457f); }
+  .grid { position: absolute; inset: 110px 44px auto; display: grid; grid-template-columns: repeat(4, 1fr); gap: 44px 26px; }
+  .grid i { display: block; width: 108px; height: 108px; border-radius: 28px; background: #ffffff30; margin: auto; }
+  .mine { text-align: center; font-size: 23px; font-weight: 600; white-space: nowrap; }
+  #finger { position: absolute; width: 92px; height: 92px; margin: -46px; border-radius: 50%; background: #ffffff8c; border: 5px solid #fff; box-shadow: 0 8px 30px #000a; z-index: 9; }
+  #wave { position: absolute; width: 120px; height: 120px; margin: -60px; border-radius: 50%; border: 8px solid #6cb4ff; z-index: 8; }
+  .bubble { position: absolute; border-radius: 40px; padding: 20px 34px; font-size: 32px; font-weight: 700; display: flex; align-items: center; gap: 24px; white-space: nowrap; }
+  .key { width: 84px; height: 84px; border-radius: 50%; background: #6cb4ff; color: #04101f; display: grid; place-items: center; }
+</style>
+<body>
+  <div style="position: absolute; inset: 0; overflow: hidden"><div class="glow" id="glow1"></div><div class="glow" id="glow2"></div></div>
+  <div id="head"><div id="step"></div><div id="title"></div></div>
+  <div id="stage"></div>
+  <div id="caption"></div>
+  <div id="bar"></div>
+</body>
+<script>
+  const $ = (q) => document.querySelector(q);
+  const clamp = (x) => Math.min(1, Math.max(0, x));
+  const ease = (x) => 1 - (1 - clamp(x)) ** 3;
+  const spring = (x) => { x = clamp(x); return 1 + 2.4 * (x - 1) ** 3 + 1.4 * (x - 1) ** 2; };
+  const svg = (d, s = 48) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24">${d}</svg>`;
+  const LINES = svg('<path d="M5 7h14M5 12h14M5 17h14"/>', 46);
+  const DOTS = svg('<path stroke-width="3.4" d="M5 12h.01M12 12h.01M19 12h.01"/>', 46);
+  const DOTS_UP = svg('<path stroke-width="3.4" d="M12 5v.01M12 12v.01M12 19v.01"/>', 52);
+  const SHARE = svg('<path d="M12 3v12M8 6.5 12 2.5l4 4M7 10H5v11h14V10h-2"/>');
+  const PLUS = svg('<rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 8v8M8 12h8"/>');
+  const GET = svg('<path d="M12 3v11M8 10.5l4 4 4-4M4 20h16"/>');
+  const DOWN = svg('<path d="m6 9 6 6 6-6"/>', 44);
+  const ICON = (s) => `<img class="icon" width="${s}" height="${s}" src="../../public/icons/icon-512.png">`;
+  const grey = (w) => `<div class="grey" style="width:${w}px"></div>`;
+  const greyRow = (w) => `<div class="row"><div class="grey" style="width:44px;height:44px;border-radius:14px"></div>${grey(w)}</div>`;
+  const safariBar = `<div style="position:absolute;inset:auto 24px 34px;height:92px;display:flex;gap:14px" dir="ltr">
+      <div class="glass" style="flex:1;border-radius:99px;display:flex;align-items:center;justify-content:center;font-size:27px;position:relative">
+        civics-bagrut.vercel.app
+        <div class="key" id="target" style="position:absolute;right:5px;top:4px">${LINES}</div>
+      </div></div>`;
+  const home = `<div class="home"><div class="grid">${"<i></i>".repeat(6)}<div class="mine" id="mine">${ICON(116).replace('class="icon"', 'class="icon" style="margin:0 auto 8px"')}אזרחות בגרות</div>${"<i></i>".repeat(5)}</div></div>`;
+
+  // Where the phone is cut, what is on its screen, and what slides in. The finger goes to #target.
+  const SCENES = {
+    intro: { cut: "full", html: `<div style="position:absolute;inset:0;display:grid;place-items:center"><div id="slide" data-from="pop" style="filter:drop-shadow(0 30px 80px #6cb4ff66)">${ICON(330)}</div></div>` },
+    safari: { cut: "low", html: `<div class="phone"><div class="page"></div>${safariBar}</div>
+      <div class="bubble glass" id="slide" data-from="pop" style="bottom:176px;left:212px"><span>נראה כך</span><span class="key">${LINES}</span><span>או כך</span><span class="key">${DOTS}</span></div>` },
+    share: { cut: "low", html: `<div class="phone"><div class="page"></div><div class="dim"></div>
+      <div class="glass" id="slide" data-from="up" style="position:absolute;inset:auto 40px 40px;border-radius:48px;padding:22px">
+        ${greyRow(210)}${greyRow(260)}<div class="row hot" id="target">${SHARE} שיתוף</div>${greyRow(180)}${greyRow(240)}</div></div>` },
+    add: { cut: "low", html: `<div class="phone"><div class="page"></div><div class="dim"></div>
+      <div class="glass" id="slide" data-from="up" style="position:absolute;inset:auto 0 0;border-radius:54px 54px 0 0;padding:34px 26px 60px">
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);margin-bottom:26px;font-size:28px;font-weight:600;text-align:center">
+          ${`<div><div class="round"></div><div class="grey" style="width:80px;margin:16px auto 0"></div></div>`.repeat(3)}<div><div class="round" id="more">${DOWN}</div>עוד</div></div>
+        ${greyRow(260)}<div class="row hot" id="target">${PLUS} הוספה למסך הבית</div>${greyRow(200)}</div></div>` },
+    confirm: { cut: "high", html: `<div class="phone"><div class="page"></div><div class="dim"></div>
+      <div class="glass" id="slide" data-from="up" style="position:absolute;inset:70px 0 0;border-radius:54px 54px 0 0;padding:34px 30px">
+        <div style="display:flex;justify-content:space-between;align-items:center"><div class="round" style="margin:0;width:74px;height:74px">${svg('<path d="M6 6l12 12M18 6 6 18"/>', 38)}</div><div class="btn" id="target">הוספה</div></div>
+        <div style="font-size:38px;font-weight:800;text-align:center;margin:26px 0">הוספה למסך הבית</div>
+        <div class="row" style="background:#ffffff14;height:150px">${ICON(104)} אזרחות בגרות</div>
+        <div class="row" style="background:#ffffff14;margin-top:22px;height:104px;font-size:31px;justify-content:space-between">פתיחה כיישום<div style="width:96px;height:56px;border-radius:99px;background:#4fdc9c;padding:5px;display:flex;justify-content:flex-end"><div style="width:46px;height:46px;border-radius:50%;background:#fff"></div></div></div></div></div>` },
+    chrome: { cut: "high", html: `<div class="phone" style="border-radius:60px"><div class="page" style="top:170px"></div>
+      <div style="position:absolute;inset:0 0 auto;height:170px;background:#1c1c26;padding:62px 20px 0;display:flex;gap:12px;align-items:center" dir="ltr">
+        <div class="key" id="target" style="flex:none">${DOTS_UP}</div><div style="flex:1;height:78px;border-radius:99px;background:#ffffff1c;display:grid;place-items:center;font-size:28px">civics-bagrut.vercel.app</div></div></div>` },
+    menu: { cut: "high", html: `<div class="phone" style="border-radius:60px"><div class="page" style="top:170px"></div><div class="dim"></div>
+      <div class="glass" id="slide" data-from="corner" style="position:absolute;top:54px;left:16px;width:560px;border-radius:32px;padding:18px;transform-origin:0 0">
+        ${greyRow(200)}${greyRow(260)}${greyRow(170)}<div class="row hot" id="target" style="font-size:33px;gap:18px;padding:0 22px">${GET} התקנה ויצירת קיצור דרך</div>
+        <div id="late" style="font-size:28px;font-weight:600;color:#6cb4ff;padding:16px 26px 8px">או: הוספה למסך הבית</div>${greyRow(220)}</div></div>` },
+    install: { cut: "high", html: `<div class="phone" style="border-radius:60px"><div class="page"></div><div class="dim"></div>
+      <div class="glass" id="slide" data-from="pop" style="position:absolute;inset:150px 34px auto;border-radius:44px;padding:38px">
+        <div style="font-size:42px;font-weight:800">התקנת האפליקציה</div>
+        <div class="row" style="padding:0;height:150px;margin:14px 0">${ICON(108)} אזרחות בגרות</div>
+        <div style="display:flex;justify-content:flex-end"><div class="btn" id="target">התקנה</div></div></div></div>` },
+    home: { cut: "high", html: `<div class="phone">${home}</div>` },
+  };
+
+  let film, shown = -1;
+  window.setup = (steps) => { film = steps; return document.fonts.load("800 40px Heebo", "אa").then(() => document.fonts.ready); };
+  window.total = () => film.at(-1).start + film.at(-1).length;
+
+  window.seek = async (t) => {
+    const index = Math.max(0, film.findLastIndex((step) => t >= step.start));
+    const step = film[index], at = t - step.start, scene = SCENES[step.scene];
+    if (index !== shown) {
+      shown = index;
+      const count = film.length - 2, isStep = index > 0 && index <= count;
+      $("#step").style.visibility = isStep ? "visible" : "hidden";
+      $("#step").textContent = `שלב ${index} מתוך ${count}`;
+      $("#title").textContent = step.title;
+      $("#stage").className = scene.cut;
+      $("#stage").innerHTML = scene.html + (scene.html.includes('id="target"') ? '<div id="wave"></div><div id="finger"></div>' : "");
+      await Promise.all([...document.images].map((image) => image.decode()));
+    }
+    // The next step begins while this one leaves, so only the entrance is animated.
+    const enter = ease(at / 0.45);
+    $("#head").style.opacity = enter;
+    $("#head").style.transform = `translateY(${(1 - enter) * 24}px)`;
+    $("#stage").style.opacity = ease(at / 0.3);
+    const dim = $(".dim"); if (dim) dim.style.opacity = 0.55 * enter;
+    const slide = $("#slide");
+    if (slide) {
+      const p = spring((at - 0.15) / 0.7), from = slide.dataset.from;
+      slide.style.transform = from === "up" ? `translateY(${(1 - ease((at - 0.15) / 0.6)) * 110}%)` : `scale(${from === "corner" ? ease((at - 0.1) / 0.4) : 0.5 + 0.5 * p})`;
+      slide.style.opacity = from === "up" ? 1 : ease((at - 0.1) / 0.25);
+    }
+    // The last line of a step may point at something else than its main tap.
+    const second = step.lines[1]?.at ?? step.length;
+    const more = $("#more"), late = $("#late");
+    if (more) { const on = at > second; more.style.background = on ? "#6cb4ff" : ""; more.style.color = on ? "#04101f" : ""; more.style.transform = on ? `scale(${1 + 0.12 * Math.abs(Math.sin((at - second) * 4))})` : ""; }
+    if (late) late.style.opacity = ease((at - second) / 0.3);
+    const mine = $("#mine"); if (mine) { mine.style.transform = `scale(${0.2 + 0.8 * spring((at - 0.4) / 0.8) + (at > 1.4 ? 0.05 * Math.abs(Math.sin((at - 1.4) * 3)) : 0)})`; mine.style.opacity = ease((at - 0.4) / 0.2); }
+    const target = $("#target");
+    if (target) {
+      const stage = $("#stage").getBoundingClientRect(), box = target.getBoundingClientRect();
+      const wide = box.width > 200, x = box.left - stage.left + (wide ? box.width * 0.16 : box.width / 2), y = box.top - stage.top + box.height * 0.95;
+      const tap = step.scene === "add" ? second * 0.72 : step.length * 0.72, go = ease((at - tap + 1.1) / 0.8);
+      const press = clamp(1 - Math.abs(at - tap) / 0.16), after = clamp((at - tap) / 0.6);
+      const finger = $("#finger"), wave = $("#wave");
+      finger.style.left = `${x + (1 - go) * 160}px`; finger.style.top = `${y + (1 - go) * 200}px`;
+      finger.style.opacity = clamp((at - tap + 1.1) / 0.25) * (1 - clamp((at - tap - 0.7) / 0.3));
+      finger.style.transform = `scale(${1 - 0.28 * press})`;
+      wave.style.left = `${x}px`; wave.style.top = `${y}px`;
+      wave.style.opacity = after > 0 && after < 1 ? 1 - after : 0; wave.style.transform = `scale(${0.6 + after * 1.6})`;
+      const beat = 1 + 0.035 * Math.max(0, Math.sin(at * 5));
+      if (!wide) target.style.transform = `scale(${beat})`;
+    }
+    const line = step.lines.findLast((line) => at >= line.at) ?? step.lines[0];
+    if ($("#caption").textContent !== line.text) $("#caption").textContent = line.text;
+    $("#bar").style.width = `${(t / window.total()) * 100}%`;
+    $("#glow1").style.transform = `translate(${Math.sin(t / 5) * -60}px, ${Math.sin(t / 7) * 40}px)`;
+    $("#glow2").style.transform = `translate(${Math.sin(t / 6) * 70}px, ${Math.cos(t / 8) * 30}px)`;
+  };
+</script>
+</html>
