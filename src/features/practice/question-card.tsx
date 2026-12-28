@@ -11,6 +11,7 @@ import { Flashcard } from "@/features/practice/flashcard";
 import { Matching } from "@/features/practice/matching";
 import { MultipleChoice } from "@/features/practice/multiple-choice";
 import { OpenQuestion } from "@/features/practice/open-question";
+import { showBelow } from "@/lib/show-below";
 import { cn } from "@/lib/utils";
 import type { KnowledgeSource, PracticeAnswer, PracticeStep } from "@/types/domain";
 
@@ -108,8 +109,14 @@ export function Verdict({
   sources: KnowledgeSource[];
   children?: React.ReactNode;
 }) {
+  // On a phone the explanation begins below the screen, behind the button that goes on.
+  const place = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => showBelow(place.current), []);
   return (
-    <div className="mt-5 animate-in rounded-lg bg-secondary p-4 duration-300 fade-in-0 slide-in-from-bottom-2 sm:p-5">
+    <div
+      ref={place}
+      className="mt-5 animate-in scroll-mt-20 scroll-mb-[calc(11.5rem+env(safe-area-inset-bottom))] rounded-lg bg-secondary p-4 duration-300 fade-in-0 slide-in-from-bottom-2 sm:p-5 lg:scroll-mb-24"
+    >
       <p className={cn("font-semibold", isCorrect ? "text-success" : "text-destructive")}>
         {title}
       </p>
