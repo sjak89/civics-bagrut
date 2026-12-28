@@ -22,7 +22,7 @@ function DialogContent({
       <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/60 backdrop-blur-md data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
       <DialogPrimitive.Content
         className={cn(
-          "fixed z-50 bg-card shadow-pop duration-250 outline-none data-[state=closed]:animate-out data-[state=open]:animate-in",
+          "fixed z-50 glass-panel duration-250 outline-none data-[state=closed]:animate-out data-[state=open]:animate-in",
           side === "center" &&
             "top-1/2 left-1/2 max-h-[85dvh] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl p-6 data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-97 data-[state=open]:fade-in-0 data-[state=open]:zoom-in-97",
           side === "bottom" &&

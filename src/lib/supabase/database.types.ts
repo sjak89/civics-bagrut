@@ -1256,6 +1256,7 @@ export type Database = {
           content: Json | null;
           created_at: string;
           draft: Json | null;
+          is_starter: boolean;
           last_error: string | null;
           lease_id: string | null;
           lease_until: string | null;
@@ -1273,6 +1274,7 @@ export type Database = {
           content?: Json | null;
           created_at?: string;
           draft?: Json | null;
+          is_starter?: boolean;
           last_error?: string | null;
           lease_id?: string | null;
           lease_until?: string | null;
@@ -1289,6 +1291,7 @@ export type Database = {
           content?: Json | null;
           created_at?: string;
           draft?: Json | null;
+          is_starter?: boolean;
           last_error?: string | null;
           lease_id?: string | null;
           lease_until?: string | null;
@@ -2641,6 +2644,7 @@ export type Database = {
       };
     };
     Functions: {
+      add_starter_material: { Args: { p_material: Json; p_user_id: string }; Returns: boolean };
       advance_oral_exam: {
         Args: {
           p_coverage: string;
@@ -2690,6 +2694,7 @@ export type Database = {
           content: Json | null;
           created_at: string;
           draft: Json | null;
+          is_starter: boolean;
           last_error: string | null;
           lease_id: string | null;
           lease_until: string | null;
@@ -2773,6 +2778,7 @@ export type Database = {
       refresh_practice_material: { Args: { p_user_id: string }; Returns: undefined };
       refresh_search_chunks: { Args: { p_user_id: string }; Returns: number };
       retry_written_exam: { Args: { p_exam_id: string }; Returns: undefined };
+      reuse_chunk_embeddings: { Args: { p_user_id: string }; Returns: number };
       save_chunk_embeddings: { Args: { p_rows: Json }; Returns: undefined };
       save_concept_merge: {
         Args: { p_concept_id: string; p_conflicts: Json; p_fact_ids: string[]; p_statements: Json };

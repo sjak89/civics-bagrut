@@ -122,7 +122,7 @@ test("the full exam follows the official structure, on a phone", async ({ page }
   await expect(page.getByRole("button", { name: "התחלת הבחינה" })).toBeVisible({
     timeout: 30_000,
   });
-  for (const points of ["14 נק׳", "34 נק׳"]) await expect(page.getByText(points)).toBeVisible();
+  for (const points of ["18 נק׳", "22 נק׳"]) await expect(page.getByText(points)).toBeVisible();
   await fitsScreen(page);
   await start(page);
   await expect(page.getByRole("timer")).toContainText(/^(2:30:00|2:29:5\d)$/);

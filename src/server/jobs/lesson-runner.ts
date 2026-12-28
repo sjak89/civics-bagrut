@@ -73,6 +73,7 @@ async function runLesson(db: AdminClient, row: LessonRow, hasTime: () => boolean
       status: "ready",
       content: content as unknown as Json,
       source_key: loaded.sourceKey,
+      is_starter: false,
       draft: null,
       attempts: 0,
       last_error: null,
