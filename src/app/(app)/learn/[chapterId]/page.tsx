@@ -134,6 +134,7 @@ export default async function ChapterPage({ params }: PageProps<"/learn/[chapter
                     <h3 className="leading-snug font-medium">
                       <Link
                         href={routes.lesson(chapter.id, lesson.id)}
+                        prefetch={isNext || undefined}
                         className="flex min-h-11 items-center hover:underline"
                       >
                         {lesson.title}

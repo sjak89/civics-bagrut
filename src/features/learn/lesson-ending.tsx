@@ -69,7 +69,7 @@ export function LessonEnding({
         )}
         {next && !(hasCheck && checkScore === null) && (
           <Button asChild variant="inverse" size="lg" className="max-w-full px-5">
-            <Link href={routes.lesson(next.chapterId, next.lesson.id)}>
+            <Link href={routes.lesson(next.chapterId, next.lesson.id)} prefetch>
               לשיעור הבא
               <ArrowLeft aria-hidden />
             </Link>
