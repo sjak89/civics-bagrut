@@ -38,7 +38,7 @@ function Offer() {
       <aside
         aria-label="התקנת האפליקציה"
         className={cn(
-          "fixed inset-x-3 z-30 mx-auto flex max-w-sm animate-in items-center gap-1 rounded-full bg-popover p-1.5 shadow-pop ring-1 ring-white/10 duration-500 fade-in-0 slide-in-from-bottom-6 in-data-[keyboard=open]:hidden",
+          "fixed inset-x-3 z-30 mx-auto flex max-w-sm animate-in items-center gap-1 rounded-full p-1.5 glass-panel duration-500 fade-in-0 slide-in-from-bottom-6 in-data-[keyboard=open]:hidden",
           pathname === routes.dashboard
             ? "bottom-[calc(5.75rem+max(0.75rem,env(safe-area-inset-bottom)))] lg:bottom-6"
             : "bottom-[max(0.75rem,env(safe-area-inset-bottom))]",
