@@ -53,16 +53,14 @@ function MobileNavBar({ pathname }: { pathname: string | null }) {
 
   return (
     <nav
+      ref={bar}
+      {...handlers}
       aria-label="ניווט תחתון"
-      style={{ viewTransitionName: "app-nav" }}
-      className="glass fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 mx-auto max-w-md rounded-full p-1 in-data-[keyboard=open]:hidden lg:hidden"
+      style={{ viewTransitionName: "app-nav", "--place": firstPlace } as React.CSSProperties}
+      className="lens-bar glass fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 mx-auto max-w-md touch-none rounded-full p-1 in-data-[keyboard=open]:hidden lg:hidden"
     >
-      <ul
-        ref={bar}
-        {...handlers}
-        style={{ "--place": firstPlace } as React.CSSProperties}
-        className="relative grid touch-none grid-cols-5"
-      >
+      <span aria-hidden className="lens-glow" />
+      <ul className="relative grid grid-cols-5">
         {mobilePrimaryNav.map(({ href }, index) => (
           <li key={href}>
             <Link
@@ -149,7 +147,7 @@ function Lens() {
  * a slide, a tap and a keyboard all open a page in the same way.
  */
 function useLens(place: number) {
-  const bar = React.useRef<HTMLUListElement>(null);
+  const bar = React.useRef<HTMLElement>(null);
   const lens = React.useRef<LiquidLens | null>(null);
   const finger = React.useRef<{ id: number; x: number; slides: boolean } | null>(null);
   /** The browser also sends a click at the end of a slide. It is not a tap. */
@@ -218,7 +216,9 @@ function useLens(place: number) {
           return lens.current?.settle(chosen);
         }
         lens.current?.settle(chosen);
-        bar.current?.querySelectorAll<HTMLElement>(":scope > li > :is(a, button)")[chosen].click();
+        bar.current
+          ?.querySelectorAll<HTMLElement>(":scope > ul > li > :is(a, button)")
+          [chosen].click();
         ignoreClick.current = true;
       },
       onPointerCancel(event: React.PointerEvent) {
