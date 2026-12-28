@@ -120,6 +120,48 @@ test("a pause, a typed question and a spoken question", async ({ page, student }
   expect(data!.length).toBeGreaterThan(1);
 });
 
+test("a spoken question is answered also when the microphone opens late", async ({ page }) => {
+  // As on a phone that first asks for permission.
+  await page.addInitScript(() => {
+    const open = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+    navigator.mediaDevices.getUserMedia = async (options) => {
+      await new Promise((resolve) => setTimeout(resolve, 2500));
+      return open(options);
+    };
+  });
+  // The real voice takes a while, so a scene is being made when the student asks. Anything that
+  // the teacher begins to say after that would be taken for the answer.
+  const said: string[] = [];
+  await page.routeWebSocket(/BidiGenerateContent/, (socket) => {
+    const server = socket.connectToServer();
+    server.onMessage((message) => void setTimeout(() => socket.send(message), 1200));
+    socket.onMessage((message) => {
+      if (message.toString().includes("[say]")) said.push(message.toString());
+      server.send(message);
+    });
+  });
+  await openLesson(page);
+  await start(page);
+  await expect(theatre(page).getByTestId("caption")).toContainText("שלום");
+  await theatre(page).getByRole("button", { name: "שאלה למורה" }).click();
+  await theatre(page).getByRole("button", { name: "לשאול בקול" }).click();
+  const before = said.length;
+  await expect(theatre(page).getByText("המורה מקשיב")).toBeVisible();
+  await page.waitForTimeout(1500);
+  expect(said.slice(before)).toEqual([]);
+  await theatre(page).getByRole("button", { name: "סיימתי" }).click();
+  await expect(theatre(page).getByTestId("spoken-answer")).toHaveText("תשובה לשאלה שנשמעה.");
+  await theatre(page).getByRole("button", { name: "חזרה לסרטון" }).click();
+  await isScene(page, "story");
+
+  // Going back before the microphone opens: the film goes on, with its next scenes made ahead.
+  await theatre(page).getByRole("button", { name: "שאלה למורה" }).click();
+  await theatre(page).getByRole("button", { name: "לשאול בקול" }).click();
+  await theatre(page).getByRole("button", { name: "חזרה לסרטון" }).click();
+  await isScene(page, "parts");
+  await expect(theatre(page).getByRole("status")).toHaveText("המורה מדבר");
+});
+
 test("a film runs to its end without a tap", async ({ page }) => {
   await page.addInitScript(() => {
     const contexts: AudioContext[] = [];
