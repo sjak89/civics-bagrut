@@ -6,6 +6,8 @@
 -- 34271 has no question about the elective cluster. The electoral system is part of its core,
 -- and three topics of the core had no lesson of their own.
 update public.lessons set chapter_id = 'democracy', position = 7 where id = 'elective-3';
+update public.practice_questions set chapter_id = 'democracy' where lesson_id = 'elective-3';
+update public.bagrut_questions set chapter_id = 'democracy' where lesson_id = 'elective-3';
 update public.lessons set is_published = false where id in ('elective-1', 'elective-2', 'elective-4');
 -- Private lessons of students stay visible.
 update public.lessons set chapter_id = 'human-rights', position = position + 100
