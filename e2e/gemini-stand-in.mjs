@@ -339,35 +339,12 @@ const answers = {
 /** Practice and both exams order questions in the same way. Each has its own words for its tests. */
 function questions(text) {
   const orders = text.slice(text.indexOf("Orders:"));
-  if (orders.includes(", spoken")) return oralQuestions(text);
   return isExamOrder(orders) ? examQuestions(text) : practiceQuestions(text);
 }
 /** Only the exam adds a note to open and closed questions. */
 const isExamOrder = (orders) => /^\d+\. (open|multiple_choice), .*note: /m.test(orders);
 
 /* ---------- The oral exam ---------- */
-
-// One question for every ordered open question, from the statements of its concept.
-const oralQuestions = (text) => ({
-  open: [...text.slice(text.indexOf("Orders:")).matchAll(/^(\d+)\. open, (.*)$/gm)].map(
-    ([, number, order]) => {
-      const about = order.match(/about: ([^,]*)/)?.[1] ?? "הנושא";
-      const block = text.slice(text.indexOf(`## ${about}`));
-      const [, source, statement] = block.match(/^(\d+)\. (.*)$/m);
-      return {
-        number: Number(number),
-        passage: /with a passage/.test(order) ? "העירייה סגרה את הכיכר בפני מפגינים." : null,
-        question: `הסבירו את ${about} בשאלת בדיקה ${number}, ${order.match(/difficulty \d, (\w+)/)[1]}.`,
-        criteria: [
-          { text: "הצגת המושג", kind: "knowledge", points: 60, in_model_answer: statement },
-          { text: "הסבר של המושג", kind: "application", points: 40, in_model_answer: statement },
-        ],
-        model_answer: statement,
-        sources: [Number(source)],
-      };
-    },
-  ),
-});
 
 // Everything that was answered meets the first criterion in full, and the second in part.
 function oralGrade(number, item) {
@@ -643,7 +620,9 @@ function liveExaminer(socket, setup) {
     const message = JSON.parse(raw);
     const cue = message.clientContent?.turns[0].parts[0].text;
     if (cue === "[start]") {
-      say(`שלום. ${instructions.match(/opening question, word for word: "(.*)"/)[1]}`);
+      say(`שלום. ${instructions.match(/first question, word for word: "([\s\S]*?)"\n/)[1]}`);
+    } else if (cue?.startsWith("[explain] ")) {
+      say(`הסבר: ${cue.slice(10)} עכשיו נסו לענות.`);
     } else if (cue === "[go on]" && skipped) {
       say(skipped);
       skipped = null;

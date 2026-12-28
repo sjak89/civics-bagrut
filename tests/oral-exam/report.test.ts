@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
 
 import { liveInstructions, liveSetup, toolResult } from "@/server/oral-exam/examiner";
-import { orderQuestions, type PlannedQuestion } from "@/server/oral-exam/plan";
+import {
+  chooseQuestions,
+  type BagrutQuestion,
+  type PlannedQuestion,
+} from "@/server/oral-exam/plan";
 import { computeScores, toExchange } from "@/server/oral-exam/report";
 import type { OpenExam } from "@/server/oral-exam/state";
-import type { QuestionConcept } from "@/server/questions/types";
+import { firstQuestion, SKILLS } from "@/server/oral-exam/steps";
 import type { OralExamTurn } from "@/types/domain";
 
 const turn = (role: OralExamTurn["role"], text: string): OralExamTurn => ({
@@ -28,6 +32,8 @@ const question = (number: number): PlannedQuestion => ({
   statements: [],
   lessonId: "l",
   chapterId: "c",
+  source: "קיץ",
+  explanation: `הסבר ${number}`,
 });
 
 describe("the exchange that is graded", () => {
@@ -74,23 +80,48 @@ describe("the scores", () => {
   });
 });
 
-describe("what is ordered", () => {
-  it("covers every kind of question and spreads over the concepts", () => {
-    const concepts = Array.from({ length: 30 }, (_, i) => ({
-      id: `c${i}`,
-      statements: [{}, {}],
-    })) as unknown as QuestionConcept[];
+describe("the chosen questions", () => {
+  const bank: BagrutQuestion[] = SKILLS.flatMap((skill, kind) =>
+    Array.from({ length: 8 }, (_, i) => ({
+      ...question(kind * 8 + i),
+      skill,
+      topic: `נושא ${i}`,
+      lessonId: i % 2 ? "studied" : "other",
+    })),
+  );
+  const choose = (change: Partial<Parameters<typeof chooseQuestions>[0]> = {}) =>
+    chooseQuestions({ mode: "short", bank, recent: [], lessonIds: new Set(), ...change });
+
+  it("have every kind, once each, in every length", () => {
     for (const mode of ["short", "standard", "full"] as const) {
-      const specs = orderQuestions(mode, concepts);
-      expect(new Set(specs.map((spec) => spec.skill)).size).toBe(6);
-      expect(new Set(specs.map((spec) => spec.conceptId)).size).toBe(Math.min(30, specs.length));
+      const chosen = choose({ mode });
+      expect(new Set(chosen.map(({ skill }) => skill)).size).toBe(6);
+      expect(new Set(chosen.map(({ prompt }) => prompt)).size).toBe(chosen.length);
+      expect(chosen.map(({ number }) => number)).toEqual(chosen.map((_, i) => i + 1));
     }
+  });
+
+  it("leave out what was asked lately, as long as there is something else", () => {
+    const recent = choose().map(({ prompt }) => `מקרה\n${prompt}`);
+    expect(choose({ recent }).some(({ prompt }) => recent.includes(`מקרה\n${prompt}`))).toBe(false);
+    expect(
+      choose({ bank: bank.slice(0, 6), recent: bank.map(({ prompt }) => prompt) }),
+    ).toHaveLength(6);
+  });
+
+  it("come first from the lessons that the student has material on", () => {
+    const chosen = choose({ lessonIds: new Set(["studied"]) });
+    expect(chosen.every(({ lessonId }) => lessonId === "studied")).toBe(true);
+  });
+
+  it("start with one that is known by heart", () => {
+    expect(firstQuestion("short", choose()).skill).toBe("definition");
   });
 });
 
 describe("the live examiner", () => {
   const exam = {
-    state: { mode: "short", prompt: "שאלה 2?", isFinished: false },
+    state: { mode: "short", prompt: "שאלה 2?", isFinished: false, withHelp: false },
     plan: [question(1), question(2), question(3)],
     asked: [{ number: null }, { number: 1 }, { number: 2 }],
   } as unknown as OpenExam;
@@ -102,6 +133,12 @@ describe("the live examiner", () => {
     expect(text).toContain("נקודה סודית 3");
     expect(text).toContain("מה שנאמר קודם");
     expect(text).toContain("[resume]");
+  });
+
+  it("explains an answer only in an examination with help", () => {
+    expect(liveInstructions(exam, [])).not.toContain("[explain]");
+    const helped = { ...exam, state: { ...exam.state, withHelp: true } };
+    expect(liveInstructions(helped, [])).toContain("[explain]");
   });
 
   it("never holds a model answer that it could give away", () => {

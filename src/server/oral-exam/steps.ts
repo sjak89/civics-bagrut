@@ -21,27 +21,30 @@ export interface Asked {
   followUps: number;
 }
 
-export type Decision =
-  { type: "clarify" } | { type: "deepen" } | { type: "ask"; number: number } | { type: "finish" };
+export type Decision = { type: "clarify" } | { type: "ask"; number: number } | { type: "finish" };
 
 /** The order of a real examination, from what is known by heart to what needs thinking. */
-const STAGES: Candidate["skill"][] = [
+export const SKILLS = [
   "definition",
   "concept",
   "example",
   "comparison",
   "scenario",
   "application",
-];
+] as const;
 /** A follow-up or another question is not worth starting with less time than this. */
 const FOLLOW_UP_SECONDS = 75;
 const QUESTION_SECONDS = 50;
-/** One in this many full answers gets a harder follow-up. */
-const DEEPEN_EVERY = 3;
 
 /** The kind of each scored question, in order. */
 export function stagesOf(count: number) {
-  return Array.from({ length: count }, (_, i) => STAGES[Math.floor((i * STAGES.length) / count)]);
+  return Array.from({ length: count }, (_, i) => SKILLS[Math.floor((i * SKILLS.length) / count)]);
+}
+
+/** The question that an examination starts with. */
+export function firstQuestion<T extends Candidate>(mode: OralExamMode, plan: T[]): T {
+  const decision = decide({ mode, plan, asked: [], coverage: "full", elapsedSeconds: 0 });
+  return plan.find(({ number }) => decision.type === "ask" && number === decision.number)!;
 }
 
 /** What the examiner does after an answer to the last asked question. */
@@ -60,14 +63,18 @@ export function decide({
 }): Decision {
   const config = oralExamModes[mode];
   const secondsLeft = config.maxMinutes * 60 - elapsedSeconds;
-  const current = asked.at(-1)!;
+  const current = asked.at(-1);
   const scored = asked.filter((question) => question.number !== null);
 
-  if (current.number !== null && secondsLeft >= FOLLOW_UP_SECONDS) {
-    if (coverage === "partial" && current.followUps < config.followUps) return { type: "clarify" };
-    if (coverage === "full" && current.followUps === 0 && scored.length % DEEPEN_EVERY === 0) {
-      return { type: "deepen" };
-    }
+  // The examiner may only offer to add something. New questions come from real examinations alone.
+  if (
+    current &&
+    current.number !== null &&
+    coverage === "partial" &&
+    current.followUps < config.followUps &&
+    secondsLeft >= FOLLOW_UP_SECONDS
+  ) {
+    return { type: "clarify" };
   }
   if (scored.length >= config.questions || secondsLeft < QUESTION_SECONDS) {
     return { type: "finish" };
@@ -75,14 +82,14 @@ export function decide({
 
   const used = new Set(scored.map((question) => question.number));
   const topics = new Set(plan.filter(({ number }) => used.has(number)).map(({ topic }) => topic));
-  const stage = STAGES.indexOf(stagesOf(config.questions)[scored.length]);
+  const stage = SKILLS.indexOf(stagesOf(config.questions)[scored.length]);
   const level = levelAfter(asked, coverage);
   const [next] = plan
     .filter(({ number }) => !used.has(number))
     .map((question) => ({
       number: question.number,
       order: [
-        Math.abs(STAGES.indexOf(question.skill) - stage),
+        Math.abs(SKILLS.indexOf(question.skill) - stage),
         Math.abs(question.difficulty - level),
         topics.has(question.topic) ? 1 : 0,
         question.difficulty,

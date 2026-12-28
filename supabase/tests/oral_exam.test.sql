@@ -43,6 +43,17 @@ select results_eq(
 select is((select follow_ups::int from public.examination_questions
   where examination_id = pg_temp.a() and position = 1), 1, 'the follow-up is counted');
 
+-- ---------- Questions of past examinations ----------
+insert into exams select 'real', public.start_oral_exam('00000000-0000-4000-8000-00000000000b', 'short', 7, '[]',
+  '{"prompt": "שאלה", "skill": "definition", "difficulty": 1, "topic": "נושא", "number": 4,
+    "chapterId": "democracy", "lessonId": "democracy-1", "source": "קיץ תשע״ח"}', true);
+select results_eq(
+  $$ select q.skill, q.plan_number::int, q.source, q.lesson_id, e.with_help from public.examination_questions q
+     join public.oral_examinations e on e.id = q.examination_id
+     where e.id = (select id from exams where name = 'real') $$,
+  $$ values ('definition', 4, 'קיץ תשע״ח', 'democracy-1', true) $$, 'the first question can be a real one');
+delete from public.oral_examinations where id = (select id from exams where name = 'real');
+
 -- ---------- The transcript ----------
 select public.save_oral_exam_turns(pg_temp.a(),
   '[{"key": "1", "position": 1, "role": "student", "via": "voice", "text": "תשוב", "at": 5}]');
@@ -85,6 +96,7 @@ select results_eq(
 set local role authenticated;
 set local request.jwt.claims to '{"sub": "00000000-0000-4000-8000-00000000000a", "role": "authenticated"}';
 select throws_ok('select * from public.examination_plans', '42501', null, 'the prepared questions are secret');
+select throws_ok('select * from public.bagrut_questions', '42501', null, 'the answer keys are secret');
 select results_eq('select distinct user_id::text from public.examination_questions',
   array['00000000-0000-4000-8000-00000000000a'], 'students see only their own questions');
 select results_eq('select text from public.examination_turns', array['תשובה מלאה'], 'and their own transcript');

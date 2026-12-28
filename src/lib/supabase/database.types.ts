@@ -53,6 +53,76 @@ export type Database = {
           },
         ];
       };
+      bagrut_questions: {
+        Row: {
+          chapter_id: string;
+          created_at: string;
+          criteria: NonNullable<Json>;
+          difficulty: number;
+          explanation: string;
+          id: string;
+          key_url: string;
+          lesson_id: string;
+          model_answer: string;
+          passage: string | null;
+          prompt: string;
+          question_url: string;
+          skill: string;
+          source: string;
+          topic: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          chapter_id: string;
+          created_at?: string;
+          criteria: NonNullable<Json>;
+          difficulty: number;
+          explanation: string;
+          id: string;
+          key_url: string;
+          lesson_id: string;
+          model_answer: string;
+          passage?: string | null;
+          prompt: string;
+          question_url?: string;
+          skill: string;
+          source: string;
+          topic: string;
+        };
+        Update: {
+          chapter_id?: string;
+          created_at?: string;
+          criteria?: NonNullable<Json>;
+          difficulty?: number;
+          explanation?: string;
+          id?: string;
+          key_url?: string;
+          lesson_id?: string;
+          model_answer?: string;
+          passage?: string | null;
+          prompt?: string;
+          question_url?: string;
+          skill?: string;
+          source?: string;
+          topic?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "bagrut_questions_chapter_id_fkey";
+            columns: ["chapter_id"];
+            isOneToOne: false;
+            referencedRelation: "curriculum_chapters";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "bagrut_questions_lesson_id_fkey";
+            columns: ["lesson_id"];
+            isOneToOne: false;
+            referencedRelation: "lessons";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       concepts: {
         Row: {
           chapter_id: string;
@@ -520,6 +590,7 @@ export type Database = {
           difficulty: number;
           examination_id: string;
           follow_ups: number;
+          helped: boolean;
           id: string;
           lesson_id: string | null;
           parent_question_id: string | null;
@@ -527,6 +598,7 @@ export type Database = {
           position: number;
           prompt: string;
           skill: string;
+          source: string;
           topic: string;
           user_id: string;
         };
@@ -537,6 +609,7 @@ export type Database = {
           difficulty?: number;
           examination_id: string;
           follow_ups?: number;
+          helped?: boolean;
           id?: string;
           lesson_id?: string | null;
           parent_question_id?: string | null;
@@ -544,6 +617,7 @@ export type Database = {
           position: number;
           prompt: string;
           skill?: string;
+          source?: string;
           topic?: string;
           user_id: string;
         };
@@ -553,6 +627,7 @@ export type Database = {
           difficulty?: number;
           examination_id?: string;
           follow_ups?: number;
+          helped?: boolean;
           id?: string;
           lesson_id?: string | null;
           parent_question_id?: string | null;
@@ -560,6 +635,7 @@ export type Database = {
           position?: number;
           prompt?: string;
           skill?: string;
+          source?: string;
           topic?: string;
           user_id?: string;
         };
@@ -1442,6 +1518,7 @@ export type Database = {
           updated_at: string;
           user_id: string;
           voice_connections: number;
+          with_help: boolean;
         };
         ComputedFields: never;
         Insert: {
@@ -1461,6 +1538,7 @@ export type Database = {
           updated_at?: string;
           user_id: string;
           voice_connections?: number;
+          with_help?: boolean;
         };
         Update: {
           created_at?: string;
@@ -1479,6 +1557,7 @@ export type Database = {
           updated_at?: string;
           user_id?: string;
           voice_connections?: number;
+          with_help?: boolean;
         };
         Relationships: [
           {
@@ -2754,6 +2833,7 @@ export type Database = {
           p_mode: string;
           p_questions: Json;
           p_user_id: string;
+          p_with_help?: boolean;
         };
         Returns: string;
       };
