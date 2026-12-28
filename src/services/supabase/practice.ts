@@ -3,6 +3,7 @@ import "server-only";
 import { z } from "zod";
 
 import { requireSession } from "@/lib/auth/session";
+import { keep, readNow } from "@/lib/kept";
 import { unwrap } from "@/lib/supabase/result";
 import { WEAK_BELOW } from "@/server/practice/rounds";
 import {
@@ -103,6 +104,7 @@ async function loadDue(cardIds: string[]) {
 
 const getRound: PracticeService["getRound"] = async (id) => {
   if (!z.uuid().safeParse(id).success) return null;
+  await readNow();
   const { supabase } = await requireSession();
   const [session, items, answers] = await Promise.all([
     supabase
@@ -191,6 +193,8 @@ export function findGaps(grades: Pick<OpenGrade, "dimensions">[]): RecurringGap[
 }
 
 const getOverview = async (): Promise<PracticeOverview> => {
+  "use cache: private";
+  keep();
   const { supabase, userId } = await requireSession();
   const [{ chapters }, cards, mistakes, waiting, topics, open, rounds] = await Promise.all([
     loadCourse(),

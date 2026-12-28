@@ -3,6 +3,7 @@ import "server-only";
 import { cache } from "react";
 
 import { requireSession } from "@/lib/auth/session";
+import { keep, readNow } from "@/lib/kept";
 import { unwrap } from "@/lib/supabase/result";
 import { isAnswered, reviewTopics } from "@/server/exams/score";
 import type {
@@ -56,6 +57,7 @@ const closeExpired = cache(async () => {
 
 const loadExam = cache(async (id: string) => {
   if (!UUID.test(id)) return null;
+  await readNow();
   const { supabase } = await requireSession();
   await closeExpired();
   const row = unwrap(
@@ -101,6 +103,8 @@ const toAnswer = (row: LoadedExam["answers"][number]): WrittenExamAnswer => ({
 
 export const writtenExamsService: WrittenExamsService = {
   async getExams() {
+    "use cache: private";
+    keep();
     const { supabase } = await requireSession();
     await closeExpired();
     const rows = await supabase

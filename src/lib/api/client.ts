@@ -1,3 +1,5 @@
+import { reportSave } from "@/lib/api/saves";
+
 export type ApiResult<T = unknown> =
   { ok: true; data: T } | { ok: false; status: number; code: string; message: string };
 
@@ -18,6 +20,7 @@ export async function callApi<T = unknown>(
     timeoutMs?: number;
   } = {},
 ): Promise<ApiResult<T>> {
+  const from = window.location.pathname;
   try {
     const response = await fetch(path, {
       method,
@@ -28,7 +31,10 @@ export async function callApi<T = unknown>(
       signal: timeoutMs ? AbortSignal.timeout(timeoutMs) : undefined,
     });
     const payload = await response.json();
-    if (response.ok) return { ok: true, data: payload.data as T };
+    if (response.ok) {
+      reportSave(path, from);
+      return { ok: true, data: payload.data as T };
+    }
     return { ok: false, status: response.status, ...payload.error };
   } catch (error) {
     const isSlow = error instanceof DOMException && error.name === "TimeoutError";
@@ -50,6 +56,7 @@ export async function callStream<Event>(
   onEvent: (event: Event) => void,
   signal: AbortSignal,
 ): Promise<ApiResult<null>> {
+  const from = window.location.pathname;
   try {
     const response = await fetch(path, {
       method: "POST",
@@ -62,6 +69,7 @@ export async function callStream<Event>(
       return { ok: false, status: response.status, ...error };
     }
     for await (const event of readLines<Event>(response.body)) onEvent(event);
+    reportSave(path, from);
     return { ok: true, data: null };
   } catch {
     return {

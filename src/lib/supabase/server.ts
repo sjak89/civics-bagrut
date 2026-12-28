@@ -2,7 +2,6 @@ import "server-only";
 
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
-import { connection } from "next/server";
 
 import { env } from "@/lib/env";
 import { sessionCookieOptions } from "@/lib/supabase/cookies";
@@ -13,8 +12,8 @@ import type { Database } from "@/lib/supabase/database.types";
  * everything it does. Create one per request and never share it.
  */
 export async function createClient() {
-  // The client compares token expiry with the clock, so it must never run in a prerender.
-  await connection();
+  // The client compares token expiry with the clock, so it must never run in a prerender. It
+  // does not, because a prerender has no cookies and waits here.
   const cookieStore = await cookies();
   return createServerClient<Database>(env.supabaseUrl, env.supabaseKey, {
     cookieOptions: sessionCookieOptions(),

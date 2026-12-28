@@ -22,6 +22,12 @@ export function DeviceSetup() {
     });
   }, []);
 
+  // Only Chrome and Edge tell how much memory there is, and those run on the weaker devices.
+  useEffect(() => {
+    const { deviceMemory = 8 } = navigator as Navigator & { deviceMemory?: number };
+    if (deviceMemory <= 4) document.documentElement.dataset.light = "";
+  }, []);
+
   // An iPhone lays its keyboard over the page without telling the layout. The styles read this
   // to hide the bottom navigation, and to keep the tutor's message box in sight.
   useEffect(() => {

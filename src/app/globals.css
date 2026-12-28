@@ -216,7 +216,8 @@
 
 /*
  * The light behind the app. Every part of the app has two colours of its own, and the light
- * moves from one pair to the next when the student moves. `Aurora` sets the part.
+ * moves from one pair to the next when the student moves. `Aurora` sets the part. It stands still:
+ * under the glass even a slow movement would make the device blur the page again in every frame.
  */
 @property --glow-a {
   syntax: "<color>";
@@ -231,9 +232,14 @@
 .aurora {
   --glow-a: #1f5be0;
   --glow-b: #7c3ff0;
-  transition:
-    --glow-a 1.1s ease,
-    --glow-b 1.1s ease;
+}
+/* Each step of this draws the whole screen again, so phones, where the page itself fades, go without. */
+@media (min-width: 64rem) {
+  .aurora {
+    transition:
+      --glow-a 0.5s ease,
+      --glow-b 0.5s ease;
+  }
 }
 .aurora[data-part="learn"] {
   --glow-a: #0a7bd8;
@@ -265,7 +271,6 @@
   height: 40rem;
   background: radial-gradient(closest-side, var(--glow-a), transparent);
   opacity: 0.5;
-  animation: aurora-a 26s ease-in-out infinite alternate;
 }
 .aurora > span:nth-child(2) {
   inset: -14rem auto auto -16rem;
@@ -273,7 +278,6 @@
   height: 38rem;
   background: radial-gradient(closest-side, var(--glow-b), transparent);
   opacity: 0.42;
-  animation: aurora-b 32s ease-in-out infinite alternate;
 }
 .aurora > span:nth-child(3) {
   inset: auto auto -26rem 10%;
@@ -282,17 +286,6 @@
   background: radial-gradient(closest-side, var(--glow-a), transparent);
   opacity: 0.2;
 }
-@keyframes aurora-a {
-  to {
-    transform: translate(-7rem, 5rem) scale(1.15);
-  }
-}
-@keyframes aurora-b {
-  to {
-    transform: translate(8rem, 4rem) scale(1.1);
-  }
-}
-
 /*
  * Glass that floats over the page: the page is seen through it, blurred and brighter, and light
  * runs along its edge from two opposite corners. An element with a filter or a
@@ -431,6 +424,23 @@
   }
 }
 
+/* A device with little memory shows the glass without the blur, which is what slows it most. */
+html[data-light] :is(.glass, .glass-panel, .app-bar),
+html[data-light]::view-transition-group(app-nav),
+html[data-light]::view-transition-group(app-tools),
+html[data-light]::view-transition-group(app-header) {
+  backdrop-filter: none;
+}
+html[data-light] .glass {
+  background-color: rgb(24 24 36 / 0.92);
+}
+html[data-light] .glass-panel {
+  background-color: rgb(24 24 35 / 0.97);
+}
+html[data-light] .app-bar {
+  background-color: rgb(7 7 12 / 0.85);
+}
+
 /* The colours of a chapter. `chapterHue` and the parts that use this set --hue. White text is readable on all of it. */
 @utility poster {
   background:
@@ -444,20 +454,20 @@
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(26px);
+    transform: translateY(12px);
   }
 }
 #main > :not([role="status"]) > :not([data-lesson], [data-still]) {
-  animation: rise 0.6s var(--ease-out-soft) backwards;
+  animation: rise 0.32s var(--ease-out-soft) backwards;
 }
 #main > :not([role="status"]) > :nth-child(2) {
-  animation-delay: 70ms;
+  animation-delay: 25ms;
 }
 #main > :not([role="status"]) > :nth-child(3) {
-  animation-delay: 140ms;
+  animation-delay: 50ms;
 }
 #main > :not([role="status"]) > :nth-child(n + 4) {
-  animation-delay: 200ms;
+  animation-delay: 75ms;
 }
 
 /* Cards that grow into place while they are scrolled into view, where the browser can do it. */
@@ -585,7 +595,7 @@
   display: none;
 }
 ::view-transition-group(*) {
-  animation-duration: 0.45s;
+  animation-duration: 0.3s;
   animation-timing-function: var(--ease-out-soft);
 }
 /* The menus stay in their place, above what moves, and only their live picture is shown. */
@@ -624,26 +634,26 @@ html:active-view-transition :is(.glass, .app-bar) {
   mask-image: linear-gradient(to bottom, #000 60%, transparent);
 }
 ::view-transition-old(.go-in) {
-  animation: page-leave 0.3s ease-in both;
+  animation: page-leave 0.18s ease-in both;
   --shift: 22%;
 }
 ::view-transition-new(.go-in) {
-  animation: page-enter 0.5s var(--ease-out-soft) both;
+  animation: page-enter 0.32s var(--ease-out-soft) both;
   --shift: -38%;
 }
 ::view-transition-old(.go-back) {
-  animation: page-leave 0.3s ease-in both;
+  animation: page-leave 0.18s ease-in both;
   --shift: -38%;
 }
 ::view-transition-new(.go-back) {
-  animation: page-enter 0.5s var(--ease-out-soft) both;
+  animation: page-enter 0.32s var(--ease-out-soft) both;
   --shift: 22%;
 }
 ::view-transition-old(.go-tab) {
-  animation: page-sink 0.22s ease-in both;
+  animation: page-sink 0.1s ease-in both;
 }
 ::view-transition-new(.go-tab) {
-  animation: page-show 0.35s 0.06s ease-out both;
+  animation: page-show 0.18s ease-out both;
 }
 ::view-transition-image-pair(.morph) {
   border-radius: 1.875rem;

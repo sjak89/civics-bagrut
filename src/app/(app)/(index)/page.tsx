@@ -14,12 +14,12 @@ import { QuickActions } from "@/features/dashboard/quick-actions";
 import { TodayHero } from "@/features/dashboard/today-hero";
 import { InstallRow } from "@/features/install/install-offer";
 import { FilmMaker } from "@/features/learn/live/film-maker";
-import { requireSession } from "@/lib/auth/session";
+import { requireUserId } from "@/lib/auth/session";
 import { services } from "@/services";
 
 export default async function DashboardPage() {
-  const [{ userId }, profile, summary, next, plan, insights, chapters] = await Promise.all([
-    requireSession(),
+  const [userId, profile, summary, next, plan, insights, chapters] = await Promise.all([
+    requireUserId(),
     services.profile.getProfile(),
     services.learning.getSummary(),
     services.learning.getNextLesson(),

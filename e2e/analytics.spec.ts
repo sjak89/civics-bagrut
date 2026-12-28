@@ -33,6 +33,8 @@ test("one wrong answer is not a weakness, and several are", async ({ page, stude
   await page.reload();
   const item = recommendation(page, `כדאי לחזור על ${topic}.`);
   await expect(item).toContainText("ממוצע 13 ב־3 התשובות האחרונות");
+  // The plan of the day was made when the app opened, before these answers.
+  await admin.from("study_plans").delete().eq("user_id", student.id);
   await page.goto("/");
   await expect(recommendation(page, `כדאי לחזור על ${topic}.`)).toBeVisible();
   await expect(page.getByRole("button", { name: new RegExp(`חיזוק: ${topic}`) })).toBeVisible();
