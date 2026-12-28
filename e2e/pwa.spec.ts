@@ -2,7 +2,7 @@ import { devices, expect, test, type Browser, type Page } from "@playwright/test
 import sharp from "sharp";
 
 import { splashFile, splashScreens } from "../src/config/splash";
-import { openAs } from "./support";
+import { admin, openAs } from "./support";
 
 // What a phone needs to install the app. The tests run in Chromium: Safari itself, the share menu
 // and the real keyboard have to be tried on an iPhone.
@@ -196,6 +196,9 @@ test("a signed-in phone gets the offer at home only, and the installed app never
   await expect(offerOn(page)).toBeHidden();
   await page.goto("/settings");
   await expect(page.getByRole("heading", { name: "האפליקציה במסך הבית" })).toBeVisible();
+  // The reminder needs the installed app, so here it only says how to get there.
+  await expect(page.getByText(/התזכורת פועלת באפליקציה שבמסך הבית/)).toBeVisible();
+  await expect(page.getByRole("switch", { name: "תזכורת ללמוד" })).toBeHidden();
 
   await page.addInitScript(() => {
     localStorage.clear();
@@ -208,6 +211,135 @@ test("a signed-in phone gets the offer at home only, and the installed app never
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(offerOn(page)).toBeHidden();
   await phone.close();
+});
+
+/** The installed app of a signed-in student, on a phone whose push service answers. */
+async function openInstalledApp(browser: Browser, baseURL: string, answer: NotificationPermission) {
+  const { student, context } = await openAs(browser, baseURL);
+  const storageState = await context.storageState();
+  await context.close();
+  const { defaultBrowserType, ...iPhone } = devices["iPhone 15 Pro"];
+  void defaultBrowserType;
+  const phone = await browser.newContext({ ...iPhone, baseURL, storageState, locale: "he-IL" });
+  const page = await phone.newPage();
+  const endpoint = `https://web.push.apple.com/${student.id}`;
+  await page.addInitScript(
+    ({ endpoint, answer }) => {
+      Object.defineProperty(navigator, "standalone", { value: true });
+      let permission = localStorage.getItem("permission") ?? "default";
+      Object.defineProperty(Notification, "permission", { get: () => permission });
+      Notification.requestPermission = async () => {
+        localStorage.setItem("permission", (permission = answer));
+        return answer;
+      };
+      const subscription = {
+        endpoint,
+        toJSON: () => ({ endpoint, keys: { p256dh: "key", auth: "auth" } }),
+        unsubscribe: async () => localStorage.removeItem("subscribed") === undefined,
+      } as unknown as PushSubscription;
+      PushManager.prototype.getSubscription = async () =>
+        localStorage.getItem("subscribed") ? subscription : null;
+      PushManager.prototype.subscribe = async () => {
+        localStorage.setItem("subscribed", "yes");
+        return subscription;
+      };
+    },
+    { endpoint, answer },
+  );
+  const savedTime = async () => {
+    const { data } = await admin
+      .from("study_reminders")
+      .select("remind_at")
+      .eq("user_id", student.id)
+      .maybeSingle();
+    return data?.remind_at ?? null;
+  };
+  // The local Supabase runs no Edge Functions, so the public key is not real. The rest is.
+  await page.route("**/api/reminders", async (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    const time = (await savedTime())?.slice(0, 5) ?? null;
+    await route.fulfill({ json: { data: { publicKey: "key", time } } });
+  });
+  return { phone, page, savedTime };
+}
+
+test("the daily reminder is turned on, moved to another hour and turned off", async ({
+  browser,
+  baseURL,
+}) => {
+  const { phone, page, savedTime } = await openInstalledApp(browser, baseURL!, "granted");
+  await page.goto("/settings");
+  const toggle = page.getByRole("switch", { name: "תזכורת ללמוד" });
+  const time = page.getByLabel("שעת התזכורת");
+  await expect(toggle).toBeEnabled();
+  await expect(toggle).not.toBeChecked();
+  await expect(time).toBeHidden();
+
+  await toggle.click();
+  await expect(toggle).toBeChecked();
+  await expect(time).toHaveValue("17:00");
+  expect(await savedTime()).toBe("17:00:00");
+  await time.fill("20:15");
+  await expect.poll(savedTime).toBe("20:15:00");
+  await page.reload();
+  await expect(time).toHaveValue("20:15");
+  await expect(page.getByText("פעילה. תגיע כל יום בשעה 20:15")).toBeVisible();
+
+  await toggle.click();
+  await expect(toggle).not.toBeChecked();
+  await expect(time).toBeHidden();
+  expect(await savedTime()).toBeNull();
+  await phone.close();
+});
+
+test("a phone that refuses notifications says how to allow them", async ({ browser, baseURL }) => {
+  const { phone, page, savedTime } = await openInstalledApp(browser, baseURL!, "denied");
+  await page.goto("/settings");
+  await page.getByRole("switch", { name: "תזכורת ללמוד" }).click();
+  await expect(page.getByText("ההתראות חסומות בטלפון.")).toBeVisible();
+  expect(await savedTime()).toBeNull();
+  await phone.close();
+});
+
+test("the reminder that arrives is shown in Hebrew, even when it is empty", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/login");
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  // A browser without a window may show no notifications, so the worker writes down what it shows.
+  const worker = context.serviceWorkers()[0];
+  await worker.evaluate(() => {
+    const scope = globalThis as unknown as {
+      registration: ServiceWorkerRegistration;
+      shown: object[];
+    };
+    scope.shown = [];
+    scope.registration.showNotification = async (title, options) => {
+      scope.shown.push({ title, body: options?.body, dir: options?.dir });
+    };
+  });
+  const session = await context.newCDPSession(page);
+  const registered = new Promise<string>((resolve) =>
+    session.on("ServiceWorker.workerRegistrationUpdated", ({ registrations }) => {
+      if (registrations[0]) resolve(registrations[0].registrationId);
+    }),
+  );
+  await session.send("ServiceWorker.enable");
+  const registrationId = await registered;
+  const shown = () => worker.evaluate(() => (globalThis as unknown as { shown: object[] }).shown);
+  const deliver = (data: string) =>
+    session.send("ServiceWorker.deliverPushMessage", {
+      origin: new URL(page.url()).origin,
+      registrationId,
+      data,
+    });
+  const title = "הגיע הזמן ללמוד";
+  await deliver(JSON.stringify({ title, body: "עכשיו" }));
+  await expect.poll(shown).toEqual([{ title, body: "עכשיו", dir: "rtl" }]);
+  await deliver("");
+  await expect.poll(shown).toHaveLength(2);
+  expect((await shown())[1]).toMatchObject({ title, dir: "rtl" });
 });
 
 test("the tutor's message box stays above the keyboard", async ({ browser, baseURL }) => {
