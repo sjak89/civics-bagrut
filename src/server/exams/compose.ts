@@ -47,11 +47,6 @@ const RUBRICS: Partial<Record<SlotKind, NonNullable<QuestionSpec["criteria"]>>> 
       kind: "application",
     },
   ],
-  cluster: [
-    { role: "presents the first concept", points: 40 },
-    { role: "presents the second concept", points: 40 },
-    { role: "explains the connection the question asks about", points: 20, kind: "application" },
-  ],
   text: [
     { role: "presents (defines) the concept in full", points: 40 },
     { role: "quotes a sentence of the passage that shows it", points: 30, kind: "application" },
@@ -79,8 +74,6 @@ const BRIEFS: Record<SlotKind, string> = {
     "The passage is a short news item of 4 to 6 sentences about an invented event in Israel, with something an involved person said. It never names the concept, and nobody in it states its definition or a general principle: they talk about what happened to them or what they decided, so that the student has to recognise the concept from the case. The question asks to name and present the concept that it shows, to quote the words that show it, and to explain the connection.",
   concept:
     "Ask to present one concept, principle, role or its features, as the material defines it. No passage.",
-  cluster:
-    "A question in three steps, each in its own sentence: present one concept, present a second concept, and explain how the second is expressed in the first. No passage.",
   text: "The passage is one opinion article of 3 to 5 paragraphs that this group of questions shares. Each question is about a different concept, names it, and asks to present it, to quote a sentence that shows it, and to explain the connection.",
   argument:
     "Present a public dispute in one or two neutral sentences. Then ask the student to state their own position as a clear claim, to give one reason for it, and to give one reason for the opposite position, each based on civics concepts. The first criterion is a clear claim of either side, the second a reason for the side the student chose, and the third a reason for the other side. The model answer shows one possible claim and says that the opposite claim is equally acceptable. The criteria never prefer a side.",
@@ -90,13 +83,12 @@ const SKILLS: Record<SlotKind, QuestionSpec["skill"]> = {
   closed: "concept",
   event: "scenario",
   concept: "definition",
-  cluster: "comparison",
   text: "application",
   argument: "application",
 };
 
-/** These bring several concepts together, so the writer chooses them. */
-const FREE_CHOICE: SlotKind[] = ["cluster", "argument"];
+/** This brings several concepts together, so the writer chooses them. */
+const FREE_CHOICE: SlotKind[] = ["argument"];
 
 const toSpec = (slot: ExamSlot, conceptId: string | undefined): QuestionSpec => ({
   conceptId,

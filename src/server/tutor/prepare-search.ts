@@ -26,6 +26,9 @@ export async function prepareSearch(db: AdminClient, userId: string, maxMs: numb
   const stopAt = Date.now() + maxMs;
   try {
     let waiting = unwrap(await db.rpc("refresh_search_chunks", { p_user_id: userId }));
+    if (waiting > 0) {
+      waiting = unwrap(await db.rpc("reuse_chunk_embeddings", { p_user_id: userId }));
+    }
     while (
       waiting > 0 &&
       isAiConfigured() &&

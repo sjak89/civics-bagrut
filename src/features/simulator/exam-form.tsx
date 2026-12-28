@@ -21,12 +21,12 @@ interface Option<T extends string> {
 }
 
 const formats: Option<ExamSettings["format"]>[] = [
-  { value: "full", title: "בחינה מלאה", text: "ארבעה פרקים, כמו בשאלון 34281" },
+  { value: "full", title: "בחינה מלאה", text: "ארבעה פרקים, כמו בשאלון 34271" },
   { value: "short", title: "בחינה קצרה", text: "שלושה חלקים, בערך שעה" },
 ];
 const styles: Option<ExamSettings["style"]>[] = [
   { value: "open", title: "שאלות פתוחות", text: "כמו בבחינה האמיתית" },
-  { value: "mixed", title: "משולב", text: "גם חמש שאלות סגורות" },
+  { value: "mixed", title: "משולב", text: "גם שאלות סגורות" },
 ];
 const difficulties: Option<ExamSettings["difficulty"]>[] = [
   { value: "varied", title: "מעורבת" },
