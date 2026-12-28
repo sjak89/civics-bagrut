@@ -14,7 +14,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { InstallSteps } from "@/features/install/install-steps";
+import { InstallGuide } from "@/features/install/install-guide";
 import { useInstallState } from "@/features/install/use-install-state";
 import { formatDuration } from "@/lib/format";
 import {
@@ -98,11 +98,11 @@ export function SettingsForm({ initial }: { initial: Preferences }) {
 }
 
 function InstallGroup() {
-  if (useInstallState() === "installed") return null;
+  if (useInstallState()?.isInstalled) return null;
   return (
-    <Group title="התקנה באייפון" description="האפליקציה תיפתח מסמל במסך הבית, במסך מלא.">
+    <Group title="האפליקציה במסך הבית" description="סרטון קצר לאייפון ולאנדרואיד.">
       <div className="py-4">
-        <InstallSteps />
+        <InstallGuide />
       </div>
     </Group>
   );
