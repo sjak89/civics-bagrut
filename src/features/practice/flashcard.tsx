@@ -15,17 +15,17 @@ const face =
 export const ratings: { rating: CardRating; label: string; className: string }[] = [
   {
     rating: "unknown",
-    label: "לא יודע",
+    label: "לא ידעתי",
     className: "bg-destructive-soft text-destructive hover:brightness-125",
   },
   {
     rating: "almost",
-    label: "כמעט יודע",
+    label: "כמעט ידעתי",
     className: "bg-warning-soft text-warning hover:brightness-125",
   },
   {
     rating: "known",
-    label: "יודע",
+    label: "ידעתי",
     className: "bg-success-soft text-success hover:brightness-125",
   },
 ];

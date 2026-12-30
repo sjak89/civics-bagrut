@@ -49,7 +49,7 @@ export function ChapterBrowser({ chapters }: { chapters: Chapter[] }) {
         {visible.length === 0 ? (
           <p className="py-16 text-center text-muted-foreground">אין פרקים במצב הזה כרגע.</p>
         ) : (
-          <ul className="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 lg:gap-5">
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 lg:gap-5">
             {visible.map((chapter) => (
               <li key={chapter.id} className="scroll-in">
                 <ChapterCard chapter={chapter} compact />

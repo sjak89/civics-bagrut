@@ -68,7 +68,7 @@ export function ScreenTitle() {
     <Link
       href={screen.back}
       move="go-back"
-      aria-label={named ? "חזרה" : `חזרה: ${screen.title}`}
+      aria-label={named ? `חזרה מהמסך ${screen.title}` : `חזרה: ${screen.title}`}
       className="flex min-h-11 min-w-0 items-center gap-2.5 rounded-full pe-2 transition-[scale] duration-200 ease-spring active:scale-95"
     >
       <span className="glass relative grid size-11 shrink-0 place-items-center rounded-full">

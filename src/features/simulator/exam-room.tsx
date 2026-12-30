@@ -170,7 +170,7 @@ export function ExamRoom({ exam }: { exam: WrittenExam }) {
 
       <main
         id="main"
-        className="mx-auto grid max-w-6xl items-start gap-5 px-4 pt-5 sm:px-6 lg:grid-cols-[minmax(0,1fr)_17rem] lg:px-8"
+        className="mx-auto grid max-w-6xl grid-cols-1 items-start gap-5 px-4 pt-5 sm:px-6 lg:grid-cols-[minmax(0,1fr)_17rem] lg:px-8"
       >
         <Card className="order-first min-w-0 p-3 lg:sticky lg:top-22 lg:order-last lg:p-5">
           <nav aria-label="שאלות הבחינה">
@@ -464,7 +464,10 @@ function QuestionCard({
           <Passage text={question.passage} />
         </div>
       )}
-      <h3 id={promptId} className="mt-1 text-lg leading-relaxed font-semibold whitespace-pre-line">
+      <h3
+        id={promptId}
+        className="mt-1 text-lg leading-relaxed font-semibold text-pretty whitespace-pre-line"
+      >
         {question.prompt}
       </h3>
       {question.type === "open" ? (

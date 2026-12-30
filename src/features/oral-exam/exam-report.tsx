@@ -69,7 +69,7 @@ export function ExamReport({
           <p className="text-xl font-semibold">
             {good} מתוך {countLabel(scored.length, "תשובה אחת", "תשובות")} היו טובות
           </p>
-          {helped > 0 && (
+          {helped > 0 && report.score > 0 && (
             <p className="mt-1 text-muted-foreground">
               {helped === 1 ? "תשובה אחת ניתנה" : `${helped} תשובות ניתנו`} אחרי הסבר, ולכן הציון
               עשוי להיות גבוה מהידע שלך.
@@ -335,15 +335,16 @@ function Criteria({ evaluation }: { evaluation: OralExamEvaluation }) {
             <Icon className={cn("mt-1 size-[1.125rem] shrink-0", className)} aria-label={label} />
             <span className="min-w-0 flex-1">
               {criterion.text}
+              {criterion.points !== undefined && (
+                <span className="text-sm whitespace-nowrap text-muted-foreground tabular-nums">
+                  {" "}
+                  ({earned(criterion)} מתוך {criterion.points})
+                </span>
+              )}
               {criterion.note && (
                 <span className="block text-sm text-muted-foreground">{criterion.note}</span>
               )}
             </span>
-            {criterion.points !== undefined && (
-              <span className="shrink-0 font-semibold tabular-nums">
-                {earned(criterion)} מתוך {criterion.points}
-              </span>
-            )}
           </li>
         );
       })}

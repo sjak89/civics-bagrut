@@ -1,7 +1,7 @@
 "use client";
 
 import { LoaderCircle } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef } from "react";
 
 import { Notice } from "@/components/shared/notice";
 import { Button } from "@/components/ui/button";
@@ -15,17 +15,27 @@ import {
   type QuestionProps,
 } from "@/features/practice/question-card";
 import { MAX_ANSWER_LENGTH } from "@/features/practice/schemas";
+import { useDraft } from "@/hooks/use-draft";
 import { showBelow } from "@/lib/show-below";
 
 export function OpenQuestion({
   step: { question, answer, result },
+  draftKey,
   isSaving,
   error,
   isLast,
   onAnswer,
   onNext,
 }: QuestionProps) {
-  const [text, setText] = useState(answer?.type === "open" ? answer.text : "");
+  const {
+    text,
+    change: setText,
+    forget,
+  } = useDraft(draftKey, answer?.type === "open" ? answer.text : "");
+  const isSaved = result !== null;
+  useEffect(() => {
+    if (isSaved) forget();
+  }, [isSaved, forget]);
   const answerId = useId();
   // On a phone the grade begins below the answer, behind the button that goes on.
   const grade = useRef<HTMLDivElement>(null);

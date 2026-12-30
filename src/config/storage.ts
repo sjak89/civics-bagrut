@@ -2,3 +2,5 @@
 export const REDUCE_MOTION_KEY = "reduce-motion";
 /** Changes whenever somebody signs in or out on this device. */
 export const ACCOUNT_KEY = "account-change";
+/** Long answers that were typed and not sent yet. */
+export const DRAFTS_KEY = "drafts";

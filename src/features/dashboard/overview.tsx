@@ -18,7 +18,7 @@ export function Overview({
 }) {
   const remaining = summary.lessonsTotal - summary.lessonsCompleted;
   return (
-    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-[minmax(0,3fr)_minmax(0,5fr)_minmax(0,4fr)] lg:gap-5">
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-[minmax(0,3fr)_minmax(0,5fr)_minmax(0,4fr)] lg:gap-5">
       <Card className="flex items-center gap-6 p-6 lg:flex-col lg:justify-center lg:gap-5 lg:text-center">
         <ProgressRing value={summary.overallProgress} label="התקדמות כללית" size={136}>
           <span className="text-3xl font-bold tracking-tight">

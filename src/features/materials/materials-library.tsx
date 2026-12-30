@@ -28,7 +28,7 @@ export function MaterialsLibrary({ documents: loaded }: { documents: StudyDocume
       {uploads.length > 0 && <UploadList uploads={uploads} onRetry={retry} onCancel={cancel} />}
       <Section title="הקבצים שלי">
         {documents.length > 0 ? (
-          <ul className="grid gap-4 sm:grid-cols-2 lg:gap-5">
+          <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:gap-5">
             {documents.map((document) => (
               <li key={document.id}>
                 <DocumentCard document={document} />

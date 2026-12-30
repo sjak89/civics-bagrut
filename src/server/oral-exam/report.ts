@@ -3,6 +3,7 @@ import "server-only";
 import { z } from "zod";
 
 import { dimensionLabels, skillLabels } from "@/features/oral-exam/modes";
+import { endSentence } from "@/lib/format";
 import type { AskAi } from "@/server/ai/client";
 import { cleanText } from "@/server/ingestion/text";
 import { gradeAnswers } from "@/server/questions/grade";
@@ -239,7 +240,9 @@ export function plainReport(graded: GradedQuestion[], overall: number): ReportTe
   const weak = topics((score) => score < WEAK);
   return {
     summary: `הציון בבחינת התרגול הוא ${overall}. למטה מפורט מה היה טוב בכל תשובה ומה חסר בה.`,
-    strengths: topics((score) => score >= STRONG).map((topic) => `תשובה טובה על ${topic}.`),
+    strengths: topics((score) => score >= STRONG).map((topic) =>
+      endSentence(`תשובה טובה על ${topic}`),
+    ),
     weaknesses: weak.map((topic) => `התשובה על ${topic} לא הייתה מלאה.`),
     recommendations: ["כדאי לפתוח כל תשובה בהצגת המושג, ורק אחר כך להסביר ולהדגים."],
     practice: weak.map((topic) => `לומר בקול הגדרה של ${topic} בשני משפטים, ולהוסיף דוגמה.`),

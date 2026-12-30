@@ -1,3 +1,4 @@
+import { endSentence } from "@/lib/format";
 import type { LessonContent } from "@/types/domain";
 
 export const SCENE_KINDS = ["story", "steps", "parts", "compare", "mistake", "points"] as const;
@@ -139,7 +140,7 @@ export function openingScene(title: string, content: LessonContent) {
   // All of the intro, because no other scene explains it.
   const intro = content.intro?.text ?? "";
   return scene("talk", title, [
-    beat(`שלום! היום נלמד יחד על הנושא: ${title}.`, { mood: "happy" }),
+    beat(endSentence(`שלום! היום נלמד יחד על הנושא: ${title}`), { mood: "happy" }),
     ...sentences(intro).map((say) => beat(say)),
     beat("אני אסביר ואראה דוגמאות, ואפשר לעצור אותי בכל רגע ולשאול.", { mood: "happy" }),
   ]);
@@ -148,12 +149,12 @@ export function openingScene(title: string, content: LessonContent) {
 /** The same for a film about anything the student wrote. */
 export const filmOpening = (topic: string) =>
   scene("talk", topic.length > 60 ? "הסרטון שלך" : topic, [
-    beat(`בשמחה! בואו נדבר על: ${topic}.`, { mood: "happy" }),
+    beat(endSentence(`בשמחה! בואו נדבר על: ${topic}`), { mood: "happy" }),
   ]);
 
 export const closingScene = (title: string) =>
   scene("talk", "סיימנו!", [
-    beat(`זהו, סיימנו את השיעור על ${title}. כל הכבוד!`, { mood: "happy" }),
+    beat(`זהו, סיימנו את השיעור על ${title.replace(/[?!.]+$/, "")}. כל הכבוד!`, { mood: "happy" }),
   ]);
 
 /** Whether only the summary and the goodbye are left from this scene on. */

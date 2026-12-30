@@ -149,6 +149,7 @@ export function PracticeRoundView({ round }: { round: PracticeRound }) {
           )}
           <QuestionCard
             step={step}
+            draftKey={`practice ${round.id} ${step.position}`}
             isSaving={isSaving}
             error={error}
             isLast={nextOpen === -1}

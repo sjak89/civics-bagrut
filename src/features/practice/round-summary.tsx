@@ -49,7 +49,9 @@ export function RoundSummary({ round, steps }: { round: PracticeRound; steps: Pr
           <h2 className="mt-5 text-2xl font-bold">התרגול הסתיים</h2>
           <p className="mt-1.5 text-muted-foreground">
             {wrong === 0
-              ? "כל הכבוד, אין מה לתקן."
+              ? waiting > 0
+                ? "הציון יושלם כשכל התשובות ייבדקו."
+                : "כל הכבוד, אין מה לתקן."
               : onlyCards
                 ? "הכרטיסיות שלא ידעת יחזרו קודם."
                 : "אפשר לחזור עכשיו על מה שלא הצליח."}
@@ -64,7 +66,7 @@ export function RoundSummary({ round, steps }: { round: PracticeRound; steps: Pr
             {error}
           </Notice>
         )}
-        <div className="mt-6 grid gap-3 sm:grid-cols-2">
+        <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
           {wrong > 0 && (
             <Button
               size="lg"

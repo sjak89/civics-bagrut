@@ -17,6 +17,8 @@ import type { KnowledgeSource, PracticeAnswer, PracticeStep } from "@/types/doma
 
 export interface QuestionProps {
   step: PracticeStep;
+  /** Where an answer that was not sent yet is kept on the device. */
+  draftKey: string;
   isSaving: boolean;
   /** Why the answer was not saved, or saved and not graded. */
   error: string | null;
@@ -56,7 +58,9 @@ export function Prompt({
           {passage}
         </blockquote>
       )}
-      <h2 className="text-xl leading-relaxed font-semibold whitespace-pre-line">{children}</h2>
+      <h2 className="text-xl leading-relaxed font-semibold text-pretty whitespace-pre-line">
+        {children}
+      </h2>
     </>
   );
 }

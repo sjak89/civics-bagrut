@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 
+import { expectFits } from "./layout";
 import { card, fixture, textFile, upload } from "./materials";
 import { expect, test } from "./student";
 import { admin, directClient, openAs } from "./support";
@@ -157,4 +158,31 @@ test("the job endpoint needs its secret", async ({ request }) => {
   expect((await request.post("/api/jobs/run", wrong)).status()).toBe(401);
   const right = { headers: { Authorization: "Bearer e2e-jobs-secret" } };
   expect((await request.post("/api/jobs/run", right)).status()).toBe(202);
+});
+
+test("a long file name and large text fit the smallest phone", async ({ page }) => {
+  const name = `${"סיכום-ארוך-מאוד-לבגרות-באזרחות-".repeat(3)}2027.txt`;
+  await page.setViewportSize({ width: 320, height: 568 });
+  await upload(page, textFile(name, "שלטון החוק: כל האזרחים וכל הרשויות כפופים לחוק."));
+  await expect(card(page, name)).toContainText("הושלם", { timeout: 30_000 });
+  for (const route of ["/materials", "/", "/practice"]) {
+    await page.goto(route);
+    await page.waitForLoadState("networkidle");
+    await page.evaluate(() => (document.documentElement.dataset.textSize = "large"));
+    await expectFits(page);
+    // Text that is wider than its own box, as in a tile that is too narrow.
+    const spilled = await page.locator("main span.block").evaluateAll((elements) =>
+      elements
+        .filter((element) => {
+          const { overflowX, clipPath } = getComputedStyle(element);
+          return (
+            element.scrollWidth > element.clientWidth + 1 &&
+            overflowX === "visible" &&
+            clipPath === "none"
+          );
+        })
+        .map((element) => element.textContent),
+    );
+    expect(spilled, route).toEqual([]);
+  }
 });
