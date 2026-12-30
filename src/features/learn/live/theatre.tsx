@@ -53,7 +53,7 @@ export function TheatreDialog({
         <DialogPrimitive.Content
           aria-describedby={undefined}
           onInteractOutside={(event) => event.preventDefault()}
-          className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-navy pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-white outline-none sideways:grid sideways:grid-cols-[minmax(0,1fr)_20rem] sideways:grid-rows-[auto_auto_minmax(0,1fr)] sideways:pr-[env(safe-area-inset-right)] sideways:pl-[env(safe-area-inset-left)] lg:inset-x-[max(2rem,calc(50%-32rem))] lg:rounded-2xl lg:[@media(min-height:760px)]:inset-y-8"
+          className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-navy pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-white outline-none lg:inset-x-[max(2rem,calc(50%-32rem))] lg:rounded-2xl sideways:grid sideways:grid-cols-[minmax(0,1fr)_20rem] sideways:grid-rows-[auto_auto_minmax(0,1fr)] sideways:pr-[env(safe-area-inset-right)] sideways:pl-[env(safe-area-inset-left)] lg:[@media(min-height:760px)]:inset-y-8"
         >
           <DialogPrimitive.Title className="sr-only">סרטון עם המורה: {title}</DialogPrimitive.Title>
           {player && <Theatre player={player} title={title} ending={ending} />}
@@ -127,7 +127,7 @@ function Theatre({
       </header>
 
       <div
-        className="relative min-h-0 flex-1 bg-background text-foreground sideways:col-start-1 sideways:row-span-3 sideways:row-start-1 lg:mx-5 lg:rounded-xl lg:[clip-path:inset(0_round_1rem)]"
+        className="relative min-h-0 flex-1 bg-background text-foreground lg:mx-5 lg:rounded-xl lg:[clip-path:inset(0_round_1rem)] sideways:col-start-1 sideways:row-span-3 sideways:row-start-1"
         data-theme="light"
         data-scene={scene.kind}
       >
@@ -165,7 +165,10 @@ function Theatre({
       </div>
 
       {notice && (
-        <p role="alert" className="mx-4 mt-3 rounded-md bg-white/10 px-3.5 py-2 text-sm sm:mx-5 sideways:col-start-2 sideways:mx-3 sideways:mt-0">
+        <p
+          role="alert"
+          className="mx-4 mt-3 rounded-md bg-white/10 px-3.5 py-2 text-sm sm:mx-5 sideways:col-start-2 sideways:mx-3 sideways:mt-0"
+        >
           {notice}
         </p>
       )}
@@ -266,7 +269,11 @@ function Theatre({
             <button type="button" aria-label="הקטע הבא" className={round} onClick={player.next}>
               <SkipBack className="size-5" aria-hidden />
             </button>
-            <Button variant="ai" className="ms-auto h-12 px-4 md:ms-2 sideways:ms-auto sideways:px-3" onClick={player.stopToAsk}>
+            <Button
+              variant="ai"
+              className="ms-auto h-12 px-4 md:ms-2 sideways:ms-auto sideways:px-3"
+              onClick={player.stopToAsk}
+            >
               <MessageCircleQuestionMark aria-hidden />
               שאלה למורה
             </Button>
@@ -294,7 +301,10 @@ function Question({ player, state }: { player: LessonPlayer; state: LessonSnapsh
   }
 
   return (
-    <section aria-label="שאלה למורה" className={cn(panel, "space-y-3 p-4 pt-2 sm:p-5 sm:pt-3 sideways:px-3 sideways:pt-0")}>
+    <section
+      aria-label="שאלה למורה"
+      className={cn(panel, "space-y-3 p-4 pt-2 sm:p-5 sm:pt-3 sideways:px-3 sideways:pt-0")}
+    >
       <div className="flex items-center justify-between gap-3">
         <p className="font-semibold">שאלה למורה</p>
         <CloseButton

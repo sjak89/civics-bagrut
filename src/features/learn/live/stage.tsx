@@ -271,7 +271,7 @@ function Story({ scene, beat }: { scene: ShownScene; beat: number }) {
           <Icon className="size-8 sm:size-10" />
         </span>
       )}
-      <div className="absolute inset-x-2 bottom-[7%] flex h-[min(78%,calc(93%-3.75rem))] items-end justify-evenly sideways:inset-x-1 sideways:bottom-9 sideways:h-[calc(100%-6rem)] sm:inset-x-[12%]">
+      <div className="absolute inset-x-2 bottom-[7%] flex h-[min(78%,calc(93%-3.75rem))] items-end justify-evenly sm:inset-x-[12%] sideways:inset-x-1 sideways:bottom-9 sideways:h-[calc(100%-6rem)]">
         {scene.actors.map((actor, index) => {
           const isActive = now.actor === index + 1;
           return (
