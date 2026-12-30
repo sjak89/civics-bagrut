@@ -91,7 +91,7 @@ export function TutorChat({
   const title = tutor.conversations.find((item) => item.id === tutor.activeId)?.title;
 
   return (
-    <div className="flex h-[calc(100dvh-10.75rem-env(safe-area-inset-bottom)-env(safe-area-inset-top))] min-h-84 overflow-hidden rounded-2xl border bg-card shadow-card in-data-[keyboard=open]:h-[calc(100dvh-var(--keyboard)-5.25rem-env(safe-area-inset-top))] in-data-[keyboard=open]:min-h-0 lg:h-[calc(100dvh-8.5rem)]">
+    <div className="flex h-[calc(100dvh-11.25rem-env(safe-area-inset-bottom)-env(safe-area-inset-top))] min-h-84 overflow-hidden rounded-2xl border bg-card shadow-card in-data-[keyboard=open]:h-[calc(100dvh-var(--keyboard)-5.25rem-env(safe-area-inset-top))] in-data-[keyboard=open]:min-h-0 lg:h-[calc(100dvh-8.5rem)]">
       <aside className="hidden w-64 shrink-0 flex-col border-e xl:flex" aria-label="השיחות שלי">
         <div className="p-3">
           <Button variant="secondary" className="w-full" onClick={openNew}>

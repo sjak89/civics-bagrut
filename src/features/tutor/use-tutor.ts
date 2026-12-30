@@ -4,7 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { routes } from "@/config/navigation";
-import { callApi, readLines } from "@/lib/api/client";
+import { callApi, readLines, signInAgain } from "@/lib/api/client";
 import type {
   TutorAction,
   TutorConversation,
@@ -165,6 +165,7 @@ export function useTutor(initial: {
       });
       if (!response.ok || !response.body) {
         const { error } = await response.json();
+        signInAgain(response.status);
         finished = true;
         setFailure({ conversationId: id, message: error.message });
       } else {
