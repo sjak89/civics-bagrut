@@ -7,7 +7,7 @@ import { useEffect, useEffectEvent, useState } from "react";
 import { Notice } from "@/components/shared/notice";
 import { SkeletonText } from "@/components/shared/page-skeleton";
 import { Button } from "@/components/ui/button";
-import { callApi } from "@/lib/api/client";
+import { callApi, SAVE_MS } from "@/lib/api/client";
 
 const POLL_MS = 4000;
 const SLOW_POLL_MS = 15_000;
@@ -38,7 +38,9 @@ function useLessonWriting(lessonId: string, initial: Phase, onDone: () => void) 
     let stopped = false;
     let count = 0;
     const poll = async () => {
-      const result = await callApi<{ isWriting: boolean; error: string | null }>(`${path}/status`);
+      const result = await callApi<{ isWriting: boolean; error: string | null }>(`${path}/status`, {
+        timeoutMs: SAVE_MS,
+      });
       if (stopped) return;
       if (result.ok) {
         setMessage(result.data.error);

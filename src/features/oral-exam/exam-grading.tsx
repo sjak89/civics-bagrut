@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { Notice } from "@/components/shared/notice";
 import { SkeletonText } from "@/components/shared/page-skeleton";
 import { Card } from "@/components/ui/card";
-import { callApi } from "@/lib/api/client";
+import { callApi, SAVE_MS } from "@/lib/api/client";
 
 const POLL_MS = 3000;
 const SLOW_POLL_MS = 15_000;
@@ -25,6 +25,7 @@ export function ExamGrading({ examId, error }: { examId: string; error: string |
     const poll = async () => {
       const result = await callApi<{ isGrading: boolean; error: string | null }>(
         `/api/oral-exam/${examId}/status`,
+        { timeoutMs: SAVE_MS },
       );
       if (isStopped) return;
       if (result.ok) {

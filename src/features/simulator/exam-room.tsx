@@ -23,7 +23,7 @@ import { MAX_ANSWER_LENGTH } from "@/features/simulator/schemas";
 import { useDeadline } from "@/features/simulator/use-deadline";
 import { useExamAnswers, type SaveState } from "@/features/simulator/use-exam-answers";
 import { useHydrated } from "@/hooks/use-hydrated";
-import { callApi } from "@/lib/api/client";
+import { callApi, SAVE_MS } from "@/lib/api/client";
 import { countLabel, formatClock } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { WrittenExam, WrittenExamAnswer, WrittenExamQuestion } from "@/types/domain";
@@ -100,7 +100,7 @@ export function ExamRoom({ exam }: { exam: WrittenExam }) {
       setError("חלק מהתשובות עוד לא נשמרו, כי אין חיבור לשרת. אפשר לנסות שוב.");
       return false;
     }
-    const result = await callApi(`/api/exams/${exam.id}/submit`);
+    const result = await callApi(`/api/exams/${exam.id}/submit`, { timeoutMs: SAVE_MS });
     if (!result.ok) {
       setIsSubmitting(false);
       setError(result.message);

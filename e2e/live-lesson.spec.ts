@@ -45,6 +45,13 @@ test("the teacher speaks and shows the whole lesson", async ({ page, student }) 
   await isScene(page, "story");
   await expect(theatre(page).getByText("סיפור להמחשה")).toBeVisible();
   await expect(theatre(page).getByRole("status")).toHaveText("המורה מדבר");
+  // On a phone that is held sideways the picture gets the whole height.
+  await page.setViewportSize({ width: 667, height: 331 });
+  await expect
+    .poll(async () => (await theatre(page).locator("[data-scene]").boundingBox())?.height)
+    .toBe(331);
+  await expect(theatre(page).getByRole("button", { name: "שאלה למורה" })).toBeInViewport();
+  await page.setViewportSize({ width: 320, height: 568 });
   await isScene(page, "parts");
   await isScene(page, "check");
   // The teacher asks, and explains the answer.

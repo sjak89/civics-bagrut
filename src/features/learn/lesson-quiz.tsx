@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { Notice } from "@/components/shared/notice";
 import { Button } from "@/components/ui/button";
-import { callApi } from "@/lib/api/client";
+import { callApi, SAVE_MS } from "@/lib/api/client";
 import { CHECK_POINTS, checkPoints } from "@/lib/points";
 import { showBelow } from "@/lib/show-below";
 import { cn } from "@/lib/utils";
@@ -43,7 +43,7 @@ export function LessonQuiz({
     setError(null);
     const result = await callApi<{ score: number }>(
       `/api/lessons/${encodeURIComponent(lessonId)}/check`,
-      { body: { answers } },
+      { body: { answers }, timeoutMs: SAVE_MS },
     );
     setSaving(false);
     if (result.ok) onSaved(result.data.score);
