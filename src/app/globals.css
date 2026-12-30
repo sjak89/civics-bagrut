@@ -1,6 +1,9 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
+/* A phone that is held sideways: wide, and too low for a picture above its controls. */
+@custom-variant sideways (@media (orientation: landscape) and (max-height: 500px) and (min-width: 560px));
+
 /*
  * Design tokens. Every colour, radius and shadow in the app comes from here.
  * The app is a dark room with light in it: blue = learning and actions, purple = AI features only.
