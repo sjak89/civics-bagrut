@@ -37,6 +37,7 @@ import {
 import { routes } from "@/config/navigation";
 import { ExaminerAvatar } from "@/features/oral-exam/examiner-avatar";
 import { ExamRunner, type ExamSnapshot } from "@/features/oral-exam/live/runner";
+import { useDraft } from "@/hooks/use-draft";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { formatClock } from "@/lib/format";
 import { AnswerSteps } from "@/features/oral-exam/answer-steps";
@@ -93,7 +94,7 @@ export function OralExamRoom({ session }: { session: OralExamSession }) {
   }, [isRunning]);
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-5">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-5">
       <Card className="flex flex-col">
         <div className="flex min-h-18 items-center justify-between gap-3 border-b px-5 py-3 sm:px-6">
           <span
@@ -378,15 +379,24 @@ function Microphone({ runner, isOpen }: { runner: ExamRunner; isOpen: boolean })
 }
 
 function TextAnswer({ runner, exam }: { runner: ExamRunner; exam: ExamSnapshot }) {
-  const [text, setText] = useState("");
+  const { text, change } = useDraft(`oral-exam ${exam.state.id} ${exam.state.position}`);
+  const latest = useRef(text);
+  const setText = (next: string) => {
+    latest.current = next;
+    change(next);
+  };
+  // When the time ends in the middle of an answer, what was written so far is handed in.
+  useEffect(() => runner.setDraft(text), [runner, text]);
   const isOpen = exam.phase === "listening";
 
   async function send() {
     if (!text.trim() || !isOpen) return;
     const sent = text;
     setText("");
-    // A failed answer goes back into the box.
-    if (!(await runner.sendText(sent))) setText(sent);
+    // A failed answer goes back into the box, before what was written meanwhile.
+    if (!(await runner.sendText(sent))) {
+      setText([sent, latest.current].filter((part) => part.trim()).join("\n"));
+    }
   }
 
   return (

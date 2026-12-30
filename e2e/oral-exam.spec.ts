@@ -300,6 +300,24 @@ test.describe("without permission for the microphone", () => {
   });
 });
 
+test("what is written in the box when the examination ends is handed in", async ({ page }) => {
+  const examId = await prepare(page);
+  await page.getByRole("button", { name: "בחינה בכתב" }).click();
+  await answerBox(page).fill("שלטון החוק אומר שכולם");
+  await page.reload();
+  await page.getByRole("button", { name: "המשך בכתב" }).click();
+  await expect(answerBox(page)).toHaveValue("שלטון החוק אומר שכולם");
+  await page.getByRole("button", { name: "סיום הבחינה" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: /סיום/ }).click();
+  await expect(page.getByRole("heading", { name: "דוח הבחינה" })).toBeVisible({ timeout: 20_000 });
+  const { data } = await admin
+    .from("examination_turns")
+    .select("text")
+    .eq("examination_id", examId)
+    .eq("role", "student");
+  expect(data).toEqual([{ text: "שלטון החוק אומר שכולם" }]);
+});
+
 test("an examination without answers gets no grade, and can be deleted", async ({ page }) => {
   await prepare(page);
   await page.getByRole("button", { name: "בחינה בכתב" }).click();

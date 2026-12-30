@@ -81,7 +81,7 @@ export function ExamForm({ chapters }: { chapters: ExamChapter[] }) {
   return (
     <Card className="space-y-5 rounded-2xl p-4 sm:space-y-7 sm:p-7">
       <h2 className="text-xl font-semibold">בחינה חדשה</h2>
-      <div className="grid gap-5 sm:gap-7 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 sm:gap-7 lg:grid-cols-2">
         <Choices
           legend="אורך"
           name="format"
@@ -107,7 +107,7 @@ export function ExamForm({ chapters }: { chapters: ExamChapter[] }) {
         ].join(" · ")}
       >
         <div className="space-y-5 px-4 pt-2 pb-4 sm:space-y-7">
-          <div className="grid gap-5 sm:gap-7 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-5 sm:gap-7 lg:grid-cols-2">
             <Choices
               legend="רמת קושי"
               name="difficulty"
@@ -137,7 +137,7 @@ export function ExamForm({ chapters }: { chapters: ExamChapter[] }) {
             {!isWhole && (
               <fieldset className="mt-4">
                 <legend className="sr-only">נושאים לבחינה</legend>
-                <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
                   {available.map((chapter) => {
                     const checked = settings.chapterIds.includes(chapter.id);
                     return (

@@ -194,6 +194,20 @@ test("open questions: the full feedback is shown, saved and still there later", 
   await expect(main(page).getByText(/^3 מתוך 5/)).toBeVisible();
 });
 
+test("an answer that was not sent yet is still there after the page was closed", async ({
+  page,
+}) => {
+  await addMaterial(page);
+  await startRound(page, "שאלות פתוחות");
+  const box = main(page).getByRole("textbox", { name: "התשובה שלך" });
+  await box.fill("פלורליזם הוא הכרה");
+  await page.reload();
+  await expect(box).toHaveValue("פלורליזם הוא הכרה");
+  await button(page, "שליחה לבדיקה").click();
+  await expect(button(page, /^(המשך|לסיכום)$/)).toBeVisible({ timeout: 20_000 });
+  expect(await page.evaluate(() => localStorage.getItem("drafts"))).toBeNull();
+});
+
 test("an open answer waits when the AI fails, and is graded later", async ({ page, student }) => {
   await addMaterial(page);
   await startRound(page, "שאלות פתוחות");
@@ -224,13 +238,13 @@ test("flashcards: made from the definitions, and scheduled by how well they were
   await addMaterial(page);
   await startRound(page, "כרטיסיות");
   // The four definitions make four cards.
-  const ratings = ["יודע", "כמעט יודע", "לא יודע", "יודע"];
+  const ratings = ["ידעתי", "כמעט ידעתי", "לא ידעתי", "ידעתי"];
   const cardIds: string[] = [];
   for (const [i, rating] of ratings.entries()) {
     const { card } = await currentQuestion(page, student.id, i);
     cardIds.push(card.id);
     expect(card.back).toContain(definitions[card.front]);
-    await expect(button(page, "כמעט יודע")).toBeDisabled();
+    await expect(button(page, "כמעט ידעתי")).toBeDisabled();
     await button(page, /^המושג/).click();
     await main(page).getByRole("button", { name: rating, exact: true }).click();
     await expect(main(page).getByText(`${Math.min(i + 2, 4)} מתוך 4`)).toBeVisible();
@@ -275,7 +289,7 @@ test("cards do not wait for the server, and one that was not saved comes back", 
     await route.abort();
   });
   const first = await button(page, /^המושג/).textContent();
-  await rate("יודע");
+  await rate("ידעתי");
   await expect(main(page).getByText("2 מתוך 4")).toBeVisible();
   fail();
   await expect(main(page).getByText("אין חיבור לשרת")).toBeVisible();
@@ -285,7 +299,7 @@ test("cards do not wait for the server, and one that was not saved comes back", 
   await page.unroute("**/answers");
   for (let i = 0; i < 4; i++) {
     await expect(main(page).getByText(`${i + 1} מתוך 4`)).toBeVisible();
-    await rate("יודע");
+    await rate("ידעתי");
   }
   await expect(finished(page)).toBeVisible();
   const { count } = await admin
@@ -355,7 +369,7 @@ test("mixed practice has every type, fits the screen and is saved", async ({ pag
     await expectFits(page);
     if (card) {
       await button(page, /^המושג/).click();
-      await main(page).getByRole("button", { name: "יודע", exact: true }).click();
+      await main(page).getByRole("button", { name: "ידעתי", exact: true }).click();
       continue;
     }
     if (question.question_type === "multiple-choice") {

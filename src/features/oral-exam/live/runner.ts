@@ -120,6 +120,8 @@ export class ExamRunner {
   private closesSoon = false;
   private isTalking = false;
   private endedByHand = false;
+  /** What is written in the box and was not sent yet. */
+  private draft = "";
 
   private elapsedMs: number;
   private lastTick = 0;
@@ -270,6 +272,10 @@ export class ExamRunner {
     return true;
   }
 
+  setDraft(text: string) {
+    this.draft = text;
+  }
+
   toggleMute() {
     this.update({ isMuted: !this.snapshot.isMuted });
     this.lastSound = Date.now();
@@ -309,6 +315,10 @@ export class ExamRunner {
 
   async finish() {
     if (this.phase === "finishing" || this.phase === "finished") return;
+    if (this.snapshot.via === "text" && this.phase === "listening" && this.draft.trim()) {
+      this.addTurn("student", "text", this.draft.trim());
+      this.draft = "";
+    }
     this.closeVoice();
     this.stopClock();
     this.update({ phase: "finishing", problem: null, interim: "" });

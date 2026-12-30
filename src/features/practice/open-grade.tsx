@@ -61,7 +61,7 @@ export function OpenGradeView({
         <p className="leading-relaxed">{grade.feedback}</p>
       </div>
 
-      <div className="grid gap-x-8 gap-y-3.5 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-x-8 gap-y-3.5 sm:grid-cols-2">
         {DIMENSIONS.map((dimension) => {
           const value = grade.dimensions[dimension];
           return (

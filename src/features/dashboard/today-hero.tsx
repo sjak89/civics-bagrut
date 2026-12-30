@@ -26,7 +26,7 @@ const things: { icon: LucideIcon; className: string; delay: string }[] = [
 /** Answers "what do I do now?": one lesson to watch, and the short plan of the day beside it. */
 export function TodayHero({ next, plan }: { next: NextLesson; plan: StudyPlan }) {
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-5">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-5">
       <Tilt>
         <Morph name={`film-${next.lesson.id}`}>
           <section

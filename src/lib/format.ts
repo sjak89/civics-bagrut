@@ -47,6 +47,12 @@ export function formatFileSize(bytes: number) {
   return `${(bytes / (1024 * 1024)).toFixed(1)} מ״ב`;
 }
 
+/** Ends a sentence whose last words come from the material, and may already be a question. */
+export function endSentence(text: string) {
+  const whole = text.trim();
+  return /[.?!…]$/.test(whole) ? whole : `${whole}.`;
+}
+
 /** Hebrew count agreement: countLabel(1, "שיעור אחד", "שיעורים") */
 export function countLabel(count: number, one: string, many: string) {
   return count === 1 ? one : `${count} ${many}`;

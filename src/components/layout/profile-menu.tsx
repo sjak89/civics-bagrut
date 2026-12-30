@@ -33,7 +33,7 @@ export function ProfileMenu({ profile }: { profile: Profile }) {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
-        aria-label="תפריט פרופיל"
+        aria-label={`תפריט פרופיל: ${name || "החשבון שלי"}`}
         className="flex h-11 min-w-11 items-center justify-center gap-2.5 rounded-full transition-colors hover:bg-accent sm:ps-1 sm:pe-4"
       >
         <Avatar name={name} />

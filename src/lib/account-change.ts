@@ -1,4 +1,4 @@
-import { ACCOUNT_KEY } from "@/config/storage";
+import { ACCOUNT_KEY, DRAFTS_KEY } from "@/config/storage";
 
 const read = () => {
   try {
@@ -12,6 +12,7 @@ const read = () => {
 export function announceAccountChange() {
   try {
     localStorage.setItem(ACCOUNT_KEY, crypto.randomUUID());
+    localStorage.removeItem(DRAFTS_KEY);
   } catch {
     // Without storage the other tabs notice at their next request.
   }

@@ -101,7 +101,7 @@ export default async function StatisticsPage() {
       <div className="space-y-3">
         <Disclosure icon={<Scale />} title="מה חזק ומה צריך חיזוק" detail="לפי נושא ולפי פרק">
           <div className="rounded-b-xl bg-background/70 p-3 sm:p-4">
-            <div className="grid items-start gap-4 lg:grid-cols-2 lg:gap-5">
+            <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2 lg:gap-5">
               <TopicCard
                 title="נושאים לחיזוק"
                 description="כמה תשובות אחרונות מתחת ל־70"
@@ -148,7 +148,7 @@ export default async function StatisticsPage() {
         </Disclosure>
         <Disclosure icon={<ChartSpline />} title="ציונים" detail="לאורך זמן, לפי סוג ובבחינות">
           <div className="rounded-b-xl bg-background/70 p-3 sm:p-4">
-            <div className="grid gap-4 lg:grid-cols-2 lg:gap-5">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-5">
               <GradeChart
                 title="ציונים לאורך זמן"
                 unit="ממוצע שבועי"
@@ -211,7 +211,7 @@ export default async function StatisticsPage() {
 
         <Disclosure icon={<Clock />} title="זמן למידה" detail="דקות וימי למידה">
           <div className="rounded-b-xl bg-background/70 p-3 sm:p-4">
-            <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-5">
+            <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-5">
               <Card>
                 <CardHeader>
                   <div>
@@ -242,7 +242,7 @@ export default async function StatisticsPage() {
 
         <Disclosure icon={<RotateCcw />} title="טעויות וזיכרון" detail="טעויות שתוקנו וכרטיסיות">
           <div className="rounded-b-xl bg-background/70 p-3 sm:p-4">
-            <div className="grid items-start gap-4 lg:grid-cols-2 lg:gap-5">
+            <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2 lg:gap-5">
               <Mistakes {...statistics.mistakes} />
               <Cards {...statistics.cards} />
             </div>
@@ -329,9 +329,9 @@ function Mistakes({ questions, repaired, repeated, repeatedCount }: Statistics["
             />
             {repeatedCount > 0 && (
               <div className="mt-4 border-t pt-4">
-                <h4 className="font-semibold">
+                <h3 className="font-semibold">
                   {countLabel(repeatedCount, "טעות אחת שחוזרת", "טעויות שחוזרות")}
-                </h4>
+                </h3>
                 <ul className="mt-2 divide-y">
                   {repeated.map((item) => (
                     <li key={item.id} className="py-3">

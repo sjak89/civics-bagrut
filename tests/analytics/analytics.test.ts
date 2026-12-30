@@ -139,7 +139,7 @@ test("knowing a definition without using it is told apart from not knowing it", 
   const [item] = recommend(evidence(results));
   expect(item).toMatchObject({
     kind: "apply",
-    title: "אתה מבין את ההגדרה של עקרון שלטון החוק, אבל מתקשה ליישם אותה.",
+    title: "ההגדרה של עקרון שלטון החוק ברורה לך, אבל עוד קשה ליישם אותה.",
     reason: "ציון ממוצע של 95 בהצגת המושג, ו־35 ביישום שלו על מקרה.",
     action: { type: "round", input: { mode: "open", difficulty: 3 } },
   });

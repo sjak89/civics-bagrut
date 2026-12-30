@@ -54,7 +54,7 @@ export function RoundBuilder({
             {practiceModes.map(({ mode: value, title, description, icon: Icon, hue }) => (
               <label
                 key={value}
-                className="relative flex cursor-pointer items-center gap-2 rounded-lg border p-2 transition-colors hover:bg-accent has-checked:border-primary has-checked:bg-primary-soft has-focus-visible:ring-3 has-focus-visible:ring-primary/25 sm:gap-3 sm:p-4"
+                className="relative flex cursor-pointer flex-wrap items-center gap-2 rounded-lg border p-2 transition-colors hover:bg-accent has-checked:border-primary has-checked:bg-primary-soft has-focus-visible:ring-3 has-focus-visible:ring-primary/25 sm:gap-3 sm:p-4"
               >
                 <input
                   type="radio"
@@ -67,7 +67,7 @@ export function RoundBuilder({
                 <IconTile hue={hue}>
                   <Icon />
                 </IconTile>
-                <span>
+                <span className="min-w-min flex-1 basis-14">
                   <span className="block text-[0.9375rem] leading-snug font-semibold sm:text-base">
                     {title}
                   </span>
@@ -94,7 +94,7 @@ export function RoundBuilder({
             .join(" · ")}
         >
           <div className="space-y-5 px-4 pt-2 pb-4">
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <label htmlFor={ids.chapter} className="mb-2 block text-sm font-medium">
                   פרק
@@ -145,7 +145,7 @@ export function RoundBuilder({
               </div>
             </div>
 
-            <div className="grid gap-5 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
               <Choice
                 legend="רמת קושי"
                 name="difficulty"

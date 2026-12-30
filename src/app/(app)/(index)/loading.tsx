@@ -15,7 +15,7 @@ export default function DashboardLoading() {
           <Skeleton className="h-7 w-80 max-w-full lg:h-12 lg:w-[34rem]" />
           <Skeleton className="h-11 w-44 rounded-full lg:h-16 lg:w-72 lg:rounded-lg" />
         </div>
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-5">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-5">
           <Card className="flex min-h-[24.5rem] flex-col justify-end rounded-2xl p-6 sm:min-h-[31rem] sm:p-8">
             <Skeleton className="mx-auto mb-auto size-44 rounded-full" />
             <Skeleton className="h-4 w-28" />

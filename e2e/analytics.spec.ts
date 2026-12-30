@@ -48,7 +48,7 @@ test("recommendations follow from the saved results, and start the right practic
   await page.goto("/statistics");
   for (const text of [
     "כדאי לחזור על עקרון שלטון החוק.",
-    "אתה מבין את ההגדרה של פלורליזם, אבל מתקשה ליישם אותה.",
+    "ההגדרה של פלורליזם ברורה לך, אבל עוד קשה ליישם אותה.",
     "השתפרת מאוד בנושא זכויות האדם והאזרח.",
     "יש טעויות שחוזרות על עצמן.",
   ]) {

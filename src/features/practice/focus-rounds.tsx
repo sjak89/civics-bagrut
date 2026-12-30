@@ -91,7 +91,7 @@ export function FocusRounds({
   ];
   return (
     <div className="space-y-3">
-      <ul className="grid gap-2.5 md:grid-cols-3 md:gap-3 lg:gap-5">
+      <ul className="grid grid-cols-1 gap-2.5 md:grid-cols-3 md:gap-3 lg:gap-5">
         {rounds.map(({ name, title, text, count, icon: Icon, hue, input }) => (
           <li key={name} className={count === 0 ? "max-md:hidden" : undefined}>
             <button

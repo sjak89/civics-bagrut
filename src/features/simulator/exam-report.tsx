@@ -19,7 +19,7 @@ export function ExamReport({ report }: { report: WrittenExamReport }) {
   const { exam, parts, questions, review, minutesUsed } = report;
   return (
     <div className="space-y-8">
-      <Card className="grid gap-7 p-6 sm:p-8 md:grid-cols-[auto_minmax(0,1fr)] md:items-center md:gap-12">
+      <Card className="grid grid-cols-1 gap-7 p-6 sm:p-8 md:grid-cols-[auto_minmax(0,1fr)] md:items-center md:gap-12">
         <div className="flex flex-col items-center gap-3">
           <ProgressRing value={exam.grade!} label="הציון">
             <span className="text-4xl font-bold tabular-nums">{exam.grade}</span>
@@ -121,33 +121,33 @@ function QuestionResult({ question }: { question: GradedExamQuestion }) {
   return (
     <Card id={`q${question.number}`} className="scroll-mt-24">
       <details className="group" open={isCounted && isAnswered && share < 1}>
-        <summary className="flex cursor-pointer list-none items-start gap-4 rounded-xl p-5 sm:px-6 [&::-webkit-details-marker]:hidden">
-          <span className="min-w-0 flex-1">
-            <span className="block text-sm text-muted-foreground">
+        <summary className="block cursor-pointer list-none rounded-xl p-5 sm:px-6 [&::-webkit-details-marker]:hidden">
+          <span className="flex items-start justify-between gap-4">
+            <span className="min-w-0 text-sm text-muted-foreground">
               שאלה {question.number}, {question.topic}
             </span>
-            <span className="mt-1 block leading-relaxed font-semibold whitespace-pre-line">
-              {question.prompt}
-            </span>
-          </span>
-          {isCounted ? (
-            <span className="shrink-0 text-end">
-              <span
-                className={cn(
-                  "block text-xl font-bold tabular-nums",
-                  share >= 0.85 ? "text-success" : share < 0.55 && "text-destructive",
-                )}
-              >
-                {points(score)}
+            {isCounted ? (
+              <span className="-mt-1 shrink-0 text-sm whitespace-nowrap text-muted-foreground tabular-nums">
+                <span
+                  className={cn(
+                    "text-xl font-bold text-foreground",
+                    share >= 0.85 ? "text-success" : share < 0.55 && "text-destructive",
+                  )}
+                >
+                  {points(score)}
+                </span>{" "}
+                מתוך {question.points}
               </span>
-              <span className="text-sm text-muted-foreground">מתוך {question.points}</span>
-            </span>
-          ) : (
-            <Badge className="mt-0.5">
-              <CircleSlash aria-hidden />
-              לא נספרה
-            </Badge>
-          )}
+            ) : (
+              <Badge className="-mt-0.5 shrink-0">
+                <CircleSlash aria-hidden />
+                לא נספרה
+              </Badge>
+            )}
+          </span>
+          <span className="mt-1.5 block leading-relaxed font-semibold whitespace-pre-line">
+            {question.prompt}
+          </span>
         </summary>
         <div className="space-y-6 border-t p-5 sm:p-6">
           {question.passage && (

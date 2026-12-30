@@ -1,5 +1,5 @@
 import { routes } from "@/config/navigation";
-import { countLabel } from "@/lib/format";
+import { countLabel, endSentence } from "@/lib/format";
 import type {
   PracticeRoundInput,
   Recommendation,
@@ -101,7 +101,7 @@ export function recommend(evidence: Evidence): Recommendation[] {
     add({
       id: `review ${id}`,
       kind: "review",
-      title: `כדאי לחזור על ${topic.topic}.`,
+      title: endSentence(`כדאי לחזור על ${topic.topic}`),
       reason: topicReason(topic),
       action: lesson ? link(routes.lesson(lesson.chapterId, lesson.id)) : topicRound(topic),
       actionLabel: lesson ? "לשיעור" : "תרגול",
@@ -115,7 +115,7 @@ export function recommend(evidence: Evidence): Recommendation[] {
     add({
       id: "apply",
       kind: "apply",
-      title: "אתה מבין את ההגדרות, אבל מתקשה ליישם אותן.",
+      title: "ההגדרות ברורות לך, אבל עוד קשה ליישם אותן.",
       reason: applicationReason(overall),
       action: round({ mode: "open", difficulty: 3, count: 3 }),
       actionLabel: "תרגול מקרים",
@@ -221,7 +221,7 @@ export function recommend(evidence: Evidence): Recommendation[] {
     add({
       id: `progress ${trend.chapterId}`,
       kind: "progress",
-      title: `השתפרת מאוד בנושא ${chapterTitles.get(trend.chapterId)}.`,
+      title: endSentence(`השתפרת מאוד בנושא ${chapterTitles.get(trend.chapterId)}`),
       reason: `הממוצע עלה מ־${trend.before} ל־${trend.after} בתשובות האחרונות.`,
       action: null,
       actionLabel: "",
@@ -234,7 +234,7 @@ function applyTopic(id: string, topic: TopicInsight): Recommendation {
   return {
     id: `apply ${id}`,
     kind: "apply",
-    title: `אתה מבין את ההגדרה של ${topic.topic}, אבל מתקשה ליישם אותה.`,
+    title: `ההגדרה של ${topic.topic} ברורה לך, אבל עוד קשה ליישם אותה.`,
     reason: applicationReason(topic),
     action: topicRound(topic),
     actionLabel: "תרגול מקרים",
