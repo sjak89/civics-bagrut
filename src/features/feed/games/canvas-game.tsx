@@ -8,8 +8,15 @@ import { type Game, Kit, loadPictures, type Way } from "./engine";
 
 /** A finger that went this far is a swipe, also before it is lifted. */
 const SWIPE = 26;
-const FASTEST_STEP = 1 / 30;
+/** Seconds. A longer frame is played in several steps, so nothing jumps over anything. */
+const LONGEST_STEP = 1 / 30;
+const LONGEST_FRAME = 0.1;
 const SHARPEST = 2.5;
+/**
+ * A phone that draws fewer frames than this gets a less sharp picture, which is faster. An iPhone
+ * that saves its battery draws thirty on purpose.
+ */
+const TOO_FEW = 27;
 
 const keys: Record<string, Way> = {
   ArrowUp: "up",
@@ -41,11 +48,14 @@ export function CanvasGame({
     let frame = 0;
     let last = 0;
     let gone = false;
+    let sharpest = SHARPEST;
+    /** Seconds of a frame, on average. */
+    let pace = 1 / 60;
 
     const measure = () => {
       if (!kit) return;
       const box = element.getBoundingClientRect();
-      const scale = Math.min(window.devicePixelRatio || 1, SHARPEST);
+      const scale = Math.min(window.devicePixelRatio || 1, sharpest);
       element.width = Math.round(box.width * scale);
       element.height = Math.round(box.height * scale);
       context.setTransform(scale, 0, 0, scale, 0, 0);
@@ -66,10 +76,18 @@ export function CanvasGame({
 
     const tick = (time: number) => {
       frame = requestAnimationFrame(tick);
-      const seconds = Math.min((time - last) / 1000, FASTEST_STEP);
+      const seconds = Math.min((time - last) / 1000, LONGEST_FRAME);
       last = time;
       if (!kit || !game || seconds <= 0 || kit.height - kit.top < 60) return;
-      game.step(seconds);
+      pace += (seconds - pace) * 0.04;
+      const scale = element.width / kit.width;
+      if (pace > 1 / TOO_FEW && scale > 1) {
+        sharpest = Math.max(1, scale * 0.75);
+        pace = 1 / 60;
+        measure();
+      }
+      for (let left = seconds; left > 0.0001; left -= LONGEST_STEP)
+        game.step(Math.min(left, LONGEST_STEP));
       kit.begin(seconds);
       game.draw();
       kit.end(seconds);
