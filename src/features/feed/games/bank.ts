@@ -42,6 +42,8 @@ export interface Mistake {
   chapterId: string;
   before: string;
   wrong: string;
+  /** What is written right after the wrong word, such as a comma. */
+  tail: string;
   after: string;
   answer: string;
   others: string[];
@@ -102,8 +104,19 @@ export const ALL = {
   }),
   mistakes: lines(MISTAKES).map((line): Mistake => {
     const [chapterId, sentence, answer, others, why] = parts(line);
-    const [, before = "", wrong = "", after = ""] = /^(.*)\[(.+)\](.*)$/.exec(sentence) ?? [];
-    return { chapterId, before, wrong, after, answer, others: items(others), why };
+    // A letter that is joined to the word belongs to every word that may stand there.
+    const [, before = "", joined = "", wrong = "", tail = "", after = ""] =
+      /^(.*?)([א-ת]?)\[(.+)\]([,.:;!?]*)(.*)$/.exec(sentence) ?? [];
+    return {
+      chapterId,
+      before,
+      wrong: joined + wrong,
+      tail,
+      after,
+      answer: joined + answer,
+      others: items(others).map((other) => joined + other),
+      why,
+    };
   }),
   drawings: lines(DRAWINGS).map((line): Drawing => {
     const [chapterId, idea, task, shows] = parts(line);

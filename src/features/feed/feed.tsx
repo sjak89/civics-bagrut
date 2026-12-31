@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, Volume2, VolumeX } from "lucide-react";
+import { ChevronDown, ChevronUp, Volume2, VolumeX } from "lucide-react";
 import dynamic from "next/dynamic";
 import * as React from "react";
 
@@ -27,6 +27,7 @@ import { type GameId, GAME_IDS } from "./games/list";
 import { changeLibrary, getLibrary, useLibrary } from "./library";
 import { buildFeed, type Entry } from "./order";
 import { theVoice, timingOf } from "./sound";
+import { TurnPhone, useIsLying } from "./turn";
 import { VideoSlide } from "./video-slide";
 import { VIDEOS, type OutsideVideo } from "./videos";
 
@@ -102,7 +103,8 @@ function Player() {
     () => theVoice().needsPress,
     () => false,
   );
-  const isStopped = game !== null || isMenuOpen || isHidden;
+  const isLying = useIsLying();
+  const isStopped = game !== null || isMenuOpen || isHidden || isLying;
 
   React.useEffect(() => {
     theVoice().mute(library.isMuted);
@@ -138,6 +140,19 @@ function Player() {
     box?.scrollTo({ top: index * box.clientHeight, behavior: "smooth" });
   }, []);
 
+  const last = entries.length - 1;
+  React.useEffect(() => {
+    if (isStopped) return;
+    const press = (event: KeyboardEvent) => {
+      const step = { ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1 }[event.key];
+      if (!step) return;
+      event.preventDefault();
+      goTo(Math.min(Math.max(active + step, 0), last));
+    };
+    document.addEventListener("keydown", press);
+    return () => document.removeEventListener("keydown", press);
+  }, [active, last, goTo, isStopped]);
+
   function choose(filter: string | null) {
     setChoice((old) => ({ filter, seed: old.seed + 1 }));
     setActive(0);
@@ -157,17 +172,7 @@ function Player() {
   return (
     <div className="feed" data-feed data-still>
       <h1 className="sr-only">פיד</h1>
-      <div
-        ref={scroller}
-        className="feed-scroll"
-        tabIndex={-1}
-        onKeyDown={(event) => {
-          const step = { ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1 }[event.key];
-          if (!step) return;
-          event.preventDefault();
-          goTo(Math.min(Math.max(active + step, 0), entries.length - 1));
-        }}
-      >
+      <div ref={scroller} className="feed-scroll" tabIndex={-1}>
         {entries.map((entry, index) => (
           <section key={entry.key} data-index={index} className="feed-slide">
             {Math.abs(index - active) <= 1 &&
@@ -273,6 +278,26 @@ function Player() {
         </button>
       )}
 
+      <div className="feed-steps">
+        <button
+          type="button"
+          aria-label="לסרטון הקודם"
+          disabled={active === 0}
+          onClick={() => goTo(active - 1)}
+        >
+          <ChevronUp aria-hidden />
+        </button>
+        <button
+          type="button"
+          aria-label="לסרטון הבא"
+          disabled={active >= last}
+          onClick={() => goTo(active + 1)}
+        >
+          <ChevronDown aria-hidden />
+        </button>
+      </div>
+
+      <TurnPhone />
       {game && (
         <GameRoom
           key={game.id}
@@ -281,7 +306,7 @@ function Player() {
           onClose={() => setGame(null)}
           onNext={() => {
             setGame(null);
-            goTo(Math.min(active + 1, entries.length - 1));
+            goTo(Math.min(active + 1, last));
           }}
         />
       )}

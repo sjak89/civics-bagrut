@@ -835,6 +835,14 @@
     height: 1.55rem;
   }
 }
+/* On the shortest phones the signs stand alone, so that they stay under the picture. */
+@media (height < 37.5rem) {
+  .feed-rail > * {
+    min-height: 2.75rem;
+    place-content: center;
+    font-size: 0;
+  }
+}
 .feed-hearts {
   position: absolute;
   z-index: 5;
@@ -975,10 +983,88 @@ html[data-reduce-motion="true"] .feed :is(.feed-back img, .feed-rays) {
   text-shadow: 0 1px 4px rgb(0 0 0 / 0.8);
 }
 
-/* The bars of the app: on a phone the feed has the top of the screen to itself. */
-@media (width < 64rem) {
-  body:has([data-feed]:not([style*="display: none"], [style*="display: none"] *)) .app-top {
+/* The feed has the top of the screen to itself. */
+body:has([data-feed]:not([style*="display: none"], [style*="display: none"] *)) .app-top {
+  display: none;
+}
+
+/* With a mouse there is nothing to swipe. */
+.feed-steps {
+  display: none;
+}
+@media (width >= 64rem) {
+  .feed-steps {
+    position: absolute;
+    z-index: 10;
+    inset-inline-end: max(1.5rem, calc(50% - 30dvh - 6rem));
+    top: 50%;
+    display: grid;
+    gap: 0.75rem;
+    translate: 0 -50%;
+  }
+  .feed-steps > button {
+    display: grid;
+    width: 3.25rem;
+    height: 3.25rem;
+    place-items: center;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 0.12);
+    transition:
+      background-color 0.2s,
+      opacity 0.2s,
+      scale 0.3s var(--ease-spring);
+  }
+  .feed-steps > button:hover {
+    background: rgb(255 255 255 / 0.22);
+  }
+  .feed-steps > button:active {
+    scale: 0.92;
+  }
+  .feed-steps > button:disabled {
+    opacity: 0.35;
+  }
+}
+
+/* A video and a game are as tall as a phone, so a phone that lies on its side has no room for them. */
+.feed-turn {
+  display: none;
+}
+@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+  .feed-turn {
+    position: absolute;
+    inset: 0;
+    z-index: 30;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 0.6rem;
+    padding-bottom: 5rem;
+    background: #07070c;
+    font-size: 1.25rem;
+    font-weight: 800;
+    text-align: center;
+  }
+  .game-room .feed-turn {
+    padding-bottom: 0;
+  }
+  .feed-turn > svg {
+    width: 3.5rem;
+    height: 3.5rem;
+    animation: feed-turn 2.4s var(--ease-spring) infinite;
+  }
+  /* Without room a game waits. */
+  .game-area {
     display: none;
+  }
+}
+@keyframes feed-turn {
+  0%,
+  20% {
+    rotate: 90deg;
+  }
+  60%,
+  100% {
+    rotate: 0deg;
   }
 }
 

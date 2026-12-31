@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { artUrl } from "../art";
 import { getLibrary, keepScore } from "../library";
 import { Sprite } from "../sprite";
+import { TurnPhone } from "../turn";
 import { Bank } from "./bank";
 import "./games.css";
 import { GAMES, type GameId, type GameInfo, type Lesson, type Run } from "./list";
@@ -95,6 +96,7 @@ export function GameRoom({
               onClose={onClose}
             />
           )}
+          <TurnPhone />
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

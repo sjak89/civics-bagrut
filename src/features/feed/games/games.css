@@ -26,6 +26,16 @@
   height: 100%;
   object-fit: cover;
 }
+/* Beside a game on a wide screen there is only its light. */
+@media (width >= 48rem) {
+  .game-back:has(+ .game-area) {
+    scale: 1.12;
+    filter: blur(28px) brightness(0.5);
+  }
+  .game-back + .game-area:has(> canvas) {
+    box-shadow: 0 0 4rem rgb(0 0 0 / 0.55);
+  }
+}
 .game-page,
 .game-area,
 .game-top {
@@ -181,7 +191,8 @@
   animation: spin 0.9s linear infinite;
 }
 .game-how-art {
-  height: min(30dvh, 15rem);
+  /* What is left beside the rules and the button. */
+  height: clamp(4.5rem, 100dvh - 28rem, min(30dvh, 15rem));
   filter: drop-shadow(0 14px 18px rgb(0 0 0 / 0.45));
   animation:
     feed-jump 0.6s var(--ease-spring),
@@ -621,9 +632,10 @@
 /* A word, letter by letter. */
 .letters-board {
   display: grid;
-  width: min(100%, calc(var(--letters) * 4rem), calc(var(--letters) * 7.4dvh));
+  /* Six rows in what the question and the keys leave. */
+  width: min(100%, calc(var(--letters) * 4rem), calc(var(--letters) * (100dvh - 23rem) / 6));
   margin-block: auto;
-  padding-top: 5.2rem;
+  padding-top: 3rem;
   gap: 0.4rem;
 }
 .letters-row {
@@ -788,14 +800,19 @@
 .draw-ink::before {
   content: "";
   position: absolute;
-  inset: 0.35rem;
+  inset: 0;
+  /* Round also where there is less room for each. */
+  width: min(100% - 0.4rem, 2.05rem);
+  height: fit-content;
+  margin: auto;
+  aspect-ratio: 1;
   border-radius: 50%;
   background: var(--ink);
   box-shadow: 0 0 0 2.5px rgb(255 255 255 / 0.7);
-  transition: inset 0.15s;
+  transition: width 0.15s;
 }
 .draw-ink[aria-pressed="true"]::before {
-  inset: 0.05rem;
+  width: min(100%, 2.65rem);
   box-shadow:
     inset 0 0 0 4px var(--ink),
     inset 0 0 0 7px #fff;

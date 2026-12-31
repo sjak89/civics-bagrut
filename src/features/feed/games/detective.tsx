@@ -96,6 +96,7 @@ export default function DetectiveGame({ bank, run }: GameProps) {
               )}
             >
               {isWrongWord && picked !== null ? now.answer : text}
+              {isWrongWord && now.tail}
             </button>
           );
         })}
