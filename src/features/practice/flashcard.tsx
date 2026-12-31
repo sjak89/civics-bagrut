@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import type { CardRating } from "@/types/domain";
 
 const face =
-  "col-start-1 row-start-1 flex min-h-72 flex-col items-center justify-center rounded-2xl border p-6 text-center backface-hidden";
+  "col-start-1 row-start-1 flex min-h-72 sideways:min-h-32 flex-col items-center justify-center rounded-2xl border p-6 text-center backface-hidden";
 
 export const ratings: { rating: CardRating; label: string; className: string }[] = [
   {

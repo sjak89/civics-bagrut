@@ -120,7 +120,7 @@ export function OralExamRoom({ session }: { session: OralExamSession }) {
           </div>
         </div>
 
-        <div className="flex flex-1 flex-col items-center px-5 py-6 text-center sm:px-10 sm:py-8">
+        <div className="flex flex-1 flex-col items-center px-5 py-6 text-center sm:px-10 sm:py-8 sideways:py-4">
           <ExaminerAvatar active={phase === "examiner"} />
           <p
             role="status"

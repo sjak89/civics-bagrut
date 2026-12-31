@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 /** A neutral illustrated examiner. The ring pulses while the examiner speaks. */
 export function ExaminerAvatar({ active }: { active: boolean }) {
   return (
-    <div className="relative grid size-16 shrink-0 place-items-center sm:size-32">
+    <div className="relative grid size-16 shrink-0 place-items-center sm:size-32 sideways:size-16">
       <span
         aria-hidden
         className={cn(
@@ -13,7 +13,7 @@ export function ExaminerAvatar({ active }: { active: boolean }) {
       />
       <svg
         viewBox="0 0 96 96"
-        className="relative size-14 rounded-full sm:size-28"
+        className="relative size-14 rounded-full sm:size-28 sideways:size-14"
         role="img"
         aria-label="דמות הבוחן"
       >

@@ -127,7 +127,7 @@
   --shadow-pop: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 24px 70px -10px rgb(0 0 0 / 0.85);
 
   /* Fits beside the buttons of the top bar on the narrowest phone. */
-  --text-screen-title: clamp(1.1875rem, 6.4vw, 1.75rem);
+  --text-screen-title: min(6.2vw, 1.75rem);
 
   --ease-out-soft: cubic-bezier(0.22, 0.8, 0.3, 1);
   /* Passes its end a little and settles, for things that jump from place to place. */
