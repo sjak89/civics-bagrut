@@ -84,6 +84,8 @@ export default function DrawGame({ bank, run }: GameProps) {
   const [seen, setSeen] = React.useState<string[]>([]);
   const canvas = React.useRef<HTMLCanvasElement>(null);
   const open = React.useRef<Line | null>(null);
+  /** How large the paper was while it was drawn on. */
+  const paper = React.useRef([1, 1]);
   const drawing = ideas[at % ideas.length];
 
   React.useEffect(() => {
@@ -102,8 +104,12 @@ export default function DrawGame({ bank, run }: GameProps) {
     const c = element.getContext("2d")!;
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.clearRect(0, 0, element.width, element.height);
-    paint(c, open.current ? [...lines, open.current] : lines, scale);
-  }, [lines]);
+    if (stage === "draw") paper.current = [w, h];
+    // Beside what is said about it there is less room, and the whole drawing is still seen.
+    const fit = Math.min(1, w / paper.current[0], h / paper.current[1]);
+    c.translate(((w - paper.current[0] * fit) / 2) * scale, 0);
+    paint(c, open.current ? [...lines, open.current] : lines, scale * fit);
+  }, [lines, stage]);
 
   React.useEffect(() => {
     redraw();
