@@ -82,7 +82,9 @@ export function buildFeed<Video extends { id: string; chapterId: string }>({
     entries.push({ type: "clip", key: clip.id, clip });
     const count = index + 1;
     if (deck.length > 0 && count >= FIRST_GAME && (count - FIRST_GAME) % GAME_EVERY === 0) {
-      const chapters = [...new Set(ordered.slice(Math.max(0, count - 3), count).map((c) => c.chapterId))];
+      const chapters = [
+        ...new Set(ordered.slice(Math.max(0, count - 3), count).map((c) => c.chapterId)),
+      ];
       entries.push({
         type: "game",
         key: `game-${played}`,

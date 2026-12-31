@@ -42,10 +42,12 @@ interface Choice {
   /** A chapter, or one of the lists above. Null is everything. */
   filter: string | null;
   seed: number;
+  /** What a shared link leads to. */
   first?: string;
+  firstGame?: GameId;
 }
 
-function entriesFor({ filter, seed, first }: Choice): Entry<OutsideVideo>[] {
+function entriesFor({ filter, seed, first, firstGame }: Choice): Entry<OutsideVideo>[] {
   const { seen, liked } = getLibrary();
   if (filter === GAMES_ONLY)
     return GAME_IDS.map((game) => ({ type: "game", key: game, game, chapters: [] }));
@@ -55,7 +57,7 @@ function entriesFor({ filter, seed, first }: Choice): Entry<OutsideVideo>[] {
       .filter((clip) => clip !== undefined)
       .map((clip) => ({ type: "clip", key: clip.id, clip }));
   const inFilter = (item: { chapterId: string }) => !filter || item.chapterId === filter;
-  return buildFeed({
+  const entries = buildFeed({
     clips: READY.filter(inFilter),
     seen,
     games: GAME_IDS,
@@ -63,6 +65,20 @@ function entriesFor({ filter, seed, first }: Choice): Entry<OutsideVideo>[] {
     seed,
     first,
   });
+  return firstGame
+    ? [{ type: "game", key: "game-first", game: firstGame, chapters: [] }, ...entries]
+    : entries;
+}
+
+function openedChoice(): Choice {
+  const search = new URLSearchParams(window.location.search);
+  const game = search.get("g");
+  return {
+    filter: null,
+    seed: Date.now(),
+    first: search.get("v") ?? undefined,
+    firstGame: GAME_IDS.find((id) => id === game),
+  };
 }
 
 export function Feed() {
@@ -84,11 +100,7 @@ export function FeedCurtain() {
 
 function Player() {
   const library = useLibrary();
-  const [choice, setChoice] = React.useState<Choice>(() => ({
-    filter: null,
-    seed: Date.now(),
-    first: new URLSearchParams(window.location.search).get("v") ?? undefined,
-  }));
+  const [choice, setChoice] = React.useState(openedChoice);
   const entries = React.useMemo(() => entriesFor(choice), [choice]);
   const [active, setActive] = React.useState(0);
   const [game, setGame] = React.useState<{ id: GameId; chapters: string[] } | null>(null);

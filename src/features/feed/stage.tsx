@@ -46,7 +46,10 @@ export const Stage = React.memo(function Stage({
   talks: boolean;
   moves: boolean;
 }) {
-  const at = Math.max(0, scenes.findLastIndex((scene) => scene.from <= shot));
+  const at = Math.max(
+    0,
+    scenes.findLastIndex((scene) => scene.from <= shot),
+  );
   // The scene before stays for a moment and leaves while the new one comes in.
   const shown = scenes.map((scene, index) => ({ scene, index })).slice(Math.max(0, at - 1), at + 1);
   return (
@@ -112,7 +115,14 @@ function Picture({ scene, shot, talks }: { scene: Scene; shot: number; talks: bo
           </div>
           <p
             className="feed-headline"
-            style={fit(sizeFor(text, [[14, 14.5], [22, 12.2], [32, 10.4], [99, 8.8]]))}
+            style={fit(
+              sizeFor(text, [
+                [14, 14.5],
+                [22, 12.2],
+                [32, 10.4],
+                [99, 8.8],
+              ]),
+            )}
           >
             <Pop text={text} after={120} step={85} />
           </p>
@@ -132,10 +142,27 @@ function Picture({ scene, shot, talks }: { scene: Scene; shot: number; talks: bo
             <Sprite name={`obj/${icon}`} className="feed-hero-art" />
           </div>
           <div className="feed-term">
-            <p style={fit(sizeFor(text, [[12, 11], [20, 9], [30, 7.4], [99, 6.4]]))}>
+            <p
+              style={fit(
+                sizeFor(text, [
+                  [12, 11],
+                  [20, 9],
+                  [30, 7.4],
+                  [99, 6.4],
+                ]),
+              )}
+            >
               <mark>{withoutPoints(text)}</mark>
             </p>
-            <p style={fit(sizeFor(detail, [[26, 6.6], [48, 5.8], [99, 5.1]]))}>
+            <p
+              style={fit(
+                sizeFor(detail, [
+                  [26, 6.6],
+                  [48, 5.8],
+                  [99, 5.1],
+                ]),
+              )}
+            >
               <Pop text={detail} after={420} step={90} />
             </p>
           </div>
@@ -158,7 +185,16 @@ function Picture({ scene, shot, talks }: { scene: Scene; shot: number; talks: bo
           </div>
           <div className="feed-tip">
             <span className="feed-tag">לבחינה</span>
-            <p style={fit(sizeFor(text, [[22, 9.4], [36, 8], [56, 6.8], [99, 6]]))}>
+            <p
+              style={fit(
+                sizeFor(text, [
+                  [22, 9.4],
+                  [36, 8],
+                  [56, 6.8],
+                  [99, 6],
+                ]),
+              )}
+            >
               <Pop text={text} after={260} step={90} />
             </p>
           </div>
@@ -180,10 +216,23 @@ function Numbers({ scene, shot }: { scene: SceneOf<"numbers">; shot: number }) {
         <p
           dir="ltr"
           aria-label={now.number}
-          style={fit(sizeFor(now.number, [[2, 46], [3, 38], [4, 32], [5, 26], [7, 20], [99, 15]]))}
+          style={fit(
+            sizeFor(now.number, [
+              [2, 46],
+              [3, 38],
+              [4, 32],
+              [5, 26],
+              [7, 20],
+              [99, 15],
+            ]),
+          )}
         >
           {[...now.number].map((digit, index) => (
-            <span key={index} data-digit={digit} style={{ animationDelay: `${index * DIGIT_MS}ms` }}>
+            <span
+              key={index}
+              data-digit={digit}
+              style={{ animationDelay: `${index * DIGIT_MS}ms` }}
+            >
               {digit}
             </span>
           ))}
@@ -192,7 +241,13 @@ function Numbers({ scene, shot }: { scene: SceneOf<"numbers">; shot: number }) {
       <p
         key={now.text}
         className="feed-headline"
-        style={fit(sizeFor(now.text, [[16, 10], [26, 8.4], [99, 7.2]]))}
+        style={fit(
+          sizeFor(now.text, [
+            [16, 10],
+            [26, 8.4],
+            [99, 7.2],
+          ]),
+        )}
       >
         <Pop text={now.text} after={300} />
       </p>
@@ -220,11 +275,27 @@ function Items({ scene, shot }: { scene: SceneOf<"items">; shot: number }) {
           <Sprite name={`obj/${icon}`} className="feed-hero-art" />
         </div>
         <div className="feed-card">
-          <p style={fit(sizeFor(text, [[14, 10], [22, 8.4], [99, 7]]))}>
+          <p
+            style={fit(
+              sizeFor(text, [
+                [14, 10],
+                [22, 8.4],
+                [99, 7],
+              ]),
+            )}
+          >
             <Pop text={text} after={160} />
           </p>
           {detail && (
-            <p className="feed-dim" style={fit(sizeFor(detail, [[28, 5.8], [99, 5]]))}>
+            <p
+              className="feed-dim"
+              style={fit(
+                sizeFor(detail, [
+                  [28, 5.8],
+                  [99, 5],
+                ]),
+              )}
+            >
               <Pop text={detail} after={420} />
             </p>
           )}
@@ -238,9 +309,27 @@ function Items({ scene, shot }: { scene: SceneOf<"items">; shot: number }) {
         <li key={index} data-state={index < shot ? "past" : index === shot ? "now" : "next"}>
           <Sprite name={`small/${icon}`} className="feed-list-art" />
           <div>
-            <p style={fit(sizeFor(text, [[14, 6.9], [22, 6], [99, 5.2]]))}>{withoutPoints(text)}</p>
+            <p
+              style={fit(
+                sizeFor(text, [
+                  [14, 6.9],
+                  [22, 6],
+                  [99, 5.2],
+                ]),
+              )}
+            >
+              {withoutPoints(text)}
+            </p>
             {detail && (
-              <p className="feed-dim" style={fit(sizeFor(detail, [[24, 4.6], [99, 4.1]]))}>
+              <p
+                className="feed-dim"
+                style={fit(
+                  sizeFor(detail, [
+                    [24, 4.6],
+                    [99, 4.1],
+                  ]),
+                )}
+              >
                 {withoutPoints(detail)}
               </p>
             )}
@@ -251,14 +340,29 @@ function Items({ scene, shot }: { scene: SceneOf<"items">; shot: number }) {
   );
 }
 
-function People({ scene, shot, talks }: { scene: SceneOf<"people">; shot: number; talks: boolean }) {
+function People({
+  scene,
+  shot,
+  talks,
+}: {
+  scene: SceneOf<"people">;
+  shot: number;
+  talks: boolean;
+}) {
   const now = scene.shots[Math.min(shot, scene.shots.length - 1)];
   const bubble = (
     <p
       key={`${shot}`}
       className="feed-bubble"
       data-side={now.kind === "pair" ? now.active : "middle"}
-      style={fit(sizeFor(now.text, [[14, 8.4], [26, 7.1], [40, 6.1], [99, 5.3]]))}
+      style={fit(
+        sizeFor(now.text, [
+          [14, 8.4],
+          [26, 7.1],
+          [40, 6.1],
+          [99, 5.3],
+        ]),
+      )}
     >
       <Pop text={now.text} after={140} />
     </p>
@@ -297,7 +401,17 @@ function Sides({ scene, shot }: { scene: SceneOf<"sides">; shot: number }) {
       <span className="feed-versus">מול</span>
       {names.map((name, side) => (
         <div key={side} data-side={side} data-now={side === now}>
-          <p className="feed-side-name" style={fit(sizeFor(name, [[8, 6.8], [14, 5.6], [22, 4.7], [99, 4]]))}>
+          <p
+            className="feed-side-name"
+            style={fit(
+              sizeFor(name, [
+                [8, 6.8],
+                [14, 5.6],
+                [22, 4.7],
+                [99, 4],
+              ]),
+            )}
+          >
             {withoutPoints(name)}
           </p>
           <ul>
@@ -308,7 +422,14 @@ function Sides({ scene, shot }: { scene: SceneOf<"sides">; shot: number }) {
                   <li
                     key={index}
                     data-state={index === shot ? "now" : "past"}
-                    style={fit(sizeFor(point.text, [[14, 6.2], [26, 5.3], [40, 4.7], [99, 4.2]]))}
+                    style={fit(
+                      sizeFor(point.text, [
+                        [14, 6.2],
+                        [26, 5.3],
+                        [40, 4.7],
+                        [99, 4.2],
+                      ]),
+                    )}
                   >
                     <Pop text={point.text} />
                   </li>
@@ -331,7 +452,16 @@ function Verdict({ scene, shot }: { scene: SceneOf<"verdict">; shot: number }) {
               name={item.kind === "wrong" ? "obj/no" : "obj/yes"}
               className="feed-verdict-art"
             />
-            <p style={fit(sizeFor(item.text, [[20, 8.6], [34, 7.4], [52, 6.4], [99, 5.6]]))}>
+            <p
+              style={fit(
+                sizeFor(item.text, [
+                  [20, 8.6],
+                  [34, 7.4],
+                  [52, 6.4],
+                  [99, 5.6],
+                ]),
+              )}
+            >
               <Pop text={item.text} after={180} />
             </p>
           </div>

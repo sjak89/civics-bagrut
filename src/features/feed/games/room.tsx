@@ -44,7 +44,11 @@ export function GameRoom({
     getLibrary().best[game] === undefined ? "how" : "play",
   );
   const [round, setRound] = React.useState(0);
-  const [result, setResult] = React.useState<{ score: number; isRecord: boolean; lessons: Lesson[] }>();
+  const [result, setResult] = React.useState<{
+    score: number;
+    isRecord: boolean;
+    lessons: Lesson[];
+  }>();
 
   React.useEffect(() => {
     sounds.isMuted = getLibrary().isMuted;
@@ -104,7 +108,15 @@ function RoomBack({ name }: { name: string }) {
   );
 }
 
-function HowTo({ info, onStart, onClose }: { info: GameInfo; onStart: () => void; onClose: () => void }) {
+function HowTo({
+  info,
+  onStart,
+  onClose,
+}: {
+  info: GameInfo;
+  onStart: () => void;
+  onClose: () => void;
+}) {
   return (
     <>
       <RoomBack name={info.back} />
@@ -112,10 +124,16 @@ function HowTo({ info, onStart, onClose }: { info: GameInfo; onStart: () => void
         <CloseButton onClick={onClose} className="self-end" />
         <div className="my-auto grid w-full justify-items-center gap-5">
           <Sprite name={info.art} className="game-how-art" />
-          <p className="text-4xl font-black [text-shadow:0_3px_12px_rgb(0_0_0/0.6)]">{info.title}</p>
+          <p className="text-4xl font-black [text-shadow:0_3px_12px_rgb(0_0_0/0.6)]">
+            {info.title}
+          </p>
           <ol className="grid w-full gap-2.5">
             {info.how.map((step, index) => (
-              <li key={step} className="game-how" style={{ animationDelay: `${120 + index * 110}ms` }}>
+              <li
+                key={step}
+                className="game-how"
+                style={{ animationDelay: `${120 + index * 110}ms` }}
+              >
                 <span>{index + 1}</span>
                 {step}
               </li>
@@ -167,6 +185,9 @@ function Play({
     // The games read these while they run, so they do not wait for React.
     const now = { score: 0, hearts: info.hearts, streak: 0, isOver: false };
     const lessons: Lesson[] = [];
+    const note = (what: Lesson) => {
+      if (!lessons.some((item) => item.question === what.question)) lessons.push(what);
+    };
     const over = () => {
       if (now.isOver) return;
       now.isOver = true;
@@ -184,18 +205,19 @@ function Play({
         setShown((old) => ({ ...old, score: now.score, streak: now.streak }));
         return total;
       },
-      wrong(what) {
+      wrong(what, isShown) {
         if (now.isOver) return;
         now.streak = 0;
         if (info.hearts > 0) now.hearts--;
         navigator.vibrate?.([40, 40, 40]);
         if (what) {
-          if (!lessons.some((item) => item.question === what.question)) lessons.push(what);
-          setLesson({ id: performance.now(), lesson: what });
+          note(what);
+          if (!isShown) setLesson({ id: performance.now(), lesson: what });
         }
         setShown((old) => ({ ...old, hearts: now.hearts, streak: 0 }));
         if (info.hearts > 0 && now.hearts <= 0) over();
       },
+      note,
       bonus(points) {
         if (now.isOver) return;
         now.score += points;
@@ -289,7 +311,7 @@ function Play({
         )}
       </header>
       {lesson && (
-        <p key={lesson.id} role="status" className="game-lesson">
+        <p key={lesson.id} role="status" className="game-lesson" data-at={info.lessonAt ?? "top"}>
           <span className="opacity-80">{lesson.lesson.question}</span>
           <strong>{lesson.lesson.answer}</strong>
           {lesson.lesson.why && <span>{lesson.lesson.why}</span>}
@@ -334,7 +356,7 @@ function End({
     <>
       <RoomBack name={info.back} />
       <div className="absolute inset-0 bg-[rgb(5_5_14/0.62)]" />
-      {(stars >= 2 || isRecord) && <Burst />}
+      {stars >= 2 && <Burst />}
       <div className="game-page overflow-y-auto">
         <CloseButton onClick={onClose} className="shrink-0 self-end" />
         <div className="my-auto grid w-full justify-items-center gap-3 pb-4 text-center">
@@ -356,8 +378,10 @@ function End({
             ))}
           </p>
           <p className="text-6xl font-black text-[#ffd95e] tabular-nums">{counted}</p>
-          {isRecord && score > 0 && (
-            <p className="rounded-full bg-[#ffd34d] px-4 py-1 font-black text-[#221600]">שיא חדש!</p>
+          {isRecord && stars > 0 && (
+            <p className="rounded-full bg-[#ffd34d] px-4 py-1 font-black text-[#221600]">
+              שיא חדש!
+            </p>
           )}
           {lessons.length > 0 && (
             <div className="mt-2 w-full rounded-xl bg-black/45 p-4 text-start">
@@ -374,7 +398,11 @@ function End({
             </div>
           )}
           <div className="mt-3 grid w-full gap-3">
-            <button type="button" onClick={onAgain} className="feed-game-start w-full justify-center">
+            <button
+              type="button"
+              onClick={onAgain}
+              className="feed-game-start w-full justify-center"
+            >
               <RotateCcw aria-hidden />
               עוד פעם
             </button>

@@ -29,7 +29,11 @@ class Sounds {
     from: number,
     to: number,
     seconds: number,
-    { type = "sine", gain = 0.3, after = 0 }: { type?: OscillatorType; gain?: number; after?: number } = {},
+    {
+      type = "sine",
+      gain = 0.3,
+      after = 0,
+    }: { type?: OscillatorType; gain?: number; after?: number } = {},
   ) {
     if (!this.context || !this.out || this.isMuted) return;
     const at = this.context.currentTime + after;

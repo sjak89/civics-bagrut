@@ -61,13 +61,14 @@ for file in sorted(glob.glob(f"{render}/places/*.png")):
     width = 900 if image.height > image.width * 1.5 else 990
     image = image.resize((width, round(image.height * width / image.width)), Image.LANCZOS)
     save(image, f"back/{name.removeprefix('back-')}", 78)
+    entry = art[f"back/{name.removeprefix('back-')}"] = {"w": image.width, "h": image.height, "n": 1, "cols": 1}
     if image.height > image.width * 1.5:
         # A few bytes that are shown until the picture is here.
         tiny = image.resize((9, 16), Image.LANCZOS)
         tiny.save("/tmp/tiny.webp", "WEBP", quality=40)
         import base64
 
-        art[f"back/{name.removeprefix('back-')}"] = {"tiny": base64.b64encode(open("/tmp/tiny.webp", "rb").read()).decode()}
+        entry["tiny"] = base64.b64encode(open("/tmp/tiny.webp", "rb").read()).decode()
     print("back", name, flush=True)
 
 for name in sorted({os.path.basename(f).split(".")[0] for f in glob.glob(f"{render}/games/*.png")}):

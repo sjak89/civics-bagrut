@@ -13,8 +13,10 @@ export interface Run {
   ask(question: string | null): void;
   /** A right answer. The points grow with the answers that were right in a row. Returns them. */
   right(points?: number): number;
-  /** A mistake. `lesson` is shown at once, and again at the end. */
-  wrong(lesson?: Lesson): void;
+  /** A mistake. `lesson` is shown at once, unless the game shows it, and again at the end. */
+  wrong(lesson?: Lesson, isShown?: boolean): void;
+  /** Something to read at the end, without a mistake. */
+  note(lesson: Lesson): void;
   /** Points without a question, such as coins. */
   bonus(points: number): void;
   /** Between 0 and 1. How far the game is, for the bar at the top. */
@@ -43,6 +45,8 @@ export interface GameInfo {
   hearts: number;
   /** Seconds, for a game against the clock. */
   seconds?: number;
+  /** Where a mistake is explained: under the question, unless the field is there. */
+  lessonAt?: "bottom";
   /** Points for one, two and three stars. */
   stars: [number, number, number];
   /** Loaded when the game is opened. */
@@ -59,12 +63,17 @@ export const GAMES = {
     hue: 142,
     hearts: 3,
     stars: [300, 800, 1400],
+    lessonAt: "bottom",
     Game: lazy(() => import("./snake")),
   },
   runner: {
     title: "רצים לכנסת",
     invite: "בחרו מסלול, אספו מטבעות, ורוצו דרך השער עם התשובה.",
-    how: ["מחליקים ימינה ושמאלה כדי להחליף מסלול", "מחליקים למעלה כדי לקפוץ", "עוברים בשער של התשובה הנכונה"],
+    how: [
+      "מחליקים ימינה ושמאלה כדי להחליף מסלול",
+      "מחליקים למעלה כדי לקפוץ",
+      "עוברים בשער של התשובה הנכונה",
+    ],
     art: "game/runner",
     back: "road",
     hue: 210,
@@ -81,6 +90,7 @@ export const GAMES = {
     hue: 200,
     hearts: 3,
     stars: [300, 800, 1300],
+    lessonAt: "bottom",
     Game: lazy(() => import("./hoopoe")),
   },
   balloons: {
@@ -208,7 +218,11 @@ export const GAMES = {
   letters: {
     title: "מילה באזרחות",
     invite: "שישה ניסיונות לגלות את המילה. ירוק, צהוב, וקדימה.",
-    how: ["מנחשים מילה באורך הנכון", "ירוק: האות במקום. צהוב: האות במילה, במקום אחר", "יש רמז למעלה"],
+    how: [
+      "מנחשים מילה באורך הנכון",
+      "ירוק: האות במקום. צהוב: האות במילה, במקום אחר",
+      "יש רמז למעלה",
+    ],
     art: "game/letters",
     back: "constitutional",
     hue: 320,
@@ -236,6 +250,7 @@ export const GAMES = {
     hue: 220,
     hearts: 3,
     stars: [400, 900, 1500],
+    lessonAt: "bottom",
     Game: lazy(() => import("./tower")),
   },
 } satisfies Record<string, GameInfo>;

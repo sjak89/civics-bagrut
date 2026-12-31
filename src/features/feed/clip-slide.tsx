@@ -73,9 +73,18 @@ export function ClipSlide({
   const show = React.useCallback(() => {
     if (!timing) return;
     const time = theVoice().time;
-    const shot = Math.max(0, timing.at.findLastIndex((from) => from - 90 <= time));
-    const phrase = Math.max(0, phrases.findLastIndex((item) => item.from - 60 <= time));
-    const word = Math.max(0, phrases[phrase]?.words.findLastIndex((item) => item.at - 40 <= time) ?? 0);
+    const shot = Math.max(
+      0,
+      timing.at.findLastIndex((from) => from - 90 <= time),
+    );
+    const phrase = Math.max(
+      0,
+      phrases.findLastIndex((item) => item.from - 60 <= time),
+    );
+    const word = Math.max(
+      0,
+      phrases[phrase]?.words.findLastIndex((item) => item.at - 40 <= time) ?? 0,
+    );
     const spoken =
       shot + 1 < timing.at.length ? timing.at[shot + 1] - REST_MS : timing.end - LAST_REST_MS;
     const talks = time >= timing.at[shot] && time < spoken;
@@ -223,9 +232,7 @@ export function ClipSlide({
           <span className="block w-full">
             {phrase?.words.map((word, index) => (
               <React.Fragment key={`${at.phrase}-${index}`}>
-                <span
-                  data-state={index < at.word ? "past" : index === at.word ? "now" : "next"}
-                >
+                <span data-state={index < at.word ? "past" : index === at.word ? "now" : "next"}>
                   {word.text}
                 </span>{" "}
               </React.Fragment>

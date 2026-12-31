@@ -67,7 +67,7 @@ export function CanvasGame({
       frame = requestAnimationFrame(tick);
       const seconds = Math.min((time - last) / 1000, FASTEST_STEP);
       last = time;
-      if (!kit || !game || seconds <= 0) return;
+      if (!kit || !game || seconds <= 0 || kit.height - kit.top < 60) return;
       game.step(seconds);
       kit.begin(seconds);
       game.draw();
@@ -103,7 +103,9 @@ export function CanvasGame({
       if (from && game?.swipe) {
         const [dx, dy] = [x - from.x, y - from.y];
         if (Math.max(Math.abs(dx), Math.abs(dy)) > SWIPE) {
-          game.swipe(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : dy > 0 ? "down" : "up");
+          game.swipe(
+            Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : dy > 0 ? "down" : "up",
+          );
           // The same finger can turn again without being lifted.
           from = { x, y };
         }

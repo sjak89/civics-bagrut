@@ -129,7 +129,12 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(rgb(0 0 0 / 0.28), transparent 24%, transparent 55%, rgb(5 5 14 / 0.5));
+  background: linear-gradient(
+    rgb(0 0 0 / 0.28),
+    transparent 24%,
+    transparent 55%,
+    rgb(5 5 14 / 0.5)
+  );
 }
 
 /* Where the picture of a scene stands: under the buttons above, over the words below. */

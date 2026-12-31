@@ -138,7 +138,7 @@ export class Kit {
     c.globalAlpha *= alpha;
     c.fillStyle = "#05050e";
     c.beginPath();
-    c.ellipse(x, y, width / 2, width / 7, 0, 0, Math.PI * 2);
+    c.ellipse(x, y, Math.max(0, width / 2), Math.max(0, width / 7), 0, 0, Math.PI * 2);
     c.fill();
     c.restore();
   }
@@ -146,7 +146,14 @@ export class Kit {
   // Words
 
   /** Words in the middle of a box, as large as they fit. Returns the size of the letters. */
-  text(text: string, x: number, y: number, maxWidth: number, size: number, options: TextOptions = {}) {
+  text(
+    text: string,
+    x: number,
+    y: number,
+    maxWidth: number,
+    size: number,
+    options: TextOptions = {},
+  ) {
     const { color = "#fff", weight = 800, edge, align = "center", lines = 2, maxHeight } = options;
     const c = this.context;
     const key = `${text}|${Math.round(maxWidth)}|${size}|${weight}|${lines}|${maxHeight}`;
@@ -177,7 +184,56 @@ export class Kit {
     return laid.size;
   }
 
-  private lay(text: string, maxWidth: number, size: number, weight: number, most: number, maxHeight?: number) {
+  /** A raised card with words on it. (x, y) is its middle. */
+  card(
+    text: string,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    {
+      fill = "#ffffff",
+      color = "#14142b",
+      deep = "rgb(10 10 40 / 0.35)",
+      size = 18,
+      lines = 2,
+      round = Math.min(h / 2.6, 18),
+      edge,
+    }: {
+      fill?: string;
+      color?: string;
+      deep?: string;
+      size?: number;
+      lines?: number;
+      round?: number;
+      edge?: string;
+    } = {},
+  ) {
+    const c = this.context;
+    c.save();
+    c.fillStyle = deep;
+    roundRect(c, x - w / 2, y - h / 2 + 4, w, h, round);
+    c.fill();
+    c.fillStyle = fill;
+    roundRect(c, x - w / 2, y - h / 2, w, h, round);
+    c.fill();
+    if (edge) {
+      c.strokeStyle = edge;
+      c.lineWidth = 3;
+      c.stroke();
+    }
+    c.restore();
+    this.text(text, x, y, w - 16, size, { color, lines, maxHeight: h - 8 });
+  }
+
+  private lay(
+    text: string,
+    maxWidth: number,
+    size: number,
+    weight: number,
+    most: number,
+    maxHeight?: number,
+  ) {
     const c = this.context;
     const words = text.split(" ");
     for (let now = size; ; now -= 0.5) {

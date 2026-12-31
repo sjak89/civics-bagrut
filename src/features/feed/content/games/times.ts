@@ -13,6 +13,6 @@ export const TIMES = `
 1992 | כבוד האדם וחירותו | constitutional
 1995 | פסק דין בנק המזרחי | constitutional
 2000 | פסק דין קעדאן | judiciary
-2014 | אחוז החסימה עולה ל־3.25 | elective
+2014 | אחוז החסימה עולה ל־3.25% | elective
 2018 | חוק יסוד: הלאום | jewish-character
 `;

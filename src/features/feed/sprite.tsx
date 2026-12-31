@@ -50,7 +50,17 @@ export function Sprite({
       const picture = art.picture;
       if (!picture) return;
       context.globalAlpha = alpha;
-      context.drawImage(picture, (index % cols) * w, Math.floor(index / cols) * h, w, h, 0, 0, w, h);
+      context.drawImage(
+        picture,
+        (index % cols) * w,
+        Math.floor(index / cols) * h,
+        w,
+        h,
+        0,
+        0,
+        w,
+        h,
+      );
     };
 
     const draw = () => {
