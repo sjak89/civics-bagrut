@@ -217,6 +217,8 @@ test("a student whose session ended signs in and comes back to the same answer",
   const address = page.url();
   const box = main(page).getByRole("textbox", { name: "התשובה שלך" });
   await box.fill("פלורליזם הוא הכרה");
+  // The page is loaded again just after the round was made, and that would notice it first.
+  await page.waitForLoadState("networkidle");
   await page.context().clearCookies();
   await button(page, "שליחה לבדיקה").click();
   await expect(page).toHaveURL(/\/login\?next=/);
