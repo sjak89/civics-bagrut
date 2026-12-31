@@ -10,13 +10,14 @@ interface Sheet {
   cols: number;
 }
 
-const all = sheets as unknown as Record<string, Sheet & { tiny?: string }>;
+const all = sheets as unknown as Record<string, Sheet & { v?: string; tiny?: string }>;
 
 export function sheetOf(name: string): Sheet {
   return all[name] ?? { w: 1, h: 1, n: 1, cols: 1 };
 }
 
-export const artUrl = (name: string) => `${MEDIA}/${name}.webp`;
+/** With a part that changes with the picture, because phones keep pictures for good. */
+export const artUrl = (name: string) => `${MEDIA}/${name}.webp?${all[name]?.v ?? 0}`;
 
 /** A few blurred bytes of a background, shown until the picture itself is here. */
 export function tinyBack(name: string) {

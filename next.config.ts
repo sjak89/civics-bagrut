@@ -30,6 +30,12 @@ const nextConfig: NextConfig = {
           { key: "Permissions-Policy", value: "camera=(), geolocation=(), microphone=(self)" },
         ],
       },
+      // The pictures and sounds of the feed are heavy, so a phone keeps them. A file that changes
+      // gets a new address, see src/features/feed/art.ts.
+      {
+        source: "/feed-media/(.*)",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
       // A stale copy would keep an old version of the app alive on phones.
       { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache" }] },
     ];

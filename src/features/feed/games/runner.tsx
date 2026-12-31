@@ -176,7 +176,6 @@ class Runner implements Game {
 
   draw() {
     const { kit } = this;
-    const c = kit.context;
     kit.cover("back/road", 0, Math.sin(this.went * 0.9) * 1.5);
     this.drawRoad();
 

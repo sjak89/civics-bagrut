@@ -4,6 +4,8 @@ import timings from "./content/timings.json";
 export interface Timing {
   /** Milliseconds. */
   end: number;
+  /** Changes with the file. */
+  v?: string;
   /** When each shot begins to be said. */
   at: number[];
   /** When each word is heard, counted from the beginning of its shot. */
@@ -12,7 +14,7 @@ export interface Timing {
 
 const all = timings as Record<string, Timing>;
 export const timingOf = (id: string): Timing | undefined => all[id];
-export const soundUrl = (id: string) => `${MEDIA}/sound/${id}.m4a`;
+export const soundUrl = (id: string) => `${MEDIA}/sound/${id}.m4a?${all[id]?.v ?? 0}`;
 
 /** The shortest sound there is. */
 const NOTHING =

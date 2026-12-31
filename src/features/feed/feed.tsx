@@ -21,6 +21,7 @@ import "./feed.css";
 import { CHAPTERS, chapterName } from "./chapters";
 import { ClipSlide } from "./clip-slide";
 import { CLIPS } from "./clips";
+import { FeedCurtain } from "./curtain";
 import { GameSlide } from "./game-slide";
 import { type GameId, GAME_IDS } from "./games/list";
 import { changeLibrary, getLibrary, useLibrary } from "./library";
@@ -85,17 +86,6 @@ export function Feed() {
   // What was watched is known only to the device, so the order is made there.
   const isReady = useHydrated();
   return isReady ? <Player /> : <FeedCurtain />;
-}
-
-/** Seen while the feed opens. */
-export function FeedCurtain() {
-  return (
-    <div className="feed" data-still>
-      <div className="feed-stage grid place-items-center" style={chapterHue("human-rights")}>
-        <span className="size-12 animate-spin rounded-full border-4 border-white/15 border-t-white" />
-      </div>
-    </div>
-  );
 }
 
 function Player() {

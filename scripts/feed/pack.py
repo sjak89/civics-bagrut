@@ -4,7 +4,9 @@ Every moving picture becomes one sheet with all of its frames. The app reads fro
 large a frame is, how many there are, and how many stand in a row.
 """
 
+import base64
 import glob
+import hashlib
 import json
 import os
 import sys
@@ -29,15 +31,16 @@ def sheet(key, files, width, quality=82):
     for i, file in enumerate(files):
         frame = Image.open(file).convert("RGBa").resize((width, height), Image.LANCZOS).convert("RGBA")
         whole.paste(frame, (i % cols * width, i // cols * height))
-    save(whole, key, quality)
-    art[key] = {"w": width, "h": height, "n": len(files), "cols": cols}
+    version = save(whole, key, quality)
+    art[key] = {"w": width, "h": height, "n": len(files), "cols": cols, "v": version}
 
 
 def save(image, key, quality):
     path = f"{public}/{key}.webp"
     os.makedirs(os.path.dirname(path), exist_ok=True)
     image.save(path, "WEBP", quality=quality, alpha_quality=88, method=6)
-    return path
+    # A phone keeps a picture for good, so a new picture needs a new address.
+    return hashlib.md5(open(path, "rb").read()).hexdigest()[:6]
 
 
 for name in sorted({os.path.basename(f).split(".")[0] for f in glob.glob(f"{render}/obj/*.png")}):
@@ -60,14 +63,13 @@ for file in sorted(glob.glob(f"{render}/places/*.png")):
     image = Image.open(file).convert("RGB")
     width = 900 if image.height > image.width * 1.5 else 990
     image = image.resize((width, round(image.height * width / image.width)), Image.LANCZOS)
-    save(image, f"back/{name.removeprefix('back-')}", 78)
-    entry = art[f"back/{name.removeprefix('back-')}"] = {"w": image.width, "h": image.height, "n": 1, "cols": 1}
+    key = f"back/{name.removeprefix('back-')}"
+    version = save(image, key, 78)
+    entry = art[key] = {"w": image.width, "h": image.height, "n": 1, "cols": 1, "v": version}
     if image.height > image.width * 1.5:
         # A few bytes that are shown until the picture is here.
         tiny = image.resize((9, 16), Image.LANCZOS)
         tiny.save("/tmp/tiny.webp", "WEBP", quality=40)
-        import base64
-
         entry["tiny"] = base64.b64encode(open("/tmp/tiny.webp", "rb").read()).decode()
     print("back", name, flush=True)
 

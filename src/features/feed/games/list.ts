@@ -200,7 +200,7 @@ export const GAMES = {
     art: "game/magnifier",
     back: "judiciary",
     hue: 200,
-    hearts: 3,
+    hearts: 5,
     stars: [400, 900, 1400],
     Game: lazy(() => import("./detective")),
   },

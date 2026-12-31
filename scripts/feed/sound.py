@@ -5,6 +5,7 @@
 It also finds out when every word is heard, for the captions.
 """
 
+import hashlib
 import json
 import os
 import re
@@ -380,6 +381,8 @@ if __name__ == "__main__":
     with ProcessPoolExecutor(int(os.environ.get("FEED_THREADS", 2))) as pool:
         for done in pool.map(make, jobs, [chapters.index(c["chapterId"]) for c in jobs], [raw] * len(jobs), [out] * len(jobs)):
             name, timing, speed, notes = done
+            # A phone keeps a sound for good, so a new sound needs a new address.
+            timing["v"] = hashlib.md5(open(f"{out}/{name}.m4a", "rb").read()).hexdigest()[:6]
             timings[name] = timing
             print(name, f"{timing['end'] / 1000:.1f}s x{speed:.2f}", *notes, flush=True)
     ordered = {c["id"]: timings[c["id"]] for c in clips if c["id"] in timings}

@@ -45,7 +45,7 @@ class Slice implements Game {
     bank: Bank,
     private run: Run,
   ) {
-    this.sorting = new Sorting(bank, 5, 15);
+    this.sorting = new Sorting(bank, 4, 15);
     run.ask(`חתכו: ${this.sorting.title}`);
   }
 

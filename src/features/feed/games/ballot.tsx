@@ -34,7 +34,7 @@ class Ballot implements Game {
     bank: Bank,
     private run: Run,
   ) {
-    this.sorting = new Sorting(bank, 5, 13);
+    this.sorting = new Sorting(bank, 4, 13);
     this.x = this.goal = kit.width / 2;
     run.ask(`תפסו: ${this.sorting.title}`);
   }
