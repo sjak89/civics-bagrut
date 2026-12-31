@@ -359,64 +359,63 @@ function End({
       <RoomBack name={info.back} />
       <div className="absolute inset-0 bg-[rgb(5_5_14/0.62)]" />
       {stars >= 2 && <Burst />}
-      <div className="game-page overflow-y-auto">
+      <div className="game-page">
         <CloseButton onClick={onClose} className="shrink-0 self-end" />
-        <div className="my-auto grid w-full justify-items-center gap-3 pb-4 text-center">
-          <Sprite
-            name={stars >= 2 ? "game/trophy" : stars === 1 ? "obj/star" : "obj/agreement"}
-            className="game-end-art"
-          />
-          <p className="text-3xl font-black">
-            {["עוד ניסיון אחד וזה שלכם", "התחלה טובה!", "כל הכבוד!", "מושלם!"][stars]}
-          </p>
-          <p className="flex gap-1.5" aria-label={`${stars} מתוך 3 כוכבים`}>
-            {info.stars.map((points, index) => (
-              <Star
-                key={points}
-                aria-hidden
-                style={{ animationDelay: `${250 + index * 190}ms` }}
-                className={cn("game-star", index < stars && "game-star-on")}
-              />
-            ))}
-          </p>
-          <p className="text-6xl font-black text-[#ffd95e] tabular-nums">{counted}</p>
-          {isRecord && stars > 0 && (
-            <p className="rounded-full bg-[#ffd34d] px-4 py-1 font-black text-[#221600]">
-              שיא חדש!
+        {/* What to do next stays in reach, however much there is to remember. */}
+        <div className="scrollbar-none flex min-h-0 w-full flex-1 flex-col overflow-y-auto overscroll-contain mask-linear-[to_bottom,black_calc(100%-1.25rem),transparent]">
+          <div className="my-auto grid w-full justify-items-center gap-3 pb-4 text-center">
+            <Sprite
+              name={stars >= 2 ? "game/trophy" : stars === 1 ? "obj/star" : "obj/agreement"}
+              className="game-end-art"
+            />
+            <p className="text-3xl font-black">
+              {["עוד ניסיון אחד וזה שלכם", "התחלה טובה!", "כל הכבוד!", "מושלם!"][stars]}
             </p>
-          )}
-          {lessons.length > 0 && (
-            <div className="mt-2 w-full rounded-xl bg-black/45 p-4 text-start">
-              <p className="mb-2 font-bold">כדאי לזכור לבחינה</p>
-              <ul className="grid gap-2.5">
-                {lessons.slice(0, 5).map(({ question, answer, why }) => (
-                  <li key={question} className="text-[0.9375rem] leading-snug">
-                    <span className="block text-white/75">{question}</span>
-                    <strong className="text-[#7df0b8]">{answer}</strong>
-                    {why && <span className="block text-white/75">{why}</span>}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-          <div className="mt-3 grid w-full gap-3">
-            <button
-              type="button"
-              onClick={onAgain}
-              className="feed-game-start w-full justify-center"
-            >
-              <RotateCcw aria-hidden />
-              עוד פעם
-            </button>
-            <button
-              type="button"
-              onClick={onNext}
-              className="flex h-13 items-center justify-center gap-2 rounded-full bg-white/14 text-lg font-bold"
-            >
-              <ArrowDown className="size-5" aria-hidden />
-              לסרטון הבא
-            </button>
+            <p className="flex gap-1.5" aria-label={`${stars} מתוך 3 כוכבים`}>
+              {info.stars.map((points, index) => (
+                <Star
+                  key={points}
+                  aria-hidden
+                  style={{ animationDelay: `${250 + index * 190}ms` }}
+                  className={cn("game-star", index < stars && "game-star-on")}
+                />
+              ))}
+            </p>
+            <p className="text-6xl font-black text-[#ffd95e] tabular-nums">{counted}</p>
+            {isRecord && stars > 0 && (
+              <p className="rounded-full bg-[#ffd34d] px-4 py-1 font-black text-[#221600]">
+                שיא חדש!
+              </p>
+            )}
+            {lessons.length > 0 && (
+              <div className="mt-2 w-full rounded-xl bg-black/45 p-4 text-start">
+                <p className="mb-2 font-bold">כדאי לזכור לבחינה</p>
+                <ul className="grid gap-2.5">
+                  {lessons.slice(0, 5).map(({ question, answer, why }) => (
+                    <li key={question} className="text-[0.9375rem] leading-snug">
+                      <span className="block text-white/75">{question}</span>
+                      <strong className="text-[#7df0b8]">{answer}</strong>
+                      {why && <span className="block text-white/75">{why}</span>}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
+        </div>
+        <div className="grid w-full shrink-0 gap-3 pt-3">
+          <button type="button" onClick={onAgain} className="feed-game-start w-full justify-center">
+            <RotateCcw aria-hidden />
+            עוד פעם
+          </button>
+          <button
+            type="button"
+            onClick={onNext}
+            className="flex h-13 items-center justify-center gap-2 rounded-full bg-white/14 text-lg font-bold"
+          >
+            <ArrowDown className="size-5" aria-hidden />
+            לסרטון הבא
+          </button>
         </div>
       </div>
     </>

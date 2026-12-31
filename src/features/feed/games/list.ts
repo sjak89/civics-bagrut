@@ -157,7 +157,7 @@ export const GAMES = {
     hue: 160,
     hearts: 0,
     seconds: 60,
-    stars: [500, 1200, 2000],
+    stars: [600, 1500, 2600],
     Game: lazy(() => import("./swipe")),
   },
   memory: {

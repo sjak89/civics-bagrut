@@ -61,7 +61,7 @@ export default function OrderGame({ bank, run }: GameProps) {
   }
 
   return (
-    <div className="game-body !justify-start !pt-20">
+    <div className="game-body !justify-start !pt-24">
       <ol className="order-line">
         {line.map((item, index) => (
           <React.Fragment key={item.event}>
