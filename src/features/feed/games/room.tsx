@@ -228,7 +228,9 @@ function Play({
         now.score += points;
         setShown((old) => ({ ...old, score: now.score }));
       },
-      progress: (share) => setShown((old) => ({ ...old, progress: share })),
+      // Some games say this in every frame, mostly without news.
+      progress: (share) =>
+        setShown((old) => (old.progress === share ? old : { ...old, progress: share })),
       over,
       get streak() {
         return now.streak;

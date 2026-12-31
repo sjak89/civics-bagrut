@@ -801,19 +801,16 @@
   }
 }
 .draw-ink {
-  position: relative;
+  display: grid;
   width: 2.75rem;
   height: 2.75rem;
   flex: 0 1 2.75rem;
+  place-items: center;
 }
 .draw-ink::before {
   content: "";
-  position: absolute;
-  inset: 0;
   /* Round also where there is less room for each. */
   width: min(100% - 0.4rem, 2.05rem);
-  height: fit-content;
-  margin: auto;
   aspect-ratio: 1;
   border-radius: 50%;
   background: var(--ink);

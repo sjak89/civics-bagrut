@@ -93,3 +93,8 @@ export function backOf(scene: Scene, clip: Clip) {
 export function withoutPoints(text: string) {
   return text.replace(/[\u0591-\u05bd\u05bf-\u05c7]/g, "");
 }
+
+/** As it is written on the screen. A word with a hyphen that is too long for its place breaks there. */
+export function asSeen(text: string) {
+  return withoutPoints(text).replaceAll("־", "־\u200b");
+}

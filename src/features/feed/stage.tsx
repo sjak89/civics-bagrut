@@ -6,14 +6,14 @@ import { cn } from "@/lib/utils";
 
 import { artUrl, tinyBack } from "./art";
 import type { Clip } from "./clips";
-import { backOf, type Scene, withoutPoints } from "./scenes";
+import { asSeen, backOf, type Scene } from "./scenes";
 import { Moves, Sprite } from "./sprite";
 
 const DIGIT_MS = 70;
 
 /** Words that jump in one after the other. */
 function Pop({ text, after = 0, step = 60 }: { text: string; after?: number; step?: number }) {
-  return withoutPoints(text)
+  return asSeen(text)
     .split(" ")
     .map((word, index) => (
       <React.Fragment key={index}>
@@ -152,7 +152,7 @@ function Picture({ scene, shot, talks }: { scene: Scene; shot: number; talks: bo
                 ]),
               )}
             >
-              <mark>{withoutPoints(text)}</mark>
+              <mark>{asSeen(text)}</mark>
             </p>
             <p
               style={fit(
@@ -318,7 +318,7 @@ function Items({ scene, shot }: { scene: SceneOf<"items">; shot: number }) {
                 ]),
               )}
             >
-              {withoutPoints(text)}
+              {asSeen(text)}
             </p>
             {detail && (
               <p
@@ -330,7 +330,7 @@ function Items({ scene, shot }: { scene: SceneOf<"items">; shot: number }) {
                   ]),
                 )}
               >
-                {withoutPoints(detail)}
+                {asSeen(detail)}
               </p>
             )}
           </div>
@@ -412,7 +412,7 @@ function Sides({ scene, shot }: { scene: SceneOf<"sides">; shot: number }) {
               ]),
             )}
           >
-            {withoutPoints(name)}
+            {asSeen(name)}
           </p>
           <ul>
             {scene.shots.map(
