@@ -45,8 +45,11 @@ export interface GameInfo {
   hearts: number;
   /** Seconds, for a game against the clock. */
   seconds?: number;
-  /** Where a mistake is explained: under the question, unless the field is there. */
-  lessonAt?: "bottom";
+  /**
+   * Where a mistake is explained: under the question, unless the field is there. "question" is for
+   * a game that goes on asking the same. The explanation, which has the question too, covers it.
+   */
+  lessonAt?: "bottom" | "question";
   /** Points for one, two and three stars. */
   stars: [number, number, number];
   /** Loaded when the game is opened. */
@@ -63,7 +66,7 @@ export const GAMES = {
     hue: 142,
     hearts: 3,
     stars: [300, 800, 1400],
-    lessonAt: "bottom",
+    lessonAt: "question",
     Game: lazy(() => import("./snake")),
   },
   runner: {

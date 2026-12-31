@@ -197,7 +197,10 @@ function Play({
       window.setTimeout(() => finish.current(now.score, lessons), 900);
     };
     const made: Run = {
-      ask: (question) => setShown((old) => ({ ...old, question })),
+      ask(question) {
+        setShown((old) => ({ ...old, question }));
+        if (info.lessonAt === "question") setLesson(null);
+      },
       right(points = 100) {
         if (now.isOver) return 0;
         const total = points + Math.min(now.streak, HIGHEST_STREAK) * 20;

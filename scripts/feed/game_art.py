@@ -505,18 +505,21 @@ def runner():
     slab(star_points(0.11, 0.05), 0.05, mat(YELLOW), 0.01, (0, 0.27, -0.13), parent=bag)
     for s in (-1, 1):
         tube([(s * 0.2, -0.1, 0.32), (s * 0.26, -0.42, 0.24), (s * 0.27, -0.72, 0.0)], 0.05, mat("#3A55D8", 0.6), parent=bag)
-    f.hair("#4A2A18", 0.655, 0.08, 0.08)
-    r = random.Random(7)
-    for i in range(26):
-        a, b = r.uniform(-1, 1) * math.pi, r.uniform(-0.5, -0.12)
-        x, y, z = math.sin(a) * math.cos(b), math.cos(a) * math.cos(b), math.sin(b)
-        if y > -0.35 and z < -0.12:
-            f.lock(x * 0.58, y * 0.55 + 0.07, z * 0.57 + 0.02, r.uniform(0.13, 0.19))
-    # A cap, worn backwards towards us.
-    cap = mat("#FFC933", 0.55)
-    ball(0.76, cap, (0, 0.05, 0.17), (1.0, 0.98, 0.88), parent=f.face, detail=56)
-    ball(0.45, mat("#F0AE14", 0.55), (0, 0.66, 0.06), (1.0, 0.9, 0.16), (-14, 0, 0), f.face)
-    ball(0.06, mat("#E8A60F"), (0, 0.05, 0.85), parent=f.face)
+    f.hair("#6B3A1E", 0.665, 0.06, 0.06)
+    # Curls all over the back of the head.
+    r = random.Random(4)
+    for i in range(74):
+        z = 1 - 2 * (i + 0.5) / 74
+        a = i * 2.39996
+        x, y = math.sin(a) * math.sqrt(1 - z * z), math.cos(a) * math.sqrt(1 - z * z)
+        if y > -0.42 + 0.3 * abs(x) and z > -0.6:
+            f.lock(x * 0.6, y * 0.57 + 0.06, z * 0.58 + 0.07, r.uniform(0.15, 0.2))
+    # Headphones: two cushions and the bow over the head.
+    phones = mat("#FFC933", 0.4)
+    tube([(math.sin(a) * 0.79, 0.02, 0.05 + math.cos(a) * 0.79) for a in [k * math.pi / 14 for k in range(-7, 8)]], 0.062, phones, parent=f.face)
+    for s in (-1, 1):
+        ball(0.24, phones, (s * 0.76, 0.02, -0.02), (0.55, 1, 1.05), parent=f.face)
+        ball(0.2, mat("#3553B8", 0.5), (s * 0.68, 0.02, -0.02), (0.6, 1.05, 1.1), parent=f.face)
     turn(f.root, z=180)
 
     def pose(t):
@@ -536,7 +539,7 @@ def runner():
         f.head.location.z = 1.36 + f.body.location.z
         turn(f.body, x=8, z=7 * swing)
         turn(f.head, x=4, z=-3 * swing)
-        f.root.location.z = 0.05 * abs(wave(k, 1, 0.1)) + (0.1 if jumping else 0)
+        f.root.location.z = 0.05 * abs(wave(k, 1, 0.1)) + (0.04 if jumping else 0)
 
     return pose
 

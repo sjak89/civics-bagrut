@@ -73,6 +73,18 @@ class Slice implements Game {
     sounds.swish();
   }
 
+  /** Two tiles never cross on their way, because one swipe would cut both. */
+  private freePlaces() {
+    const { width, height } = this.kit;
+    const free = [0.25, 0.75].filter(
+      (place) =>
+        !this.flying.some(
+          ({ item, x, y }) => item && y < height && Math.abs(x - width * place) < width * 0.25,
+        ),
+    );
+    return Math.random() < 0.5 ? free : free.reverse();
+  }
+
   step(seconds: number) {
     this.banner = Math.max(0, this.banner - seconds);
     this.lastCut += seconds;
@@ -95,12 +107,13 @@ class Slice implements Game {
     this.wait -= seconds;
     if (this.wait <= 0 && !this.sorting.isEmpty) {
       const { round } = this.sorting;
-      const count = Math.min(1 + (Math.random() < 0.45 + round * 0.1 ? 1 : 0), 2);
-      const places = Math.random() < 0.5 ? [0.25, 0.75] : [0.75, 0.25];
-      for (let i = 0; i < count && !this.sorting.isEmpty; i++)
-        this.throwUp(false, places[i] + between(-0.02, 0.02));
-      if (Math.random() < 0.16 + round * 0.05) this.throwUp(true, between(0.4, 0.6));
-      this.wait = between(1.45, 1.85) - round * 0.1;
+      const count = Math.random() < 0.45 + round * 0.1 ? 2 : 1;
+      const places = this.freePlaces().slice(0, count);
+      for (const place of places)
+        if (!this.sorting.isEmpty) this.throwUp(false, place + between(-0.02, 0.02));
+      if (places.length > 0 && Math.random() < 0.16 + round * 0.05)
+        this.throwUp(true, between(0.4, 0.6));
+      this.wait = places.length > 0 ? between(1.35, 1.75) - round * 0.1 : 0.1;
     }
     this.run.progress(this.sorting.share);
     if (this.sorting.isEmpty && this.flying.length === 0) {
