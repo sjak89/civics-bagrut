@@ -11,7 +11,8 @@ test("the pages of the bar open without waiting for the server", async ({ page }
   for (const [link, title] of [
     ["למידה", "מרכז הלמידה"],
     ["תרגול", "תרגול"],
-    ["בחינה", "בחינה בעל פה"],
+    ["בעל פה", "בחינה בעל פה"],
+    ["פיד", "פיד"],
     ["בית", "שלום, בוא נתקדם לקראת הבגרות!"],
   ]) {
     await bar.getByRole("link", { name: link }).click();

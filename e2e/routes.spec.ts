@@ -11,6 +11,7 @@ const routes = [
   "/practice",
   "/tutor",
   "/oral-exam",
+  "/feed",
   "/simulator",
   "/materials",
   "/statistics",

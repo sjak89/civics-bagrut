@@ -5,7 +5,7 @@ import { admin } from "./support";
 const desktop = { width: 1440, height: 900 };
 const phone = { width: 393, height: 852 };
 
-test("sidebar sits on the right and reaches all nine pages", async ({ page }) => {
+test("sidebar sits on the right and reaches all ten pages", async ({ page }) => {
   await page.setViewportSize(desktop);
   await page.goto("/");
   const sidebar = page.getByRole("complementary");
@@ -14,6 +14,7 @@ test("sidebar sits on the right and reaches all nine pages", async ({ page }) =>
 
   const pages = [
     "מרכז הלמידה",
+    "פיד",
     "תרגול",
     "המורה האישי",
     "חומרי לימוד",
@@ -63,8 +64,10 @@ test("bottom bar and its menu reach the other pages on a phone", async ({ page }
   const bar = page.getByRole("navigation", { name: "ניווט תחתון" });
   await bar.getByRole("link", { name: "למידה" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "מרכז הלמידה" })).toBeVisible();
-  await bar.getByRole("link", { name: "בחינה בעל פה" }).click();
+  await bar.getByRole("link", { name: "בעל פה" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "בחינה בעל פה" })).toBeVisible();
+  await bar.getByRole("link", { name: "פיד" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "פיד" })).toBeAttached();
   for (const name of ["המורה האישי", "סימולטור בגרות", "חומרי לימוד", "ההתקדמות שלי", "הגדרות"]) {
     await bar.getByRole("button", { name: "עוד" }).click();
     await page.getByRole("dialog").getByRole("link", { name }).click();
@@ -178,7 +181,7 @@ test("a finger slides the glass drop along the bottom bar", async ({ page }) => 
   await slide("למידה", "עוד");
   const sheet = page.getByRole("dialog", { name: "עוד באפליקציה" });
   await expect(sheet).toBeVisible();
-  await expect.poll(place).toBe(4);
+  await expect.poll(place).toBe(5);
   await page.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
   await expect.poll(place).toBe(1);
