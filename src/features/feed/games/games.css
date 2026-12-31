@@ -1,0 +1,276 @@
+/* A game has the whole screen. Everything around it lies over the game itself. */
+.game-room {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  overflow: hidden;
+  background: #07070c;
+  color: #fff;
+  outline: none;
+  font-family: "Heebo Variable", "Heebo", system-ui, sans-serif;
+  animation: game-open 0.34s var(--ease-out-soft);
+  --u: min(1vw, 0.56dvh);
+  -webkit-user-select: none;
+  user-select: none;
+}
+@keyframes game-open {
+  from {
+    opacity: 0;
+    transform: scale(1.06);
+  }
+}
+.game-back {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.game-page,
+.game-area,
+.game-top {
+  position: absolute;
+  inset-inline: 0;
+  margin-inline: auto;
+  max-width: 34rem;
+}
+.game-page {
+  inset-block: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: calc(env(safe-area-inset-top) + 0.6rem) 1.25rem calc(env(safe-area-inset-bottom) + 1rem);
+}
+.game-area {
+  inset-block: 0;
+}
+.game-area canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+.game-top {
+  top: 0;
+  z-index: 3;
+  display: grid;
+  gap: 0.5rem;
+  padding: calc(env(safe-area-inset-top) + 0.6rem) 0.75rem 0;
+  pointer-events: none;
+}
+.game-top button {
+  pointer-events: auto;
+}
+.game-progress {
+  height: 0.6rem;
+  flex: 1;
+  overflow: hidden;
+  border-radius: 99px;
+  background: rgb(0 0 0 / 0.42);
+  box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.25);
+}
+.game-progress > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #ffc02a, #ffe891);
+  transition: width 0.45s var(--ease-out-soft);
+}
+.game-clock {
+  min-width: 3rem;
+  border-radius: 99px;
+  padding: 0.15rem 0.9rem;
+  background: rgb(0 0 0 / 0.45);
+  font-size: 1.4rem;
+  font-weight: 900;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.game-score {
+  min-width: 3.4rem;
+  border-radius: 99px;
+  padding: 0.15rem 0.85rem;
+  background: linear-gradient(#ffe891, #ffc02a);
+  color: #221600;
+  font-size: 1.2rem;
+  font-weight: 900;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  animation: game-bump 0.3s var(--ease-spring);
+}
+@keyframes game-bump {
+  from {
+    transform: scale(1.35);
+  }
+}
+.game-question {
+  border-radius: 1.4rem;
+  padding: 0.7rem 1.1rem 0.8rem;
+  background: rgb(9 9 26 / 0.8);
+  box-shadow:
+    inset 0 0 0 2px rgb(255 255 255 / 0.22),
+    0 10px 30px -8px rgb(0 0 0 / 0.6);
+  font-size: clamp(1.05rem, calc(var(--u) * 5), 1.45rem);
+  font-weight: 800;
+  line-height: 1.24;
+  text-align: center;
+  text-wrap: balance;
+  animation: feed-rise 0.4s var(--ease-spring);
+}
+.game-streak {
+  width: fit-content;
+  margin-inline: auto;
+  border-radius: 99px;
+  padding: 0.1rem 0.9rem 0.15rem;
+  background: linear-gradient(90deg, #ff5d8f, #ff9a3d);
+  font-size: 0.95rem;
+  font-weight: 900;
+  animation: feed-jump 0.45s var(--ease-spring);
+}
+.game-lesson {
+  position: absolute;
+  z-index: 4;
+  inset-inline: 0.75rem;
+  bottom: calc(env(safe-area-inset-bottom) + 0.9rem);
+  display: grid;
+  max-width: 32rem;
+  margin-inline: auto;
+  gap: 0.1rem;
+  border-radius: 1.4rem;
+  padding: 0.75rem 1.1rem;
+  background: linear-gradient(160deg, #b81f3c, #6f1030);
+  box-shadow:
+    inset 0 0 0 1.5px rgb(255 255 255 / 0.3),
+    0 14px 40px -8px rgb(0 0 0 / 0.7);
+  font-size: 0.9375rem;
+  line-height: 1.3;
+  text-align: center;
+  pointer-events: none;
+  animation: feed-rise 0.4s var(--ease-spring);
+}
+.game-lesson strong {
+  font-size: 1.15rem;
+  font-weight: 900;
+  color: #ffe58a;
+}
+.game-wait {
+  position: absolute;
+  inset: 0;
+  width: 3rem;
+  height: 3rem;
+  margin: auto;
+  border: 4px solid rgb(255 255 255 / 0.2);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+.game-how-art {
+  height: min(30dvh, 15rem);
+  filter: drop-shadow(0 14px 18px rgb(0 0 0 / 0.45));
+  animation:
+    feed-jump 0.6s var(--ease-spring),
+    feed-bob 2.6s 0.6s ease-in-out infinite;
+}
+.game-end-art {
+  height: min(24dvh, 12rem);
+  filter: drop-shadow(0 14px 18px rgb(0 0 0 / 0.45));
+  animation: feed-jump 0.7s var(--ease-spring);
+}
+.game-how {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  border-radius: 1.2rem;
+  padding: 0.7rem 0.9rem;
+  background: rgb(9 9 26 / 0.66);
+  box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.18);
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.25;
+  animation: feed-rise 0.5s var(--ease-spring) backwards;
+}
+.game-how > span {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: #ffd34d;
+  color: #221600;
+  font-weight: 900;
+}
+.game-star {
+  width: 3rem;
+  height: 3rem;
+  fill: rgb(255 255 255 / 0.14);
+  stroke: rgb(255 255 255 / 0.25);
+}
+.game-star-on {
+  fill: #ffd34d;
+  stroke: #fff2b8;
+  animation: feed-jump 0.6s var(--ease-spring) backwards;
+  filter: drop-shadow(0 0 12px rgb(255 200 60 / 0.7));
+}
+
+/* The games that are made of buttons and not of a canvas stand under the question. */
+.game-body {
+  position: absolute;
+  inset: calc(env(safe-area-inset-top) + 4rem) 0 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 0 1rem calc(env(safe-area-inset-bottom) + 1.25rem);
+}
+.game-choice {
+  position: relative;
+  display: flex;
+  min-height: 3.6rem;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  border-radius: 1.25rem;
+  padding: 0.6rem 1rem;
+  background: #fff;
+  color: #14142b;
+  font-size: 1.15rem;
+  font-weight: 850;
+  line-height: 1.18;
+  text-align: center;
+  text-wrap: balance;
+  box-shadow:
+    0 0.28rem 0 oklch(0.72 0.06 var(--hue)),
+    0 0.9rem 1.6rem -0.4rem rgb(0 0 0 / 0.5);
+  transition:
+    translate 0.12s,
+    background-color 0.2s,
+    color 0.2s,
+    opacity 0.25s;
+}
+.game-choice:active {
+  translate: 0 0.2rem;
+  opacity: 1;
+}
+.game-choice[data-state="right"] {
+  background: #1fc77e;
+  color: #fff;
+  box-shadow: 0 0.28rem 0 #0b7a4a;
+  animation: game-yes 0.45s var(--ease-spring);
+}
+.game-choice[data-state="wrong"] {
+  background: #ef3e58;
+  color: #fff;
+  box-shadow: 0 0.28rem 0 #9c1730;
+  animation: feed-shake 0.45s ease-out;
+}
+.game-choice[data-state="off"] {
+  opacity: 0.45;
+}
+@keyframes game-yes {
+  40% {
+    transform: scale(1.07);
+  }
+}

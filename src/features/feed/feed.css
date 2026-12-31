@@ -1,0 +1,978 @@
+/*
+ * The feed: one video on the whole screen, and the next one below it. Everything in a video is
+ * measured in --u, a hundredth of its width, so a video looks the same on every screen.
+ */
+.feed {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  overflow: hidden;
+  background: #07070c;
+  color: #fff;
+  --rest: calc(env(safe-area-inset-bottom) + 5.75rem);
+}
+.feed-scroll {
+  height: 100%;
+  overflow-y: scroll;
+  overscroll-behavior-y: contain;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+}
+.feed-scroll::-webkit-scrollbar {
+  display: none;
+}
+.feed-slide {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  contain: strict;
+}
+.feed-stage {
+  position: absolute;
+  inset: 0;
+  margin-inline: auto;
+  max-width: calc(100dvh * 0.6);
+  overflow: hidden;
+  container-type: size;
+  font-family: "Heebo Variable", "Heebo", system-ui, sans-serif;
+}
+.feed-stage > * {
+  --u: min(1cqw, 0.52cqh);
+}
+@media (width >= 40rem) {
+  .feed-stage {
+    inset-block: 1rem;
+    border-radius: 2rem;
+    box-shadow: 0 30px 90px -20px rgb(0 0 0 / 0.9);
+  }
+}
+@media (width >= 64rem) {
+  .feed {
+    inset-inline-start: 16.5rem;
+    --rest: 1rem;
+  }
+}
+
+/* A scene and how it comes and goes. */
+.feed-scene {
+  position: absolute;
+  inset: 0;
+}
+.feed-scene-out {
+  animation: feed-out 0.42s var(--ease-out-soft) forwards;
+  z-index: 1;
+  pointer-events: none;
+}
+.feed-scene-out[data-kind="people"],
+.feed-scene:has(.feed-back-same) ~ .feed-scene-none {
+  z-index: 1;
+}
+@keyframes feed-out {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+.feed-scene-out .feed-box {
+  animation: feed-leave 0.36s ease-in forwards;
+}
+@keyframes feed-leave {
+  to {
+    opacity: 0;
+    transform: translateY(-7%) scale(0.94);
+  }
+}
+.feed-back {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background-position: center;
+  background-size: cover;
+}
+.feed-back img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: feed-drift 14s ease-in-out infinite alternate;
+  will-change: transform;
+}
+.feed-back img[data-turn="0"] {
+  --to: scale(1.22) translate(3%, 2%);
+}
+.feed-back img[data-turn="1"] {
+  --by: scaleX(-1);
+  --to: scale(1.26) translate(-3%, -3%);
+}
+.feed-back img[data-turn="2"] {
+  --by: rotate(180deg);
+  --to: scale(1.22) translate(2%, 4%);
+}
+.feed-back img[data-turn="3"] {
+  --by: scaleY(-1);
+  --to: scale(1.28) translate(-2%, 2%);
+}
+.feed-back img[data-turn="place"] {
+  --to: scale(1.12) translateY(1.5%);
+  animation-duration: 10s;
+}
+@keyframes feed-drift {
+  from {
+    transform: var(--by, scale(1)) scale(1.06);
+  }
+  to {
+    transform: var(--by, scale(1)) var(--to);
+  }
+}
+.feed-place::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(rgb(0 0 0 / 0.28), transparent 24%, transparent 55%, rgb(5 5 14 / 0.5));
+}
+
+/* Where the picture of a scene stands: under the buttons above, over the words below. */
+.feed-box {
+  position: absolute;
+  inset-inline: 0;
+  top: calc(env(safe-area-inset-top) + 3.75rem);
+  bottom: calc(var(--rest) + 9.25rem);
+  display: grid;
+  place-items: center;
+}
+@media (height < 40rem) {
+  .feed-box {
+    top: calc(env(safe-area-inset-top) + 3.25rem);
+    bottom: calc(var(--rest) + 6.5rem);
+  }
+}
+.feed-column {
+  display: flex;
+  width: 100%;
+  max-height: 100%;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--u) * 4);
+  padding-inline: calc(var(--u) * 6);
+  text-align: center;
+}
+.feed-stage [style*="--size"] {
+  font-size: calc(var(--size) * var(--u));
+}
+.feed-word {
+  display: inline-block;
+  animation: feed-word 0.46s var(--ease-spring) backwards;
+}
+@keyframes feed-word {
+  from {
+    opacity: 0;
+    transform: translateY(0.7em) scale(0.6) rotate(-5deg);
+  }
+}
+.feed-headline {
+  font-weight: 900;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  text-shadow:
+    0 0.035em 0 oklch(0.3 0.12 var(--hue)),
+    0 0.07em 0 oklch(0.26 0.11 var(--hue)),
+    0 0.16em 0.32em rgb(0 0 0 / 0.55);
+}
+
+/* An object in front, with light behind it. */
+.feed-hero {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: calc(var(--u) * 66);
+  aspect-ratio: 1;
+  flex: 0 1 auto;
+  min-height: 0;
+}
+.feed-hero-small {
+  width: calc(var(--u) * 46);
+}
+.feed-hero-art {
+  position: relative;
+  max-width: 100%;
+  max-height: 100%;
+  width: 100%;
+  animation: feed-jump 0.7s var(--ease-spring) backwards;
+  filter: drop-shadow(0 calc(var(--u) * 3) calc(var(--u) * 3.5) rgb(0 0 0 / 0.42));
+}
+@keyframes feed-jump {
+  from {
+    opacity: 0;
+    transform: translateY(26%) scale(0.3) rotate(-16deg);
+  }
+}
+.feed-rays,
+.feed-ring {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.feed-rays {
+  inset: -34%;
+  background: repeating-conic-gradient(rgb(255 255 255 / 0.17) 0 9deg, transparent 9deg 24deg);
+  mask-image: radial-gradient(closest-side, #000 24%, transparent 88%);
+  animation:
+    feed-turn 26s linear infinite,
+    feed-show 0.7s ease-out backwards;
+}
+.feed-ring {
+  inset: -4%;
+  background: radial-gradient(closest-side, oklch(0.92 0.12 var(--hue) / 0.55), transparent);
+  animation: feed-show 0.6s ease-out backwards;
+}
+@keyframes feed-turn {
+  to {
+    rotate: 1turn;
+  }
+}
+@keyframes feed-show {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
+}
+
+/* A number of gold. */
+.feed-number {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding-block: calc(var(--u) * 4);
+}
+.feed-number .feed-rays {
+  inset: auto;
+  width: calc(var(--u) * 120);
+  aspect-ratio: 1;
+}
+.feed-number p {
+  position: relative;
+  display: flex;
+  line-height: 0.95;
+  font-weight: 900;
+  letter-spacing: -0.045em;
+}
+.feed-number p > span {
+  position: relative;
+  white-space: pre;
+  color: #8a4b00;
+  text-shadow:
+    0 0.012em 0 #a85f00,
+    0 0.024em 0 #9a5500,
+    0 0.036em 0 #8a4b00,
+    0 0.048em 0 #7a4100,
+    0 0.06em 0 #6b3800,
+    0 0.14em 0.16em rgb(0 0 0 / 0.5);
+  animation: feed-digit 0.62s var(--ease-spring) backwards;
+}
+.feed-number p > span::after {
+  content: attr(data-digit);
+  position: absolute;
+  inset: 0;
+  color: transparent;
+  text-shadow: none;
+  background: linear-gradient(#fff6c9 12%, #ffd34d 46%, #ffb01f 60%, #ffe58a 90%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+@keyframes feed-digit {
+  from {
+    opacity: 0;
+    transform: translateY(65%) rotateX(80deg) scale(0.7);
+  }
+}
+.feed-line {
+  position: relative;
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  padding-inline: calc(var(--u) * 3);
+  margin-top: calc(var(--u) * 3);
+}
+.feed-line::before {
+  content: "";
+  position: absolute;
+  inset-inline: calc(var(--u) * 8);
+  top: calc(var(--u) * 1.7);
+  height: calc(var(--u) * 0.8);
+  border-radius: 9px;
+  background: rgb(255 255 255 / 0.25);
+}
+.feed-line li {
+  position: relative;
+  display: grid;
+  min-width: calc(var(--u) * 12);
+  justify-items: center;
+  gap: calc(var(--u) * 1.2);
+  font-size: calc(var(--u) * 4.1);
+  font-weight: 800;
+  transition:
+    opacity 0.3s,
+    scale 0.3s var(--ease-spring);
+}
+.feed-line li > span {
+  width: calc(var(--u) * 4.2);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #fff;
+}
+.feed-line li[data-state="next"] {
+  opacity: 0.3;
+}
+.feed-line li[data-state="next"] bdi {
+  visibility: hidden;
+}
+.feed-line li[data-state="now"] {
+  scale: 1.18;
+  color: #ffd95e;
+}
+.feed-line li[data-state="now"] > span {
+  background: #ffd34d;
+  box-shadow: 0 0 0 calc(var(--u) * 1.3) rgb(255 211 77 / 0.32);
+}
+
+/* Words on glass. */
+.feed-card,
+.feed-term,
+.feed-tip {
+  display: grid;
+  width: 100%;
+  gap: calc(var(--u) * 1.6);
+  border-radius: calc(var(--u) * 6.5);
+  padding: calc(var(--u) * 4.6) calc(var(--u) * 5);
+  background: rgb(10 10 26 / 0.46);
+  box-shadow:
+    inset 0 0 0 1.5px rgb(255 255 255 / 0.2),
+    inset 0 1.5px 0 rgb(255 255 255 / 0.35),
+    0 calc(var(--u) * 5) calc(var(--u) * 10) calc(var(--u) * -3) rgb(0 0 0 / 0.6);
+  font-weight: 850;
+  line-height: 1.16;
+  text-wrap: balance;
+  animation: feed-rise 0.55s var(--ease-spring) backwards;
+}
+@keyframes feed-rise {
+  from {
+    opacity: 0;
+    transform: translateY(28%) scale(0.86);
+  }
+}
+.feed-dim {
+  font-weight: 600;
+  color: rgb(255 255 255 / 0.86);
+}
+.feed-term > p:last-child {
+  font-weight: 700;
+  line-height: 1.28;
+}
+.feed-term mark {
+  padding: 0.04em 0.26em 0.08em;
+  border-radius: 0.28em;
+  color: #17120a;
+  background: linear-gradient(#ffe071, #ffc93c) no-repeat right / 100% 100%;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  animation: feed-mark 0.55s 0.12s var(--ease-out-soft) backwards;
+}
+@keyframes feed-mark {
+  from {
+    background-size: 0% 100%;
+    color: #fff;
+  }
+}
+.feed-tip {
+  position: relative;
+  padding-top: calc(var(--u) * 7);
+  background: linear-gradient(160deg, rgb(255 206 84 / 0.3), rgb(20 14 2 / 0.6) 62%);
+  box-shadow:
+    inset 0 0 0 2px #ffd34d,
+    0 0 calc(var(--u) * 12) rgb(255 200 60 / 0.35);
+}
+.feed-tag {
+  position: absolute;
+  top: 0;
+  inset-inline: 0;
+  width: fit-content;
+  margin-inline: auto;
+  translate: 0 -50%;
+  border-radius: 99px;
+  padding: 0.18em 0.9em 0.24em;
+  font-size: calc(var(--u) * 4.9);
+  font-weight: 900;
+  color: #221600;
+  background: linear-gradient(#ffe48a, #ffc22e);
+  animation: feed-word 0.5s 0.2s var(--ease-spring) backwards;
+}
+
+/* A list that grows. */
+.feed-list {
+  display: grid;
+  width: 100%;
+  gap: calc(var(--u) * 2.6);
+  padding-inline: calc(var(--u) * 5) calc(var(--u) * 17);
+}
+.feed-list li {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 2.6);
+  border-radius: calc(var(--u) * 5.6);
+  padding: calc(var(--u) * 2) calc(var(--u) * 4) calc(var(--u) * 2) calc(var(--u) * 2);
+  padding-inline: calc(var(--u) * 2) calc(var(--u) * 4);
+  background: rgb(10 10 26 / 0.5);
+  box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.18);
+  font-weight: 850;
+  line-height: 1.14;
+  transition:
+    opacity 0.35s,
+    transform 0.55s var(--ease-spring),
+    background-color 0.35s,
+    box-shadow 0.35s;
+}
+.feed-list li > div {
+  min-width: 0;
+  flex: 1;
+  text-align: start;
+}
+.feed-list li[data-state="next"] {
+  opacity: 0;
+  transform: translateX(-60%) scale(0.8);
+}
+.feed-list li[data-state="now"] {
+  transform: scale(1.035);
+  background: oklch(0.45 0.16 var(--hue) / 0.86);
+  box-shadow:
+    inset 0 0 0 2px rgb(255 255 255 / 0.75),
+    0 calc(var(--u) * 3) calc(var(--u) * 8) rgb(0 0 0 / 0.45);
+}
+.feed-list li[data-state="past"] {
+  opacity: 0.8;
+}
+.feed-list-art {
+  width: calc(var(--u) * 19);
+  flex: none;
+}
+.feed-list[data-count="4"] .feed-list-art {
+  width: calc(var(--u) * 15);
+}
+.feed-list[data-count="4"] {
+  gap: calc(var(--u) * 1.8);
+}
+@media (height < 40rem) {
+  .feed-list-art {
+    width: calc(var(--u) * 13);
+  }
+  .feed-list[data-count="4"] .feed-list-art {
+    width: calc(var(--u) * 10);
+  }
+}
+
+/* People who talk. */
+.feed-people {
+  position: absolute;
+  inset: 0;
+}
+.feed-figure {
+  position: absolute;
+  bottom: -9%;
+  inset-inline: 0;
+  height: 82%;
+  max-width: 100%;
+  margin-inline: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 calc(var(--u) * 1.6) calc(var(--u) * 2.4) rgb(0 0 0 / 0.36));
+  animation: feed-enter 0.6s var(--ease-spring) backwards;
+}
+@keyframes feed-enter {
+  from {
+    opacity: 0;
+    transform: translateY(18%) scale(0.85);
+  }
+}
+.feed-figure-pair {
+  height: 70%;
+  inset-inline: auto;
+  /* The first one stands on the right, where reading begins. */
+  right: calc(var(--side) * 46% + 1%);
+  transition:
+    scale 0.4s var(--ease-spring),
+    filter 0.4s;
+  transform-origin: bottom;
+}
+.feed-figure-pair[style*="--side: 0"],
+.feed-figure-pair[style*="--side:0"] {
+  z-index: 1;
+}
+.feed-figure-rest {
+  scale: 0.93;
+  filter: brightness(0.82) saturate(0.9);
+}
+.feed-bubble {
+  position: absolute;
+  z-index: 2;
+  bottom: calc(73% + var(--u) * 2);
+  inset-inline: calc(var(--u) * 7);
+  width: fit-content;
+  max-width: calc(var(--u) * 82);
+  margin-inline: auto;
+  border-radius: calc(var(--u) * 6.5);
+  padding: calc(var(--u) * 3.2) calc(var(--u) * 5) calc(var(--u) * 3.6);
+  background: #fff;
+  color: #14142b;
+  font-weight: 850;
+  line-height: 1.14;
+  text-align: center;
+  text-wrap: balance;
+  box-shadow: 0 calc(var(--u) * 2.4) calc(var(--u) * 6) rgb(0 0 0 / 0.3);
+  transform-origin: 50% 120%;
+  animation: feed-bubble 0.5s var(--ease-spring) backwards;
+}
+.feed-people:has(.feed-figure-pair) .feed-bubble {
+  bottom: calc(62% + var(--u) * 2);
+}
+@keyframes feed-bubble {
+  from {
+    opacity: 0;
+    transform: translateY(24%) scale(0.4);
+  }
+}
+.feed-bubble::after {
+  content: "";
+  position: absolute;
+  top: calc(100% - 1px);
+  left: calc(50% - var(--u) * 3);
+  width: calc(var(--u) * 6);
+  aspect-ratio: 1.2;
+  background: #fff;
+  clip-path: path("M0 0h100v100z");
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+.feed-bubble[data-side="0"] {
+  margin-inline: 0 auto;
+}
+.feed-bubble[data-side="0"]::after {
+  left: auto;
+  right: calc(var(--u) * 14);
+}
+.feed-bubble[data-side="1"] {
+  margin-inline: auto 0;
+}
+.feed-bubble[data-side="1"]::after {
+  left: calc(var(--u) * 14);
+}
+
+/* This against that. */
+.feed-sides {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: calc(var(--u) * 2.4);
+  width: 100%;
+  height: 88%;
+  padding-inline: calc(var(--u) * 4);
+}
+.feed-sides > div {
+  --tone: 24;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: calc(var(--u) * 2.4);
+  border-radius: calc(var(--u) * 6);
+  padding: calc(var(--u) * 2.4);
+  background: oklch(0.42 0.15 var(--tone) / 0.62);
+  box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.2);
+  opacity: 0.72;
+  scale: 0.98;
+  transition:
+    opacity 0.35s,
+    scale 0.45s var(--ease-spring),
+    box-shadow 0.35s;
+  animation: feed-side 0.55s var(--ease-spring) backwards;
+}
+.feed-sides > div[data-side="1"] {
+  --tone: 262;
+  --from: -40%;
+}
+.feed-sides > div[data-now="true"] {
+  opacity: 1;
+  scale: 1;
+  box-shadow:
+    inset 0 0 0 2.5px rgb(255 255 255 / 0.85),
+    0 calc(var(--u) * 4) calc(var(--u) * 9) rgb(0 0 0 / 0.4);
+}
+@keyframes feed-side {
+  from {
+    opacity: 0;
+    transform: translateX(var(--from, 40%));
+  }
+}
+.feed-side-name {
+  display: grid;
+  min-height: calc(var(--u) * 15);
+  place-items: center;
+  border-radius: calc(var(--u) * 4.2);
+  padding: calc(var(--u) * 2);
+  background: oklch(0.63 0.2 var(--tone));
+  font-weight: 900;
+  line-height: 1.08;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.feed-sides ul {
+  display: grid;
+  gap: calc(var(--u) * 2.2);
+}
+.feed-sides li {
+  border-radius: calc(var(--u) * 4);
+  padding: calc(var(--u) * 2.8) calc(var(--u) * 2.4);
+  background: rgb(255 255 255 / 0.94);
+  color: #14142b;
+  font-weight: 800;
+  line-height: 1.16;
+  text-align: center;
+  text-wrap: balance;
+  animation: feed-rise 0.5s var(--ease-spring) backwards;
+  transition: opacity 0.3s;
+}
+.feed-sides li[data-state="past"] {
+  opacity: 0.78;
+}
+.feed-versus {
+  position: absolute;
+  z-index: 1;
+  top: calc(var(--u) * 5.6);
+  left: 50%;
+  display: grid;
+  width: calc(var(--u) * 12);
+  aspect-ratio: 1;
+  place-items: center;
+  translate: -50% 0;
+  border-radius: 50%;
+  background: #fff;
+  color: #14142b;
+  font-size: calc(var(--u) * 4.4);
+  font-weight: 900;
+  box-shadow: 0 calc(var(--u) * 1) calc(var(--u) * 4) rgb(0 0 0 / 0.4);
+  animation: feed-jump 0.6s 0.25s var(--ease-spring) backwards;
+}
+
+/* A mistake, and what is right. */
+.feed-verdict > div {
+  position: relative;
+  display: grid;
+  width: 100%;
+  justify-items: center;
+  gap: calc(var(--u) * 2);
+  border-radius: calc(var(--u) * 6.5);
+  padding: calc(var(--u) * 4) calc(var(--u) * 5) calc(var(--u) * 5);
+  font-weight: 850;
+  line-height: 1.16;
+  text-wrap: balance;
+  transition: all 0.5s var(--ease-out-soft);
+}
+.feed-verdict > div[data-kind="wrong"] {
+  background: linear-gradient(160deg, #e0304a, #8c1230);
+  box-shadow:
+    inset 0 0 0 2px rgb(255 255 255 / 0.4),
+    0 calc(var(--u) * 4) calc(var(--u) * 10) rgb(120 0 30 / 0.5);
+  animation: feed-shake 0.62s ease-out backwards;
+}
+.feed-verdict > div[data-kind="right"] {
+  background: linear-gradient(160deg, #15b673, #066b45);
+  box-shadow:
+    inset 0 0 0 2px rgb(255 255 255 / 0.55),
+    0 0 calc(var(--u) * 14) rgb(60 240 160 / 0.4);
+  animation: feed-rise 0.6s var(--ease-spring) backwards;
+}
+@keyframes feed-shake {
+  0% {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+  30% {
+    opacity: 1;
+    transform: scale(0.97);
+  }
+  45% {
+    transform: translateX(-3%) rotate(-1.4deg);
+  }
+  60% {
+    transform: translateX(2.6%) rotate(1.1deg);
+  }
+  75% {
+    transform: translateX(-1.6%);
+  }
+}
+.feed-verdict > div[data-old="true"] {
+  opacity: 0.62;
+  scale: 0.86;
+  text-decoration: line-through;
+  text-decoration-thickness: 0.09em;
+}
+.feed-verdict-art {
+  width: calc(var(--u) * 34);
+  margin-top: calc(var(--u) * -3);
+  transition: width 0.45s var(--ease-out-soft);
+  animation: feed-jump 0.6s 0.1s var(--ease-spring) backwards;
+}
+.feed-verdict > div[data-old="true"] .feed-verdict-art {
+  width: calc(var(--u) * 13);
+  margin: 0;
+}
+
+/* What lies over every video. */
+.feed-shade {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    linear-gradient(rgb(5 5 14 / 0.6), transparent 15%),
+    linear-gradient(transparent 56%, rgb(5 5 14 / 0.55) 74%, rgb(5 5 14 / 0.92));
+}
+.feed-words {
+  position: absolute;
+  z-index: 3;
+  inset-inline: 1rem 4.5rem;
+  bottom: calc(var(--rest) + 0.85rem);
+  display: grid;
+  gap: 0.4rem;
+}
+.feed-caption {
+  display: flex;
+  min-height: 2.6em;
+  align-items: end;
+  font-size: clamp(1.05rem, calc(var(--u) * 5.1), 1.6rem);
+  font-weight: 800;
+  line-height: 1.26;
+  text-wrap: balance;
+  text-shadow:
+    0 1px 2px rgb(0 0 0 / 0.95),
+    0 0 14px rgb(0 0 0 / 0.75);
+}
+.feed-caption span[data-state="next"] {
+  opacity: 0.5;
+}
+.feed-caption span[data-state="now"] {
+  color: #ffd95e;
+}
+.feed-progress {
+  position: absolute;
+  z-index: 4;
+  inset-inline: 1rem;
+  bottom: calc(var(--rest) - 0.75rem);
+  display: flex;
+  height: 1.5rem;
+  align-items: center;
+  gap: 3px;
+  touch-action: pan-y;
+  cursor: pointer;
+}
+.feed-progress > span {
+  position: relative;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 9px;
+  background: rgb(255 255 255 / 0.26);
+  transition: height 0.2s;
+}
+.feed-progress:is(:hover, [data-held="true"]) > span {
+  height: 6px;
+}
+.feed-progress > span > i {
+  position: absolute;
+  inset: 0;
+  transform: translateX(calc(100% - var(--done, 0%)));
+  border-radius: inherit;
+  background: #fff;
+}
+.feed-rail {
+  position: absolute;
+  z-index: 4;
+  inset-inline-end: 0.5rem;
+  bottom: calc(var(--rest) + 0.5rem);
+  display: grid;
+  gap: 0.35rem;
+  justify-items: center;
+}
+.feed-rail > * {
+  display: grid;
+  min-width: 3.25rem;
+  justify-items: center;
+  gap: 0.1rem;
+  border-radius: 1rem;
+  padding: 0.3rem 0.1rem;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.9);
+}
+.feed-rail svg {
+  width: 1.9rem;
+  height: 1.9rem;
+  filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.65));
+  transition: scale 0.35s var(--ease-spring);
+}
+.feed-rail > *:active svg {
+  scale: 0.8;
+}
+@media (height < 40rem) {
+  .feed-rail {
+    gap: 0;
+  }
+  .feed-rail svg {
+    width: 1.55rem;
+    height: 1.55rem;
+  }
+}
+.feed-hearts {
+  position: absolute;
+  z-index: 5;
+  pointer-events: none;
+  color: #ff3b5c;
+  translate: -50% -60%;
+  animation: feed-heart 0.95s ease-out forwards;
+}
+@keyframes feed-heart {
+  0% {
+    opacity: 0;
+    transform: scale(0.2) rotate(var(--lean));
+  }
+  18% {
+    opacity: 1;
+    transform: scale(1.25) rotate(var(--lean));
+  }
+  32%,
+  58% {
+    opacity: 1;
+    transform: scale(1) rotate(var(--lean));
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-9rem) scale(1.35) rotate(var(--lean));
+  }
+}
+.feed-paused {
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.feed-paused > span {
+  display: grid;
+  width: 5.5rem;
+  aspect-ratio: 1;
+  place-items: center;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.42);
+  animation: feed-jump 0.3s var(--ease-spring) backwards;
+}
+[data-paused="true"] :is(.feed-scene, .feed-scene *) {
+  animation-play-state: paused !important;
+}
+
+/* Someone who asked for less motion sees the same pictures, which come and go without moving. */
+@media (prefers-reduced-motion: reduce) {
+  .feed :is(.feed-back img, .feed-rays) {
+    animation: none;
+  }
+}
+html[data-reduce-motion="true"] .feed :is(.feed-back img, .feed-rays) {
+  animation: none;
+}
+
+/* The invitation to a game. */
+.feed-game-shade {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    120% 70% at 50% 40%,
+    rgb(5 5 14 / 0.1),
+    rgb(5 5 14 / 0.62) 78%,
+    rgb(5 5 14 / 0.88)
+  );
+}
+.feed-game {
+  position: absolute;
+  inset: calc(env(safe-area-inset-top) + 4rem) calc(var(--u) * 6) calc(var(--rest) + 0.5rem);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--u) * 3);
+  text-align: center;
+}
+.feed-game-hero {
+  width: calc(var(--u) * 60);
+  flex: 0 1 auto;
+}
+.feed-game-art {
+  width: auto;
+  height: 100%;
+  object-fit: contain;
+}
+.feed-game[data-active="true"] .feed-game-art {
+  animation:
+    feed-jump 0.7s var(--ease-spring) backwards,
+    feed-bob 2.6s 0.7s ease-in-out infinite;
+}
+@keyframes feed-bob {
+  50% {
+    transform: translateY(-4%) rotate(2.5deg);
+  }
+}
+.feed-game-invite {
+  max-width: 24em;
+  font-size: max(1rem, calc(var(--u) * 4.7));
+  font-weight: 700;
+  line-height: 1.3;
+  text-wrap: balance;
+  text-shadow: 0 1px 6px rgb(0 0 0 / 0.8);
+}
+.feed-game-start {
+  display: flex;
+  min-height: 3.75rem;
+  align-items: center;
+  gap: 0.6rem;
+  border-radius: 99px;
+  padding: 0.6rem 2.6rem;
+  font-size: 1.375rem;
+  font-weight: 900;
+  color: #201400;
+  background: linear-gradient(#ffe891, #ffc02a);
+  box-shadow:
+    0 0.35rem 0 #b87400,
+    0 1rem 2rem rgb(0 0 0 / 0.45);
+  transition:
+    translate 0.12s,
+    box-shadow 0.12s;
+}
+.feed-game-start:active {
+  translate: 0 0.3rem;
+  opacity: 1;
+  box-shadow:
+    0 0.05rem 0 #b87400,
+    0 0.4rem 1rem rgb(0 0 0 / 0.45);
+}
+.feed-game-best {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 700;
+  color: #ffd95e;
+  text-shadow: 0 1px 4px rgb(0 0 0 / 0.8);
+}
+
+/* The bars of the app: on a phone the feed has the top of the screen to itself. */
+@media (width < 64rem) {
+  body:has([data-feed]:not([style*="display: none"], [style*="display: none"] *)) .app-top {
+    display: none;
+  }
+}

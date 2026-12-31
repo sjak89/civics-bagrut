@@ -8,6 +8,7 @@ import {
   Mic,
   PencilLine,
   Settings,
+  SquarePlay,
   type LucideIcon,
 } from "lucide-react";
 
@@ -40,6 +41,9 @@ export const routes = {
   tutorConversation: (id: string) => `/tutor?c=${id}`,
   oralExam: "/oral-exam",
   oralExamination: (id: string) => `/oral-exam/${id}`,
+  feed: "/feed",
+  /** The feed, opened at one video. */
+  feedClip: (id: string) => `/feed?v=${id}`,
   simulator: "/simulator",
   /** The start, the waiting and the report of an exam. */
   exam: (id: string) => `/simulator/${id}`,
@@ -80,7 +84,13 @@ const learn: NavItem = {
 };
 const practice: NavItem = { href: routes.practice, label: "תרגול", icon: PencilLine };
 const tutor: NavItem = { href: routes.tutor, label: "המורה האישי", icon: MessageCircle };
-const oralExam: NavItem = { href: routes.oralExam, label: "בחינה בעל פה", icon: Mic };
+const oralExam: NavItem = {
+  href: routes.oralExam,
+  label: "בחינה בעל פה",
+  shortLabel: "בעל פה",
+  icon: Mic,
+};
+const feed: NavItem = { href: routes.feed, label: "פיד", icon: SquarePlay };
 const simulator: NavItem = { href: routes.simulator, label: "סימולטור בגרות", icon: FileText };
 const materials: NavItem = { href: routes.materials, label: "חומרי לימוד", icon: FolderOpen };
 const statistics: NavItem = { href: routes.statistics, label: "ההתקדמות שלי", icon: ChartColumn };
@@ -88,13 +98,13 @@ const settings: NavItem = { href: routes.settings, label: "הגדרות", icon: 
 
 export const sidebarSections: NavSection[] = [
   { items: [dashboard] },
-  { title: "לומדים", items: [learn, practice, tutor, materials] },
+  { title: "לומדים", items: [learn, feed, practice, tutor, materials] },
   { title: "נבחנים", items: [oralExam, simulator] },
   { title: "אישי", items: [statistics, settings] },
 ];
 
-/** The four most used destinations; the rest open from "עוד". */
-export const mobilePrimaryNav: NavItem[] = [dashboard, learn, practice, oralExam];
+/** The most used destinations; the rest open from "עוד". The bar in globals.css counts them. */
+export const mobilePrimaryNav: NavItem[] = [dashboard, learn, practice, oralExam, feed];
 export const mobileMoreNav: NavItem[] = [tutor, simulator, materials, statistics, settings];
 
 export function isActivePath(pathname: string, href: string) {
