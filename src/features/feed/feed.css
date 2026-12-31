@@ -144,6 +144,8 @@
   top: calc(env(safe-area-inset-top) + 3.75rem);
   bottom: calc(var(--rest) + 9.25rem);
   display: grid;
+  /* What is too tall for the row gives up some of its picture. */
+  grid-template-rows: minmax(0, 1fr);
   place-items: center;
 }
 @media (height < 40rem) {
@@ -160,7 +162,19 @@
   align-items: center;
   gap: calc(var(--u) * 4);
   padding-inline: calc(var(--u) * 6);
+  /* Long lines end above the buttons at the side. */
+  padding-bottom: 5.75rem;
   text-align: center;
+}
+@media (height < 50rem) {
+  .feed-column {
+    padding-bottom: 3.5rem;
+  }
+}
+@media (height < 40rem) {
+  .feed-column {
+    padding-bottom: 5rem;
+  }
 }
 .feed-stage [style*="--size"] {
   font-size: calc(var(--size) * var(--u));
@@ -190,6 +204,7 @@
 .feed-hero {
   position: relative;
   display: grid;
+  grid-template-rows: minmax(0, 1fr);
   place-items: center;
   width: calc(var(--u) * 66);
   aspect-ratio: 1;
@@ -204,6 +219,7 @@
   max-width: 100%;
   max-height: 100%;
   width: 100%;
+  object-fit: contain;
   animation: feed-jump 0.7s var(--ease-spring) backwards;
   filter: drop-shadow(0 calc(var(--u) * 3) calc(var(--u) * 3.5) rgb(0 0 0 / 0.42));
 }
@@ -725,6 +741,12 @@
   transition: width 0.45s var(--ease-out-soft);
   animation: feed-jump 0.6s 0.1s var(--ease-spring) backwards;
 }
+@media (height < 42rem) {
+  .feed-verdict-art {
+    width: calc(var(--u) * 23);
+    margin-top: calc(var(--u) * -2);
+  }
+}
 .feed-verdict > div[data-old="true"] .feed-verdict-art {
   width: calc(var(--u) * 13);
   margin: 0;
@@ -835,8 +857,8 @@
     height: 1.55rem;
   }
 }
-/* On the shortest phones the signs stand alone, so that they stay under the picture. */
-@media (height < 37.5rem) {
+/* Where there is less room the signs stand alone, so that they stay under the picture. */
+@media (height < 50rem) {
   .feed-rail > * {
     min-height: 2.75rem;
     place-content: center;
