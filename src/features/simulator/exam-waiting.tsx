@@ -7,7 +7,7 @@ import { useEffect, useEffectEvent, useState } from "react";
 import { Notice } from "@/components/shared/notice";
 import { SkeletonText } from "@/components/shared/page-skeleton";
 import { Button } from "@/components/ui/button";
-import { callApi } from "@/lib/api/client";
+import { callApi, SAVE_MS } from "@/lib/api/client";
 import type { WrittenExamStatus } from "@/types/domain";
 
 const POLL_MS = 2500;
@@ -52,7 +52,7 @@ export function ExamWaiting({
         status: WrittenExamStatus;
         isStopped: boolean;
         error: string | null;
-      }>(`/api/exams/${examId}/status`);
+      }>(`/api/exams/${examId}/status`, { timeoutMs: SAVE_MS });
       if (left) return;
       if (result.ok) {
         setMessage(result.data.error);

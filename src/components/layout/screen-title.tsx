@@ -22,7 +22,7 @@ const screens: Record<string, Screen> = {
   [routes.simulator]: { title: "סימולטור בגרות" },
   [routes.tutor]: { title: "המורה האישי" },
   [routes.materials]: { title: "חומרי לימוד" },
-  [routes.knowledge]: { title: "בסיס הידע שלי", back: routes.materials },
+  [routes.knowledge]: { title: "בסיס הידע", back: routes.materials },
   [routes.statistics]: { title: "ההתקדמות שלי" },
   [routes.history()]: { title: "היסטוריה", back: routes.statistics },
   [routes.settings]: { title: "הגדרות" },
@@ -40,7 +40,7 @@ function innerScreen(pathname: string): Screen | undefined {
   if (part === "oral-exam") return { title: "בחינה בעל פה", back: routes.oralExam };
   if (part === "simulator") return { title: "סימולטור בגרות", back: routes.simulator };
   if (part === "materials") {
-    if (id === "knowledge") return { title: "בסיס הידע שלי", back: routes.knowledge };
+    if (id === "knowledge") return { title: "בסיס הידע", back: routes.knowledge };
     return page
       ? { title: "לעמוד הקובץ", back: routes.document(id) }
       : { title: "חומרי לימוד", back: routes.materials };
@@ -75,7 +75,9 @@ export function ScreenTitle() {
       <span className="glass relative grid size-11 shrink-0 place-items-center rounded-full">
         <ArrowRight className="size-5" aria-hidden />
       </span>
-      <span className={named ? "truncate text-lg font-bold" : "truncate font-medium"}>
+      <span
+        className={named ? "truncate text-[min(1.125rem,5.4vw)] font-bold" : "truncate font-medium"}
+      >
         {screen.title}
       </span>
     </Link>

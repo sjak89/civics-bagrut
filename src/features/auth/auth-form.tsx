@@ -6,7 +6,7 @@ import * as React from "react";
 import { Notice } from "@/components/shared/notice";
 import { Button } from "@/components/ui/button";
 import { useHydrated } from "@/hooks/use-hydrated";
-import { callApi, type ApiResult } from "@/lib/api/client";
+import { callApi, SAVE_MS, type ApiResult } from "@/lib/api/client";
 
 type Failure = Extract<ApiResult, { ok: false }>;
 
@@ -37,7 +37,7 @@ export function AuthForm<T = unknown>({
     const values = Object.fromEntries(new FormData(event.currentTarget)) as Record<string, string>;
     setPending(true);
     setFailure(null);
-    const result = await callApi<T>(action, { body: values });
+    const result = await callApi<T>(action, { body: values, timeoutMs: SAVE_MS });
     if (result.ok) {
       onSuccess(result.data, values);
       // Stays pending: the next screen replaces the form.

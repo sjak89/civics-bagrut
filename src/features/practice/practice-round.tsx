@@ -12,7 +12,7 @@ import { routes } from "@/config/navigation";
 import { difficultyNames, roundTitle } from "@/features/practice/modes";
 import { QuestionCard } from "@/features/practice/question-card";
 import { RoundSummary } from "@/features/practice/round-summary";
-import { callApi } from "@/lib/api/client";
+import { callApi, SAVE_MS } from "@/lib/api/client";
 import type {
   CardRating,
   PracticeAnswer,
@@ -66,7 +66,8 @@ export function PracticeRoundView({ round }: { round: PracticeRound }) {
   const save = (position: number, answer: PracticeAnswer) =>
     callApi<{ result: PracticeResult; gradingError: string | null }>(
       `/api/practice/rounds/${round.id}/answers`,
-      { body: { position, answer } },
+      // Only an open answer waits for the AI. An answer that is sent again counts once.
+      { body: { position, answer }, timeoutMs: answer.type === "open" ? undefined : SAVE_MS },
     );
 
   /** The student rates a card alone, so the next one comes at once and the save follows. */

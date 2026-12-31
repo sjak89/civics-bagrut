@@ -50,7 +50,7 @@ export async function proxy(request: NextRequest) {
     if (pathname.startsWith("/api/")) {
       return finish(
         NextResponse.json(
-          { error: { code: "unauthorized", message: "צריך להתחבר." } },
+          { error: { code: "unauthorized", message: "החיבור הסתיים. צריך להתחבר מחדש." } },
           { status: 401 },
         ),
       );

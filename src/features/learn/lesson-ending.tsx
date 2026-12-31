@@ -37,7 +37,7 @@ export function LessonEnding({
     );
   }
   return (
-    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between sideways:flex-col sideways:items-start">
       <Burst />
       <div className="flex items-center gap-3.5">
         <span className="grid size-12 shrink-0 pop place-items-center rounded-full bg-success text-navy">

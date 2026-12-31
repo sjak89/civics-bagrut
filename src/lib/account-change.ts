@@ -12,10 +12,21 @@ const read = () => {
 export function announceAccountChange() {
   try {
     localStorage.setItem(ACCOUNT_KEY, crypto.randomUUID());
+  } catch {
+    // Without storage the other tabs notice at their next request.
+  }
+}
+
+/**
+ * Call when the student signs out. After a session that ended by itself the unsent answers stay:
+ * each belongs to one round, which only its own student can open. What was seen in the feed goes too.
+ */
+export function forgetDrafts() {
+  try {
     localStorage.removeItem(DRAFTS_KEY);
     localStorage.removeItem(FEED_KEY);
   } catch {
-    // Without storage the other tabs notice at their next request.
+    // Then there are none.
   }
 }
 

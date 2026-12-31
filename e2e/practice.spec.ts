@@ -5,7 +5,7 @@ import type { Page } from "@playwright/test";
 import { expectFits, openBoxes } from "./layout";
 import { card as documentCard, textFile, upload } from "./materials";
 import { expect, test } from "./student";
-import { admin, directClient, openAs } from "./support";
+import { admin, directClient, fillLogin, openAs, password } from "./support";
 
 const definitions: Record<string, string> = {
   פלורליזם: "ההכרה בקיומן של קבוצות שונות בחברה ובזכותן להתארגן ולפעול.",
@@ -206,6 +206,25 @@ test("an answer that was not sent yet is still there after the page was closed",
   await button(page, "שליחה לבדיקה").click();
   await expect(button(page, /^(המשך|לסיכום)$/)).toBeVisible({ timeout: 20_000 });
   expect(await page.evaluate(() => localStorage.getItem("drafts"))).toBeNull();
+});
+
+test("a student whose session ended signs in and comes back to the same answer", async ({
+  page,
+  student,
+}) => {
+  await addMaterial(page);
+  await startRound(page, "שאלות פתוחות");
+  const address = page.url();
+  const box = main(page).getByRole("textbox", { name: "התשובה שלך" });
+  await box.fill("פלורליזם הוא הכרה");
+  // The page is loaded again just after the round was made, and that would notice it first.
+  await page.waitForLoadState("networkidle");
+  await page.context().clearCookies();
+  await button(page, "שליחה לבדיקה").click();
+  await expect(page).toHaveURL(/\/login\?next=/);
+  await fillLogin(page, student.email, password);
+  await expect(page).toHaveURL(address);
+  await expect(box).toHaveValue("פלורליזם הוא הכרה");
 });
 
 test("an open answer waits when the AI fails, and is graded later", async ({ page, student }) => {

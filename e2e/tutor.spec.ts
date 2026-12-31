@@ -40,8 +40,12 @@ test("answers from the material, with a source that opens, and keeps the convers
   await page.keyboard.press("Escape");
 
   await expect(page).toHaveURL(/\/tutor\?c=/);
+  await page.setViewportSize({ width: 320, height: 568 });
   await page.getByRole("button", { name: "תן לי דוגמה" }).click();
   await expect(log(page).locator('[data-part="source"]')).toHaveCount(2);
+  // A long answer is read from its start, so the question stays at the top.
+  await expect(page.getByRole("button", { name: "שליחה" })).toBeVisible();
+  await expect(log(page).getByText("תן לי דוגמה")).toBeInViewport();
 
   await page.reload();
   await expect(log(page).getByText("מהו שלטון החוק?")).toBeVisible();

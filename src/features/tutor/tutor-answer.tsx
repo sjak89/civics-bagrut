@@ -36,7 +36,14 @@ const labels: Partial<
 export function TutorAnswer({ parts, sources }: { parts: TutorPart[]; sources: TutorSource[] }) {
   const renderSource = (number: number) => {
     const source = sources.find((item) => item.number === number);
-    return source ? <SourceNumber source={source} /> : null;
+    if (!source) return null;
+    return (
+      <>
+        {/* A word joiner: the number stays on the line of the word before it. */}
+        {"\u2060"}
+        <SourceNumber source={source} />
+      </>
+    );
   };
   return (
     <div className="space-y-4">
@@ -64,7 +71,7 @@ function SourceNumber({ source }: { source: TutorSource }) {
       <PopoverTrigger
         aria-label={`מקור ${source.number}`}
         // The area for a finger is larger than the number itself.
-        className="relative ms-1 inline-grid h-5 min-w-5 place-items-center rounded-full bg-primary-soft px-1 align-[0.1em] text-xs leading-none font-semibold text-primary tabular-nums after:absolute after:-inset-2.5 hover:bg-[#d8e8f9]"
+        className="relative ms-1 inline-grid h-5 min-w-5 place-items-center rounded-full bg-primary-soft px-1 align-[0.1em] text-xs leading-none font-semibold text-primary tabular-nums after:absolute after:-inset-2.5 hover:bg-primary/25"
       >
         {source.number}
       </PopoverTrigger>

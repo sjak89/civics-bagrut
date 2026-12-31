@@ -51,7 +51,8 @@ export function TutorChat({
   const isEmpty = messages.length === 0 && !run && !tutor.loading;
   const last = messages.at(-1);
   const isUnanswered = last?.role === "student" && !run && !tutor.loading;
-  const listRef = useStickToEnd([tutor.activeId, messages.length, run, failure]);
+  const asked = messages.filter((message) => message.role === "student").length;
+  const listRef = useStickToEnd([tutor.activeId, asked, messages.length, run, failure]);
 
   async function send(message: string, action?: TutorAction) {
     const text = message.trim();
@@ -90,7 +91,7 @@ export function TutorChat({
   const title = tutor.conversations.find((item) => item.id === tutor.activeId)?.title;
 
   return (
-    <div className="flex h-[calc(100dvh-10.75rem-env(safe-area-inset-bottom)-env(safe-area-inset-top))] min-h-114 overflow-hidden rounded-2xl border bg-card shadow-card in-data-[keyboard=open]:h-[calc(100dvh-var(--keyboard)-5.25rem-env(safe-area-inset-top))] in-data-[keyboard=open]:min-h-0 lg:h-[calc(100dvh-8.5rem)]">
+    <div className="flex h-[calc(100dvh-11.25rem-env(safe-area-inset-bottom)-env(safe-area-inset-top))] min-h-84 overflow-hidden rounded-2xl border bg-card shadow-card in-data-[keyboard=open]:h-[calc(100dvh-var(--keyboard)-5.25rem-env(safe-area-inset-top))] in-data-[keyboard=open]:min-h-0 lg:h-[calc(100dvh-8.5rem)]">
       <aside className="hidden w-64 shrink-0 flex-col border-e xl:flex" aria-label="השיחות שלי">
         <div className="p-3">
           <Button variant="secondary" className="w-full" onClick={openNew}>
@@ -257,11 +258,24 @@ export function TutorChat({
   );
 }
 
-/** Follows the end of the conversation, unless the student scrolled up to read. */
+const TOP_SPACE = 12;
+
+/** The end of the conversation, or the place where the last question is at the top. */
+function endOf(element: HTMLElement) {
+  const question = [...element.querySelectorAll("[data-question]")].at(-1);
+  if (!question) return element.scrollHeight;
+  const top = question.getBoundingClientRect().top - element.getBoundingClientRect().top;
+  return Math.min(element.scrollHeight, element.scrollTop + top - TOP_SPACE);
+}
+
+/**
+ * Follows the end of the conversation, unless the student scrolled up to read. A long answer is
+ * read from its start, so the last question never leaves the top of the screen by itself.
+ */
 function useStickToEnd(changes: unknown[]) {
   const ref = useRef<HTMLDivElement>(null);
   const atEnd = useRef(true);
-  const [conversationId, count, run] = changes;
+  const [conversationId, asked, count, run] = changes;
   useEffect(() => {
     const element = ref.current;
     if (!element) return;
@@ -280,19 +294,19 @@ function useStickToEnd(changes: unknown[]) {
         // Safari moved the page up to show the box, which is now in sight anyway.
         window.scrollTo({ top: 0 });
         const element = ref.current;
-        if (element && atEnd.current) element.scrollTop = element.scrollHeight;
+        if (element && atEnd.current) element.scrollTop = endOf(element);
       });
     viewport?.addEventListener("resize", onResize);
     return () => viewport?.removeEventListener("resize", onResize);
   }, []);
-  // A new message or another conversation always starts at the end.
+  // A new question or another conversation always starts at the end.
   useEffect(() => {
     atEnd.current = true;
-  }, [conversationId, count]);
+  }, [conversationId, asked]);
   useEffect(() => {
     const element = ref.current;
     // An empty conversation is a welcome screen, which is read from its start.
-    if (element && atEnd.current) element.scrollTop = count || run ? element.scrollHeight : 0;
+    if (element && atEnd.current) element.scrollTop = count || run ? endOf(element) : 0;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the caller lists what changes the height
   }, changes);
   return ref;
@@ -373,7 +387,7 @@ function TutorAvatar({ className }: { className?: string }) {
 function Message({ message }: { message: TutorMessage }) {
   if (message.role === "student") {
     return (
-      <div className="flex">
+      <div className="flex" data-question>
         <div className="max-w-[88%] rounded-xl rounded-ss-sm bg-primary px-4 py-3 leading-relaxed break-words whitespace-pre-line text-primary-foreground selectable sm:max-w-[78%]">
           <span className="sr-only">ההודעה שלך: </span>
           {message.text}

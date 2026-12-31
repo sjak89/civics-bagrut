@@ -145,7 +145,7 @@ function Items({ kind, shown }: { kind: ShownScene["kind"]; shown: Beat[] }) {
   return (
     <ol
       className={cn(
-        kind === "parts" ? "grid gap-3 sm:grid-cols-2" : "space-y-3",
+        kind === "parts" ? "grid gap-3 sm:grid-cols-2 sideways:grid-cols-1" : "space-y-3",
         kind === "parts" && shown.length === 1 && "sm:grid-cols-1",
       )}
     >
@@ -271,7 +271,7 @@ function Story({ scene, beat }: { scene: ShownScene; beat: number }) {
           <Icon className="size-8 sm:size-10" />
         </span>
       )}
-      <div className="absolute inset-x-2 bottom-[7%] flex h-[78%] items-end justify-evenly sm:inset-x-[12%]">
+      <div className="absolute inset-x-2 bottom-[7%] flex h-[min(78%,calc(93%-3.75rem))] items-end justify-evenly sm:inset-x-[12%] sideways:inset-x-1 sideways:bottom-9 sideways:h-[calc(100%-6rem)]">
         {scene.actors.map((actor, index) => {
           const isActive = now.actor === index + 1;
           return (
@@ -287,7 +287,7 @@ function Story({ scene, beat }: { scene: ShownScene; beat: number }) {
               {isActive && now.label && (
                 <p
                   key={beat}
-                  className="relative z-10 mb-2 w-max max-w-[min(11rem,31vw)] animate-in rounded-2xl bg-white px-3.5 py-2 text-center text-[0.9375rem] leading-snug font-semibold shadow-pop duration-300 zoom-in-75 fade-in after:absolute after:start-1/2 after:-bottom-1.5 after:size-3.5 after:rotate-45 after:bg-white sm:max-w-52 sm:text-base"
+                  className="relative z-10 mb-2 w-max max-w-[min(11rem,31vw)] animate-in rounded-2xl bg-white px-3.5 py-2 text-center text-[0.9375rem] leading-snug font-semibold shadow-pop duration-300 zoom-in-75 fade-in after:absolute after:start-1/2 after:-bottom-1.5 after:size-3.5 after:rotate-45 after:bg-white sm:max-w-52 sm:text-base sideways:max-w-[min(13rem,calc(50vw-10.75rem))]"
                 >
                   {now.label}
                 </p>

@@ -26,9 +26,12 @@ export function AppHeader() {
           style={{ viewTransitionName: "app-tools" }}
           className="glass relative flex shrink-0 items-center rounded-full"
         >
-          <Suspense fallback={<Skeleton className="m-1 h-9 w-14 rounded-full" />}>
-            <PointsPill />
-          </Suspense>
+          {/* With large text on a narrow phone, the name of the screen needs this room. */}
+          <div className="max-[24rem]:in-data-[text-size=large]:hidden">
+            <Suspense fallback={<Skeleton className="m-1 h-9 w-14 rounded-full" />}>
+              <PointsPill />
+            </Suspense>
+          </div>
           <Suspense fallback={<Skeleton className="m-1 size-9 rounded-full" />}>
             <Notifications />
           </Suspense>
