@@ -6,7 +6,7 @@ import { useState } from "react";
 import Link from "@/components/shared/link";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { routes } from "@/config/navigation";
-import { announceAccountChange } from "@/lib/account-change";
+import { announceAccountChange, forgetDrafts } from "@/lib/account-change";
 import { callApi } from "@/lib/api/client";
 import { usePreferences } from "@/lib/preferences";
 import type { Profile } from "@/types/domain";
@@ -24,6 +24,7 @@ export function ProfileMenu({ profile }: { profile: Profile }) {
     // A full page load, so nothing of this account stays in memory.
     if (result.ok) {
       announceAccountChange();
+      forgetDrafts();
       return window.location.assign(routes.login);
     }
     setSigningOut(false);

@@ -1,3 +1,4 @@
+import { routes } from "@/config/navigation";
 import { reportSave } from "@/lib/api/saves";
 
 export type ApiResult<T = unknown> =
@@ -7,6 +8,15 @@ export type ApiResult<T = unknown> =
 export const SAVE_MS = 20_000;
 /** Longer than any request in which the AI writes, so the student never waits for nothing. */
 const LONGEST_MS = 130_000;
+
+/** The session ended: the student signs in and comes back to the same page. */
+export function signInAgain(status: number) {
+  const { pathname, search } = window.location;
+  if (status !== 401 || pathname === routes.login) return;
+  const login = new URL(routes.login, window.location.href);
+  login.searchParams.set("next", pathname + search);
+  window.location.assign(login);
+}
 
 /** Calls one of this app's API routes. Never throws; failures come back in Hebrew. */
 export async function callApi<T = unknown>(
@@ -38,6 +48,7 @@ export async function callApi<T = unknown>(
       reportSave(path, from);
       return { ok: true, data: payload.data as T };
     }
+    if (payload.error.code === "unauthorized") signInAgain(response.status);
     return { ok: false, status: response.status, ...payload.error };
   } catch (error) {
     const isSlow = error instanceof DOMException && error.name === "TimeoutError";
@@ -69,6 +80,7 @@ export async function callStream<Event>(
     });
     if (!response.ok || !response.body) {
       const { error } = await response.json();
+      signInAgain(response.status);
       return { ok: false, status: response.status, ...error };
     }
     for await (const event of readLines<Event>(response.body)) onEvent(event);
