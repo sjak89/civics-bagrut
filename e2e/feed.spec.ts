@@ -86,14 +86,15 @@ test("every game opens without an error and is large enough to touch", async ({ 
     await room.getByRole("button", { name: "יאללה, מתחילים" }).click();
     await expect(room.locator(".game-area > *").first()).toBeVisible();
     await expect(room.locator(".game-wait")).toHaveCount(0);
-    await page.waitForTimeout(500);
-    const small = await room.getByRole("button").evaluateAll((buttons) =>
-      buttons
-        .map((button) => ({ name: button.textContent, box: button.getBoundingClientRect() }))
-        .filter(({ box }) => box.height < 43.5 || box.width < 24 || box.right > innerWidth + 1)
-        .map(({ name }) => name),
-    );
-    expect(small).toEqual([]);
+    const small = () =>
+      room.getByRole("button").evaluateAll((buttons) =>
+        buttons
+          .map((button) => ({ name: button.textContent, box: button.getBoundingClientRect() }))
+          .filter(({ box }) => box.height < 43.5 || box.width < 24 || box.right > innerWidth + 1)
+          .map(({ name }) => name),
+      );
+    // Cards are dealt with a movement, so they are measured when they lie still.
+    await expect.poll(small).toEqual([]);
     await room.getByRole("button", { name: "יציאה מהמשחק" }).click();
     await page.keyboard.press("ArrowDown");
   }
