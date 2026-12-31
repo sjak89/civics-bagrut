@@ -80,7 +80,10 @@ def keep(key, text, sound, heard):
         file.writeframes(sound)
     score = SequenceMatcher(None, letters(text), letters(heard), autojunk=False).ratio()
     rate = len(letters(text)) / max(seconds, 0.1)
-    ok = score > CLOSE and SLOWEST < rate < FASTEST
+    # The voice sometimes stops before the last words, which hardly shows in the score of a long line.
+    ending = letters(text)[-6:]
+    ended = SequenceMatcher(None, ending, letters(heard)[-6:], autojunk=False).ratio() > 0.6
+    ok = score > CLOSE and ended and SLOWEST < rate < FASTEST
     with open(f"{out}/{key}.json", "w") as file:
         json.dump({"text": text, "heard": heard, "ok": ok}, file, ensure_ascii=False)
     print("ok " if ok else "BAD", key, f"{seconds:.1f}s", "" if ok else heard, flush=True)
