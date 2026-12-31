@@ -8,7 +8,7 @@ import { isActivePath, routes } from "@/config/navigation";
 const parts: [name: string, paths: string[]][] = [
   ["learn", [routes.learn, routes.materials]],
   ["practice", [routes.practice]],
-  ["tutor", [routes.tutor]],
+  ["tutor", [routes.tutor, routes.feed]],
   ["exam", [routes.oralExam, routes.simulator]],
   ["progress", [routes.statistics]],
 ];

@@ -12,6 +12,7 @@ import { IngestionError } from "@/server/ingestion/types";
  * Israel.
  */
 const LIMITS = {
+  drawings: 25,
   films: 30,
   grading: 60,
   "lesson-questions": 40,

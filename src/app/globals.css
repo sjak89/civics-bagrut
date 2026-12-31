@@ -376,6 +376,8 @@ body {
 
 /* The drop of glass on the navigation bar. liquid-lens.ts sets its place, lift and stretch. */
 .lens-bar {
+  /* How many places the bar has, with "עוד". */
+  --items: 6;
   transform: scale(calc(1 + var(--lift, 0) * 0.035));
 }
 /* Light that spreads in the glass from under the finger. */
@@ -385,7 +387,7 @@ body {
   z-index: -1;
   border-radius: inherit;
   background: radial-gradient(
-    circle 9rem at calc(100% - (var(--place) + 0.5) * 20%) 50%,
+    circle 9rem at calc(100% - (var(--place) + 0.5) * 100% / var(--items)) 50%,
     rgb(255 255 255 / 0.18),
     transparent
   );
@@ -395,7 +397,7 @@ body {
   position: absolute;
   inset-block: 0;
   inset-inline-start: 0;
-  width: 20%;
+  width: calc(100% / var(--items));
   /* A little less round than the bar, so the longest name stays clear of the curve. */
   border-radius: 1.75rem;
   pointer-events: none;
@@ -439,8 +441,8 @@ body {
   inset-block: 0;
   inset-inline-start: 0;
   display: grid;
-  width: 500%;
-  transform: translateX(calc(var(--place) * 20%));
+  width: calc(100% * var(--items));
+  transform: translateX(calc(var(--place) * 100% / var(--items)));
 }
 .lens-hole {
   --from: calc((var(--place) - var(--i)) * 100% - var(--lift, 0) * 10%);

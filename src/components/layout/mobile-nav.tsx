@@ -87,7 +87,7 @@ function MobileNavBar({ pathname }: { pathname: string | null }) {
       className="lens-bar glass fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 mx-auto max-w-md touch-none rounded-full p-1 in-data-[keyboard=open]:hidden lg:hidden"
     >
       <span aria-hidden className="lens-glow" />
-      <ul className="relative grid grid-cols-5">
+      <ul className="relative grid grid-cols-6">
         {mobilePrimaryNav.map(({ href }, index) => (
           <li key={href}>
             <Link
@@ -155,7 +155,7 @@ function Lens() {
   return (
     <li aria-hidden className="lens">
       <span className="lens-window">
-        <span className="lens-copy grid-cols-5 text-primary">
+        <span className="lens-copy grid-cols-6 text-primary">
           {faces.map(({ label, icon: Icon }) => (
             <span
               key={label}

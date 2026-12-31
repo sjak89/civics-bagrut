@@ -1,4 +1,4 @@
-import { ACCOUNT_KEY, DRAFTS_KEY } from "@/config/storage";
+import { ACCOUNT_KEY, DRAFTS_KEY, FEED_KEY } from "@/config/storage";
 
 const read = () => {
   try {
@@ -19,11 +19,12 @@ export function announceAccountChange() {
 
 /**
  * Call when the student signs out. After a session that ended by itself the unsent answers stay:
- * each belongs to one round, which only its own student can open.
+ * each belongs to one round, which only its own student can open. What was seen in the feed goes too.
  */
 export function forgetDrafts() {
   try {
     localStorage.removeItem(DRAFTS_KEY);
+    localStorage.removeItem(FEED_KEY);
   } catch {
     // Then there are none.
   }

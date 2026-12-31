@@ -125,6 +125,13 @@ const scene = (kind, title, beats, more = {}) => ({
 });
 
 const answers = {
+  // A drawing from the games of the feed.
+  sees: () => ({
+    sees: "מאזניים ואדם.",
+    score: 72,
+    good: "רואים שהחוק שוקל את כולם.",
+    better: "אפשר להוסיף גם שר.",
+  }),
   scenes: (text) => ({
     // Only a film about a topic uses these three.
     refusal: "",

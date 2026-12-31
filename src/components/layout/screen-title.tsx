@@ -18,6 +18,7 @@ const screens: Record<string, Screen> = {
   [routes.savedPlaces]: { title: "סימניות", back: routes.learn },
   [routes.practice]: { title: "תרגול" },
   [routes.oralExam]: { title: "בחינה בעל פה" },
+  [routes.feed]: { title: "פיד" },
   [routes.simulator]: { title: "סימולטור בגרות" },
   [routes.tutor]: { title: "המורה האישי" },
   [routes.materials]: { title: "חומרי לימוד" },
