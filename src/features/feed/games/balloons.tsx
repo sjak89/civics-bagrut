@@ -35,7 +35,7 @@ class Balloons implements Game {
     bank: Bank,
     private run: Run,
   ) {
-    this.sorting = new Sorting(bank, 4, 13);
+    this.sorting = new Sorting(bank, 5);
     this.begin();
   }
 

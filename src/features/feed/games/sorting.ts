@@ -9,12 +9,12 @@ export interface Item {
 export class Sorting {
   private sorts: Sort[];
   private items: Item[] = [];
+  private size = 1;
   round = -1;
 
   constructor(
     private bank: Bank,
     readonly rounds: number,
-    private perRound: number,
   ) {
     this.sorts = bank.sorts;
     this.nextRound();
@@ -31,24 +31,19 @@ export class Sorting {
     return this.round >= this.rounds - 1;
   }
   get share() {
-    return (this.round + 1 - this.items.length / this.perRound) / this.rounds;
+    return (this.round + 1 - this.items.length / this.size) / this.rounds;
   }
 
   nextRound() {
     this.round++;
     const { belongs, others } = this.sorts[this.round];
-    const right = this.fill(belongs, Math.ceil(this.perRound * 0.58), true);
-    const wrong = this.fill(others, Math.floor(this.perRound * 0.42), false);
+    const right = this.bank.mix(belongs).map((text) => ({ text, belongs: true }));
+    const wrong = this.bank.mix(others).map((text) => ({ text, belongs: false }));
     // The first two show what the round is about.
     const [first, second, ...left] = right;
-    this.items = [first, second, ...this.bank.mix([...left, ...wrong])];
-  }
-
-  private fill(list: string[], count: number, belongs: boolean): Item[] {
-    const items: Item[] = [];
-    while (items.length < count)
-      items.push(...this.bank.mix(list).map((text) => ({ text, belongs })));
-    return items.slice(0, count);
+    const rest = [...left, ...wrong.slice(0, Math.round(right.length * 0.75))];
+    this.items = [first, second, ...this.bank.mix(rest)];
+    this.size = this.items.length;
   }
 
   next() {
