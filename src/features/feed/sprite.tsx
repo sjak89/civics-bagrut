@@ -16,6 +16,14 @@ const IDLE_FRAMES = 8;
 /** Moving pictures stand still together when this is false for them. */
 export const Moves = React.createContext(true);
 
+/** Whether someone asked for less motion, in the settings of the app or of the device. */
+function wantsStill() {
+  return (
+    document.documentElement.dataset.reduceMotion === "true" ||
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
+}
+
 /** One moving picture that was made in Blender. */
 export function Sprite({
   name,
@@ -98,7 +106,8 @@ export function Sprite({
       .then(() => {
         if (gone) return;
         draw();
-        if (moves && n > 1) frame = requestAnimationFrame(tick);
+        // A figure still speaks for someone who asked for less motion. Things don't turn.
+        if (moves && n > 1 && (isFigure || !wantsStill())) frame = requestAnimationFrame(tick);
       })
       .catch(() => {});
     return () => {
