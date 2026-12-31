@@ -56,6 +56,8 @@ export class Kit {
   height = 0;
   /** The part of the screen under the question. */
   top = 0;
+  /** Where the part begins that the bar of the phone lies over. */
+  floor = 0;
   time = 0;
   private sparks: Spark[] = [];
   private floaters: Floater[] = [];

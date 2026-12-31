@@ -61,7 +61,7 @@ class Penalty implements Game {
     return Math.min(0, -(this.kit.height - 640) * 0.06);
   }
   private get spot(): [number, number] {
-    return [this.kit.width / 2, this.kit.height - 92];
+    return [this.kit.width / 2, this.kit.floor - 92];
   }
 
   private target(i: number): [number, number] {
@@ -272,7 +272,7 @@ class Penalty implements Game {
         c.arc(bx + t2 * 40, by - t2 * 120, 17, 0, Math.PI * 2);
         c.fill();
         c.globalAlpha = 1;
-        kit.text("החליקו את הכדור לתשובה", bx, kit.height - 22, kit.width * 0.9, 20, {
+        kit.text("החליקו את הכדור לתשובה", bx, kit.floor - 22, kit.width * 0.9, 20, {
           edge: "rgb(0 60 20 / 0.7)",
         });
       }

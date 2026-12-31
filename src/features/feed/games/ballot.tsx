@@ -43,7 +43,7 @@ class Ballot implements Game {
     return clamp(this.kit.width * 0.4, 138, 210);
   }
   private get mouth() {
-    return this.kit.height - this.box * 0.74 - 26;
+    return this.kit.floor - this.box * 0.74 - 26;
   }
 
   down(x: number) {
@@ -170,8 +170,8 @@ class Ballot implements Game {
     c.restore();
 
     const press = this.jolt > 0 ? Math.sin((this.jolt / 0.22) * Math.PI) : 0;
-    kit.shadow(this.x, kit.height - 24, box * 1.05, 0.35);
-    kit.sprite("game/ballotbox", this.x, kit.height - 20, box * (1 + press * 0.07), {
+    kit.shadow(this.x, kit.floor - 24, box * 1.05, 0.35);
+    kit.sprite("game/ballotbox", this.x, kit.floor - 20, box * (1 + press * 0.07), {
       anchor: [0.5, 0.93],
       stretch: 1 - press * 0.12,
       turn: clamp((this.goal - this.x) / 400, -0.12, 0.12),

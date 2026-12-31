@@ -67,7 +67,7 @@ class Tower implements Game {
     return ((this.unit * 120) / 320) * FILLED.h * 1.02;
   }
   private get base() {
-    return this.kit.height - 78 - this.tall;
+    return this.kit.floor - 78 - this.tall;
   }
   private get above() {
     return this.floors.at(-1)!;
@@ -314,7 +314,7 @@ class Tower implements Game {
         edge: "rgb(10 40 90 / 0.8)",
         weight: 900,
       });
-    kit.text(`קומה ${this.floors.length}`, kit.width / 2, kit.height - 40, 160, 24, {
+    kit.text(`קומה ${this.floors.length}`, kit.width / 2, kit.floor - 40, 160, 24, {
       edge: "rgb(10 30 80 / 0.7)",
       weight: 900,
     });

@@ -40,7 +40,7 @@ class Gavel implements Game {
 
   private rowAt(row: number) {
     const { kit } = this;
-    const high = (kit.height - kit.top - 14) / ROWS;
+    const high = (kit.floor - kit.top - 14) / ROWS;
     const wide = Math.min(kit.width - 24, 470);
     const podium = Math.min(wide * 0.62, high * 0.74);
     return {

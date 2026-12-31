@@ -51,6 +51,7 @@ export function CanvasGame({
       context.setTransform(scale, 0, 0, scale, 0, 0);
       kit.width = box.width;
       kit.height = box.height;
+      kit.floor = box.height - (parseFloat(getComputedStyle(element).scrollPaddingBottom) || 0);
     };
     const top = document.querySelector("[data-game-top]");
     const measureTop = () => {

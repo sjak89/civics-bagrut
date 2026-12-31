@@ -186,8 +186,8 @@ class Snake implements Game {
   draw() {
     const { kit } = this;
     const c = kit.context;
-    const legend = 128;
-    const room = kit.height - kit.top - legend - 26;
+    const legend = 140;
+    const room = kit.floor - kit.top - legend - 26;
     this.cell = Math.min((kit.width - 20) / COLS, room / ROWS);
     const [w, h] = [this.cell * COLS, this.cell * ROWS];
     this.left = (kit.width - w) / 2;

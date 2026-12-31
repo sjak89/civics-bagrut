@@ -82,7 +82,7 @@ class Runner implements Game {
   }
 
   down(x: number, y: number) {
-    this.pressed = y > this.kit.height - 104 ? x : null;
+    this.pressed = y > this.kit.floor - 104 ? x : null;
   }
   up(x: number) {
     // A tap on one of the answers goes to its lane.
@@ -161,7 +161,7 @@ class Runner implements Game {
     return this.kit.height * 0.545;
   }
   private get ground() {
-    return this.kit.height - 128;
+    return this.kit.floor - 128;
   }
   /** Where a point of the way is on the screen, and how large things are there. */
   private place(lane: number, far: number, high = 0): [number, number, number] {
@@ -211,7 +211,7 @@ class Runner implements Game {
     const w = (kit.width - 28) / 3;
     this.options.forEach((option, i) => {
       const isOn = i === this.lane + 1;
-      kit.card(option, 14 + w * (i + 0.5), kit.height - 58 - (isOn ? 5 : 0), w - 8, 78, {
+      kit.card(option, 14 + w * (i + 0.5), kit.floor - 58 - (isOn ? 5 : 0), w - 8, 78, {
         fill: isOn ? "#ffd34d" : "#ffffff",
         size: 17,
         lines: 4,

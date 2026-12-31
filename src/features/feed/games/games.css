@@ -54,6 +54,10 @@
 .game-area {
   inset-block: 0;
 }
+.game-area > canvas {
+  /* Read by the games, which keep what is pressed above it. */
+  scroll-padding-bottom: env(safe-area-inset-bottom);
+}
 .game-area > canvas,
 .draw-paper > canvas {
   position: absolute;
