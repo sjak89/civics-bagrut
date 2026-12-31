@@ -208,7 +208,7 @@ function Player() {
 
       <div className="pointer-events-none absolute inset-x-0 top-0 z-10 mx-auto flex max-w-[60dvh] items-center justify-between gap-3 px-3 pt-[calc(env(safe-area-inset-top)+0.6rem)] sm:pt-7">
         <Dialog open={isMenuOpen} onOpenChange={setMenuOpen}>
-          <DialogTrigger className="pointer-events-auto flex h-11 max-w-[70%] items-center gap-1.5 rounded-full bg-black/35 ps-4 pe-3 text-[0.9375rem] font-bold backdrop-blur-md">
+          <DialogTrigger className="pointer-events-auto flex h-11 min-w-0 items-center gap-1.5 rounded-full bg-black/35 ps-4 pe-3 text-[0.9375rem] font-bold backdrop-blur-md">
             <span className="truncate">{name}</span>
             <ChevronDown className="size-4.5 shrink-0" aria-hidden />
           </DialogTrigger>
@@ -249,34 +249,34 @@ function Player() {
             </label>
           </DialogContent>
         </Dialog>
-        <button
-          type="button"
-          aria-pressed={library.isMuted}
-          aria-label="השתקה"
-          onClick={() => {
-            theVoice().allow();
-            changeLibrary(({ isMuted }) => ({ isMuted: !isMuted }));
-          }}
-          className="pointer-events-auto grid size-11 place-items-center rounded-full bg-black/35 backdrop-blur-md"
-        >
-          {library.isMuted ? (
-            <VolumeX className="size-5" aria-hidden />
-          ) : (
+        {needsPress && !library.isMuted && entries[active]?.type === "clip" && !isStopped ? (
+          <button
+            type="button"
+            onClick={() => theVoice().allow()}
+            className="feed-hear pointer-events-auto flex h-11 shrink-0 items-center gap-2 rounded-full bg-white px-4 text-[0.9375rem] font-bold text-navy shadow-pop"
+          >
             <Volume2 className="size-5" aria-hidden />
-          )}
-        </button>
+            לחצו כדי לשמוע
+          </button>
+        ) : (
+          <button
+            type="button"
+            aria-pressed={library.isMuted}
+            aria-label="השתקה"
+            onClick={() => {
+              theVoice().allow();
+              changeLibrary(({ isMuted }) => ({ isMuted: !isMuted }));
+            }}
+            className="pointer-events-auto grid size-11 shrink-0 place-items-center rounded-full bg-black/35 backdrop-blur-md"
+          >
+            {library.isMuted ? (
+              <VolumeX className="size-5" aria-hidden />
+            ) : (
+              <Volume2 className="size-5" aria-hidden />
+            )}
+          </button>
+        )}
       </div>
-
-      {needsPress && !library.isMuted && entries[active]?.type === "clip" && !isStopped && (
-        <button
-          type="button"
-          onClick={() => theVoice().allow()}
-          className="absolute inset-x-0 top-[calc(env(safe-area-inset-top)+4.25rem)] z-10 mx-auto flex h-12 w-fit animate-bounce items-center gap-2 rounded-full bg-white px-6 text-base font-bold text-navy shadow-pop"
-        >
-          <Volume2 className="size-5" aria-hidden />
-          לחצו כדי לשמוע
-        </button>
-      )}
 
       <div className="feed-steps">
         <button

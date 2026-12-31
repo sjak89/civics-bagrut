@@ -988,6 +988,16 @@ body:has([data-feed]:not([style*="display: none"], [style*="display: none"] *)) 
   display: none;
 }
 
+/* The browser waits for a press before the videos may be heard. */
+.feed-hear {
+  animation: feed-hear 1.5s ease-in-out infinite;
+}
+@keyframes feed-hear {
+  50% {
+    box-shadow: 0 0 0 0.5rem rgb(255 255 255 / 0.28);
+  }
+}
+
 /* With a mouse there is nothing to swipe. */
 .feed-steps {
   display: none;
@@ -1098,9 +1108,11 @@ body:has([data-feed]:not([style*="display: none"], [style*="display: none"] *)) 
 }
 .feed-tube-play {
   position: absolute;
+  inset: 0;
   display: grid;
   width: 4.75rem;
   height: 3.35rem;
+  margin: auto;
   place-items: center;
   border-radius: 1rem;
   background: #ff0033;
